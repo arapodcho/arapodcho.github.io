@@ -61,7 +61,7 @@
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 고수의 특강/20250524_메스를 든 인공지능_2_Vision and Language Model.pptx` (S01~S23), `reference/강의자료/사외 강의/20230120 서강대학교 대학원 의료영상 딥러닝/Deep Learning for Medial Image_20230205.pptx` (S01~S23)
   - **계획 그래픽**: ① 영상의 숫자 표현 & 태스크별 출력 비교 SVG(분류/탐지/분할/생성) ② CNN vs Vision Transformer 특징 비교 카드 ③ SAM·FiftyOne 라벨링·GAN 화질개선(Style Transfer) 개념도 ④ 의료영상 AI 핵심 Pain Points
 
-- [ ] **#07 (`seriesOrder: 2`)** · `medical-image-ai-engineering-knowhow`
+- [x] **#07 (`seriesOrder: 2`)** · `medical-image-ai-engineering-knowhow`
   - **제목**: 의료영상 AI 개발 실무 노하우: 전처리·증강·후처리와 On-Device 최적화 전략
   - **분류**: `medical-ai` / `vision-deep-learning` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사외 강의/20230120 서강대학교 대학원 의료영상 딥러닝/Deep Learning for Medial Image_20230205.pptx` (S24~S40), `reference/강의자료/사외 강의/202511 연세대학교 전문가특강/20251122_연세대_전문가특강.pptx` (S14~S18)
