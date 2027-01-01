@@ -110,7 +110,7 @@
 
 `category: "llm-agents"`
 
-- [ ] **#13 (`seriesOrder: 1`)** · `enterprise-rag-wiki-graphrag`
+- [x] **#13 (`seriesOrder: 1`)** · `enterprise-rag-wiki-graphrag`
   - **제목**: 엔터프라이즈 지식 검색 아키텍처: Vector RAG·LLM Wiki·GraphRAG 3중 결합
   - **분류**: `llm-agents` / `rag-knowledge` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 학습조직/학습조직_AI Appication_1_20261113.pptx`, `reference/강의자료/사내 강의/2025년 팀교육/01_LLM application.pptx`
