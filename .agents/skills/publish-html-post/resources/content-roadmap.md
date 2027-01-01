@@ -43,7 +43,7 @@
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 의료사업 워크샵/국내 의료 IT 시스템 이해_강의자료_v6.pptx` (S27~S45), `reference/강의자료/사내 강의/2026년 의료사업 노하우/3권_병원IT시스템과_의료데이터표준.docx` (3장)
   - **계획 그래픽**: ① "상자(전송 표준)와 이름표(용어 표준)" 2계층 아키텍처 SVG ② FHIR Observation JSON 리소스·SMART on FHIR 구조 ③ DICOM vs DICOMweb 비교 ④ SNOMED CT·LOINC 코드 해부 & KR CDI·KR Core·HL7 v2 탭
 
-- [ ] **#05 (`seriesOrder: 5`)** · `healthcare-regulation-reimbursement-security`
+- [x] **#05 (`seriesOrder: 5`)** · `healthcare-regulation-reimbursement-security`
   - **제목**: 의료 제도와 규제·수가·보안: 디지털의료제품법부터 시장 즉시진입과 수가 데스밸리까지
   - **분류**: `healthcare` / `devices-regulation` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 의료사업 노하우/4권_의료제도와_규제.docx`, `reference/강의자료/사내 강의/2026년 의료사업 워크샵/국내 의료 IT 시스템 이해_강의자료_v6.pptx` (S46~S57)
