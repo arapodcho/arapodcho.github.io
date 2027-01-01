@@ -25,7 +25,7 @@
   - **계획 그래픽**: ① 사용자-구매자-지불자-규제자 4각 흐름 SVG ② 한국 의료 KPI 카드 그리드 ③ 의료기관 종별 의사결정 구조·구매 5단계 인터랙티브 탭 ④ 의료 B2B 실패 패턴 체크리스트
   - **정제 포인트**: KT 고유 사업 행보·영업 플레이북은 일반 통신/ICT·엔터프라이즈 B2B 관점으로 일반화
 
-- [ ] **#02 (`seriesOrder: 2`)** · `medical-devices-and-data-map`
+- [x] **#02 (`seriesOrder: 2`)** · `medical-devices-and-data-map`
   - **제목**: 한눈에 보는 주요 의료기기와 임상 데이터 지도: 영상·생체신호부터 SaMD까지
   - **분류**: `healthcare` / `devices-regulation` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 의료사업 노하우/2권_의료기기·의료기술과_의료AI.docx` (1장), `reference/강의자료/사내 강의/2025년 고수의 특강/20250524_메스를 든 인공지능_1_의료IT 및 의료기기.pptx` (S03~S19)

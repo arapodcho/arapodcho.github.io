@@ -1,0 +1,834 @@
+---
+title: "한눈에 보는 주요 의료기기와 임상 데이터 지도: 영상·생체신호부터 SaMD까지"
+pubDatetime: 2027-01-01T10:30:00+09:00
+description: "의료기기의 법적 정의와 1~4등급·SaMD 구분부터 X-ray·CT·MRI·초음파 영상장비 비교, ECG·NIBP 등 생체신호, 치료·이식형 기기 및 임상 데이터 흐름까지 시각적으로 정리합니다."
+tags:
+  - healthcare
+  - medical-devices
+  - samd
+  - imaging
+  - series
+category: "healthcare"
+subcategory: "devices-regulation"
+summary:
+  - "의료기기는 하드웨어뿐 아니라 진단·치료 목적의 소프트웨어(SaMD)까지 포함하며, 위해도에 따라 1등급(신고)부터 4등급(허가)으로 나뉩니다."
+  - "영상진단 장비(X-ray·CT·MRI·초음파)는 방사선 유무·연부조직 해상도·실시간성에 따라 쓰임이 다르며 검사 1건당 수백 MB~수 GB의 DICOM 영상을 생성합니다."
+  - "생체신호 계측(ECG·NIBP·SpO2·EEG 등)은 연속 파형 스트리밍 데이터를, 체외진단(IVD)은 검사 수치를 만들어 PACS·LIS·EMR 등 병원 IT와 연결됩니다."
+  - "DTx·원격 모니터링(RPM)·로봇/피지컬 AI·BCI 등 소프트웨어·연결성 중심 의료기술로 무게중심이 빠르게 이동하고 있습니다."
+audience: "의료 IT·의료 AI 입문자, 헬스케어 기획·개발·사업 담당자"
+readingTime: "10분"
+series: "healthcare-it-guide"
+seriesTitle: "의료 산업·병원 IT·규제 완전 가이드"
+seriesOrder: 2
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/medical-devices-and-data-map/${name}`);
+
+의료 IT나 의료 AI 사업을 하다 보면 만나는 고객의 상당수는 의료기기를 **쓰거나 만드는 사람들**입니다.
+장비마다 작동 원리와 만들어내는 **임상 데이터(대용량 영상·연속 파형·검사 수치)**가 다르기 때문에, 기기를 이해하면 어떤 네트워크·스토리지·AI·연동 아키텍처가 필요한지 자연스럽게 보입니다.
+이번 2편에서는 **의료기기의 법적 정의와 등급(SaMD), 4대 영상진단 장비 비교, 생체신호·치료·차세대 기술, 그리고 전체 임상 데이터 지도**를 한눈에 정리합니다.
+
+## 1. 숫자로 보는 국내 의료기기·디지털의료기기 시장
+
+국내 의료기기 산업은 **하드웨어 수출 흑자 기반** 위에 **AI 적용 영상장비와 PACS를 중심으로 한 소프트웨어형 디지털의료기기**가 빠르게 성장하고 있습니다.
+
+<HtmlBlock
+  title="국내 의료기기 & 디지털의료기기 핵심 지표 (2024~2026 공개 기준)"
+  caption="출처: 식약처 2025년 의료기기 생산·수출·수입 실적(2026.5), 디지털의료기기 실적(2024 기준), 디지털치료기기·누적 허가 현황(2025.7)"
+>
+  <div class="mdm-kpi-grid">
+    <style>{`
+      .mdm-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 0.75rem;
+      }
+      .mdm-kpi-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.9rem 1rem;
+      }
+      .mdm-kpi-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--muted-foreground);
+      }
+      .mdm-kpi-val {
+        margin-top: 0.25rem;
+        font-size: 1.42rem;
+        font-weight: 800;
+        color: var(--accent);
+        line-height: 1.2;
+      }
+      .mdm-kpi-sub {
+        margin-top: 0.3rem;
+        font-size: 0.76rem;
+        color: var(--foreground);
+        line-height: 1.45;
+      }
+    `}</style>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">국내 의료기기 시장 (2025)</div>
+      <div class="mdm-kpi-val">11.9조 원</div>
+      <div class="mdm-kpi-sub">전년 대비 +12.6% 성장</div>
+    </div>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">생산 · 수출 (2025)</div>
+      <div class="mdm-kpi-val">12.4조 / 7.6조</div>
+      <div class="mdm-kpi-sub">수출 53.7억 달러 · 무역수지 6년 연속 흑자</div>
+    </div>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">디지털의료기기 생산 (2024)</div>
+      <div class="mdm-kpi-val">5,472억 원</div>
+      <div class="mdm-kpi-sub">전년 대비 +32.4% (수출 +45.4%) · 1위 AI 초음파, 2위 PACS</div>
+    </div>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">디지털의료기기 누적 허가</div>
+      <div class="mdm-kpi-val">388건</div>
+      <div class="mdm-kpi-sub">2017년 첫 허가 이후 2025년 7월 기준</div>
+    </div>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">디지털치료기기(DTx) 허가</div>
+      <div class="mdm-kpi-val">9건</div>
+      <div class="mdm-kpi-sub">2025년 7월 기준 · 불면증·우울증 등 SW 치료</div>
+    </div>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">혁신의료기기 누적 지정</div>
+      <div class="mdm-kpi-val">133개</div>
+      <div class="mdm-kpi-sub">2025년 한 해 45개 지정 (AI·빅데이터 다수)</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. 의료기기의 정의, 1~4등급, 그리고 SaMD 판단 기준
+
+의료기기법 제2조에 따르면 의료기기는 질병·상해의 **진단·치료·경감·처치·예방**, 구조·기능의 **검사·대체·변형**, 또는 임신 조절 목적으로 사용되는 기구·기계·장치·재료·**소프트웨어**입니다.
+IT 기업 입장에서 가장 중요한 점은 **하드웨어 없이 소프트웨어 단독으로도 의료 목적이면 의료기기(SaMD, Software as a Medical Device)**가 된다는 사실입니다.
+
+<HtmlBlock
+  title="의료기기 4대 위해도 등급 및 SaMD 판단 매트릭스"
+  caption="같은 AI 소프트웨어라도 '진단·치료 보조'인지 '단순 행정·운영 효율화'인지(사용 목적)에 따라 규제 대상과 등급이 달라집니다."
+>
+  <div class="mdm-svg-wrap">
+    <style>{`
+      .mdm-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .mdm-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+    `}</style>
+    <svg viewBox="0 0 820 270" role="img" aria-label="의료기기 1등급에서 4등급 위해도 스펙트럼과 SaMD 구분 다이어그램">
+      <text x="16" y="28" font-size="12" font-weight="700" fill="var(--accent)" letter-spacing="0.04em">위해도(RISK) 및 규제 심사 강도 스펙트럼</text>
+
+      <rect x="16" y="42" width="186" height="118" rx="12" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" />
+      <rect x="30" y="56" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--border)" />
+      <text x="59" y="71" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">1등급</text>
+      <text x="102" y="71" font-size="11" font-weight="700" fill="var(--muted-foreground)">절차: 신고</text>
+      <text x="30" y="98" font-size="12" font-weight="700" fill="var(--foreground)">위해성 거의 없음</text>
+      <text x="30" y="118" font-size="11" fill="var(--muted-foreground)">수술용 가위, 일반 붕대,</text>
+      <text x="30" y="135" font-size="11" fill="var(--muted-foreground)">의료용 장갑 등</text>
+
+      <rect x="216" y="42" width="186" height="118" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <rect x="230" y="56" width="58" height="22" rx="6" fill="var(--surface-subtle)" stroke="var(--accent)" />
+      <text x="259" y="71" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2등급</text>
+      <text x="300" y="71" font-size="11" font-weight="700" fill="var(--accent)">절차: 인증(일부 허가)</text>
+      <text x="230" y="98" font-size="12" font-weight="700" fill="var(--foreground)">잠재적 위해성 낮음</text>
+      <text x="230" y="118" font-size="11" fill="var(--muted-foreground)">전자혈압계, 초음파 장비,</text>
+      <text x="230" y="135" font-size="11" fill="var(--muted-foreground)">다수의 영상 분석 SW</text>
+
+      <rect x="416" y="42" width="186" height="118" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <rect x="430" y="56" width="58" height="22" rx="6" fill="var(--accent)" />
+      <text x="459" y="71" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-foreground)">3등급</text>
+      <text x="502" y="71" font-size="11" font-weight="700" fill="var(--accent)">절차: 허가</text>
+      <text x="430" y="98" font-size="12" font-weight="700" fill="var(--foreground)">중증도 위해성</text>
+      <text x="430" y="118" font-size="11" fill="var(--muted-foreground)">인공호흡기, 일부 AI 진단보조,</text>
+      <text x="430" y="135" font-size="11" fill="var(--muted-foreground)">디지털치료기기(DTx)</text>
+
+      <rect x="616" y="42" width="188" height="118" rx="12" fill="var(--surface-subtle)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="630" y="56" width="58" height="22" rx="6" fill="var(--accent)" />
+      <text x="659" y="71" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-foreground)">4등급</text>
+      <text x="702" y="71" font-size="11" font-weight="700" fill="var(--accent)">절차: 허가</text>
+      <text x="630" y="98" font-size="12" font-weight="700" fill="var(--foreground)">고도 위해성</text>
+      <text x="630" y="118" font-size="11" fill="var(--muted-foreground)">인공심장박동기,</text>
+      <text x="630" y="135" font-size="11" fill="var(--muted-foreground)">인공심장판막, 이식형 기기</text>
+
+      <rect x="16" y="180" width="386" height="74" rx="12" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="34" y="205" font-size="12" font-weight="700" fill="var(--foreground)">비의료기기 SW (행정·운영 효율화)</text>
+      <text x="34" y="226" font-size="11" fill="var(--muted-foreground)">예약 콜센터, 수술실 일정 최적화, 단순 병원 안내·행정 자동화</text>
+      <text x="34" y="243" font-size="11" font-weight="600" fill="var(--accent)">→ 진단·치료 판단 미관여 · 상대적으로 빠른 도입 가능</text>
+
+      <rect x="416" y="180" width="388" height="74" rx="12" fill="var(--accent)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="434" y="205" font-size="12" font-weight="700" fill="var(--accent-foreground)">의료기기 SW (SaMD · 디지털의료기기)</text>
+      <text x="434" y="226" font-size="11" fill="var(--accent-foreground)">병변 검출·진단보조, 판독문 초안 생성 AI, DTx 치료 SW</text>
+      <text x="434" y="243" font-size="11" font-weight="700" fill="var(--accent-foreground)">→ 식약처 기준 확인 및 「디지털의료제품법」 관리 대상</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+> **실무 주의**: 같은 딥러닝·LLM 기술이라도 **사용 목적(Intended Use)**이 *"질환 확률을 제시해 진단을 보조한다"*이면 의료기기, *"예약·일정·단순 문서를 정리한다"*이면 일반적으로 비의료기기입니다. AI 기획 초기에는 반드시 식약처 기준으로 의료기기 해당 여부부터 확인해야 합니다.
+
+<HtmlBlock
+  title="대표 의료기기 10종 한눈에 보기"
+  caption="특정 제조사 제품이 아닌, 병원 현장에서 가장 자주 만나는 의료기기를 이해하기 쉽게 단순화한 일러스트입니다. (근거 자료: 의료기기·의료기술 가이드)"
+>
+  <div class="mdm-full-img">
+    <style>{`
+      .mdm-full-img img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        background: #ffffff;
+        border: 1px solid var(--border);
+      }
+      .mdm-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+        gap: 0.65rem;
+        margin-top: 0.2rem;
+      }
+      .mdm-media-item {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .mdm-media-frame {
+        background: #0d1117;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+      }
+      .mdm-media-frame.is-light {
+        background: #ffffff;
+      }
+      .mdm-media-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .mdm-media-cap {
+        padding: 0.45rem 0.6rem;
+        font-size: 0.75rem;
+        line-height: 1.4;
+        color: var(--muted-foreground);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.35rem;
+      }
+      .mdm-gif-badge {
+        flex-shrink: 0;
+        display: inline-block;
+        padding: 0.08rem 0.4rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+      }
+    `}</style>
+    <img src={img("devices-overview.png")} alt="CT, MRI, X-ray, 초음파, 환자감시장치, 수술로봇, 내시경, 체외진단, 웨어러블, SaMD·DTx 주요 의료기기 10종 일러스트" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+---
+
+## 3. 4대 핵심 영상진단 장비 비교 (X-ray · CT · MRI · 초음파)
+
+병원 영상의학과와 검진센터에서 가장 많이 쓰이는 4대 영상장비를 **원리, 방사선 노출, 실시간성, 대표 임상 용도** 기준으로 비교해 보았습니다. 버튼을 클릭해 장비별 특징과 데이터 특성을 확인해 보세요.
+
+<HtmlBlock
+  title="4대 의료영상 장비 인터랙티브 비교 카드"
+  caption="검사 1건당 대용량 DICOM 영상 파일(수백 MB~수 GB)을 생성해 PACS·스토리지·영상 AI 수요를 이끕니다."
+>
+  <div class="mdm-mod" id="mdm-modalities">
+    <style>{`
+      .mdm-mod {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .mdm-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .mdm-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .mdm-tab:hover {
+        border-color: var(--accent);
+      }
+      .mdm-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .mdm-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1.1rem 1.2rem;
+        display: grid;
+        gap: 0.85rem;
+      }
+      .mdm-card[hidden] {
+        display: none;
+      }
+      .mdm-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .mdm-card-title {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: var(--foreground);
+      }
+      .mdm-pill {
+        display: inline-block;
+        padding: 0.18rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.73rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .mdm-pill-safe {
+        display: inline-block;
+        padding: 0.18rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.73rem;
+        font-weight: 700;
+        background: var(--surface);
+        color: var(--accent);
+        border: 1px solid var(--accent);
+      }
+      .mdm-principle {
+        margin: 0;
+        font-size: 0.88rem;
+        line-height: 1.6;
+        color: var(--foreground);
+      }
+      .mdm-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.7rem;
+      }
+      .mdm-subbox {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        padding: 0.75rem 0.9rem;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--foreground);
+      }
+      .mdm-subbox strong {
+        display: block;
+        margin-bottom: 0.25rem;
+        font-size: 0.76rem;
+        color: var(--accent);
+      }
+    `}</style>
+
+    <div class="mdm-tabs" role="tablist" aria-label="영상진단 장비 선택">
+      <button type="button" class="mdm-tab" role="tab" aria-selected="true" data-mdm-mod="xray">X-ray (DR)</button>
+      <button type="button" class="mdm-tab" role="tab" aria-selected="false" data-mdm-mod="ct">CT</button>
+      <button type="button" class="mdm-tab" role="tab" aria-selected="false" data-mdm-mod="mri">MRI</button>
+      <button type="button" class="mdm-tab" role="tab" aria-selected="false" data-mdm-mod="us">초음파 (US)</button>
+    </div>
+
+    <div class="mdm-card" data-mdm-mod-panel="xray">
+      <div class="mdm-card-head">
+        <span class="mdm-card-title">X-ray (Digital Radiography)</span>
+        <span class="mdm-pill">방사선 사용 (소량) · 2D 투과 영상</span>
+      </div>
+      <p class="mdm-principle"><strong>원리</strong>: 전자기파(X-ray)를 신체에 투과시킨 뒤 조직별 흡수 차이를 디지털 검출기로 받아 한 장의 중첩 영상으로 만듭니다. 많이 흡수하는 뼈는 밝게, 공기가 많은 폐는 어둡게 표현됩니다.</p>
+      <div class="mdm-two-col">
+        <div class="mdm-subbox"><strong>장점 &middot; 대표 용도</strong>가장 빠르고 저렴한 1차 검사. 흉부 X-ray(폐·심장), 골절·근골격, 유방촬영(맘모그래피), C-arm 투시(Fluoroscopy)</div>
+        <div class="mdm-subbox"><strong>한계 &middot; 데이터 특징</strong>연부조직 구별력이 낮고 3D 깊이가 겹쳐 보임. 단면이 아닌 단일 고해상도 2D DICOM 이미지로 대량 판독·스크리닝 AI 적용이 가장 활발</div>
+      </div>
+      <div class="mdm-media-grid">
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("xray-mammography.png")} alt="유방촬영(Mammography) X-ray 영상 예시" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>유방촬영 (Mammography)</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("xray-dental.png")} alt="치과 파노라마 X-ray 영상 예시" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>치과 파노라마 X-ray</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("xray-fluoroscopy.gif")} alt="연속 X-ray 투시(Fluoroscopy) 움직이는 영상 GIF" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>연속 투시 (Fluoroscopy)</span><span class="mdm-gif-badge">GIF</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="mdm-card" data-mdm-mod-panel="ct" hidden>
+      <div class="mdm-card-head">
+        <span class="mdm-card-title">CT (Computed Tomography · 컴퓨터단층촬영)</span>
+        <span class="mdm-pill">방사선 사용 (상대적 높음) · 3D 단면</span>
+      </div>
+      <p class="mdm-principle"><strong>원리</strong>: X-ray 발생기와 검출기가 몸 주위를 360도 회전하고 침대가 이동하며 촬영한 다수의 투과 영상을 컴퓨터로 3차원 단면으로 재구성합니다. 조영제를 사용하면 혈관과 종양 대조가 선명해집니다.</p>
+      <div class="mdm-two-col">
+        <div class="mdm-subbox"><strong>장점 &middot; 대표 용도</strong>비교적 빠른 시간에 3D 내부 구조를 입체 관찰. 금속 이식물(인공관절 등) 착용자도 가능. 흉부·복부·척추·암 검진 (한국 인구 1천 명당 338.7건, OECD 최고)</div>
+        <div class="mdm-subbox"><strong>한계 &middot; 데이터 특징</strong>방사선 피폭량이 상대적으로 큼. 검사 1건당 수백 장의 단면(Slice) 묶음으로 구성되어 PACS 스토리지·대역폭·3D AI 수요가 큼</div>
+      </div>
+      <div class="mdm-media-grid">
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("ct-scan-360.gif")} alt="CT 360도 회전 스캔 원리 애니메이션 GIF" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>CT 360° 회전 스캔 원리</span><span class="mdm-gif-badge">GIF</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("ct-chest-slices.gif")} alt="흉부 CT 단면 슬라이스 스크롤 GIF" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>흉부 CT 단면 스크롤</span><span class="mdm-gif-badge">GIF</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("ct-chest-mpr.jpeg")} alt="흉부 CT Axial, Coronal, Sagittal 다면 재구성 예시" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>다면 재구성 (Axial·Coronal·Sagittal)</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("ct-cervical-3d.jpeg")} alt="경추 CT 3D 볼륨 재구성 및 시상면 예시" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>경추 CT 3D 재구성</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="mdm-card" data-mdm-mod-panel="mri" hidden>
+      <div class="mdm-card-head">
+        <span class="mdm-card-title">MRI (Magnetic Resonance Imaging · 자기공명영상)</span>
+        <span class="mdm-pill-safe">방사선 노출 없음 · 초정밀 연부조직</span>
+      </div>
+      <p class="mdm-principle"><strong>원리</strong>: 강한 자기장으로 인체 내 수소 원자를 정렬한 뒤 고주파(RF)를 가해(T1/T2) 방출되는 에너지를 신호로 받아 영상화합니다. X·Y·Z 경사 코일로 방향을 정밀 제어합니다.</p>
+      <div class="mdm-two-col">
+        <div class="mdm-subbox"><strong>장점 &middot; 대표 용도</strong>방사선 피폭이 없고 가로·세로·정면 모든 방향의 연부조직 화질이 뛰어남. 뇌, 신경, 근육·인대·디스크, 복부 암 정밀 진단</div>
+        <div class="mdm-subbox"><strong>한계 &middot; 데이터 특징</strong>검사 시간이 길고 내부가 좁으며 소음이 큼. 강한 자성으로 금속 보조기·일부 이식기 환자는 촬영 불가. 다중 시퀀스 대용량 3D 볼륨 생성</div>
+      </div>
+      <div class="mdm-media-grid">
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("mri-abdomen-c.png")} alt="복부 MRI 조영 시퀀스 C 예시" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>복부(간) MRI 조영 시퀀스 ①</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("mri-abdomen-d.png")} alt="복부 MRI 조영 시퀀스 D 예시" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>복부(간) MRI 조영 시퀀스 ②</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="mdm-card" data-mdm-mod-panel="us" hidden>
+      <div class="mdm-card-head">
+        <span class="mdm-card-title">초음파 (Ultrasound · Sonography)</span>
+        <span class="mdm-pill-safe">방사선 노출 없음 · 실시간 영상</span>
+      </div>
+      <p class="mdm-principle"><strong>원리</strong>: 높은 주파수의 음파를 인체에 보내고 각 장기에서 반사·흡수·굴절되어 돌아오는 음파를 실시간 영상으로 재구성합니다. 도플러 효과로 혈류의 흐름까지 관찰할 수 있습니다.</p>
+      <div class="mdm-two-col">
+        <div class="mdm-subbox"><strong>장점 &middot; 대표 용도</strong>인체에 무해하고 저렴하며 실시간 움직임 관찰 가능. 산부인과(태아), 심장(심초음파), 복부(간·신장), 갑상선, 조직검사(Biopsy) 바늘 가이드</div>
+        <div class="mdm-subbox"><strong>한계 &middot; 데이터 특징</strong>뼈 투과성이 낮고 폐 등 공기 함유 장기는 관찰 불가. 검사자 숙련도 편차가 커 자동 계측·실시간 검출·화질 개선 AI 수요가 높음 (디지털의료기기 생산 1위)</div>
+      </div>
+      <div class="mdm-media-grid">
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("us-biopsy.gif")} alt="초음파 실시간 바늘 가이드 조직검사 GIF" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>실시간 바늘 가이드 (Biopsy)</span><span class="mdm-gif-badge">GIF</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("us-fetal-2d.gif")} alt="2D 태아 초음파 실시간 움직임 GIF" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>2D 태아 실시간 초음파</span><span class="mdm-gif-badge">GIF</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initMdmModalities() {
+    const root = document.getElementById("mdm-modalities");
+    if (!root) return;
+    const tabs = root.querySelectorAll("[data-mdm-mod]");
+    const panels = root.querySelectorAll("[data-mdm-mod-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-mdm-mod");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-mdm-mod-panel") === key) {
+            p.removeAttribute("hidden");
+          } else {
+            p.setAttribute("hidden", "");
+          }
+        });
+      });
+    });
+  })();
+`}
+/>
+
+<HtmlBlock
+  title="실제 의료영상 & 생체신호 샘플 (X-ray vs CT · 익명 DICOM)"
+  caption="출처: pydicom 공개 테스트 데이터(익명화 샘플) 가공 이미지 및 강의자료 X-ray vs CT 비교 (진단 목적 아님)"
+>
+  <div class="mdm-media-grid">
+    <figure class="mdm-media-item">
+      <div class="mdm-media-frame is-light"><img src={img("clinical-samples.png")} alt="실제 CT, MRI, 도플러 초음파 영상과 ECG 생체신호 파형 예시" loading="lazy" /></div>
+      <figcaption class="mdm-media-cap"><span>CT · MRI · 도플러 초음파 · ECG (익명 DICOM 샘플)</span></figcaption>
+    </figure>
+    <figure class="mdm-media-item">
+      <div class="mdm-media-frame is-light"><img src={img("xray-vs-ct-foot.png")} alt="발 X-ray 중첩 영상과 CT 3D 단면 영상 비교" loading="lazy" /></div>
+      <figcaption class="mdm-media-cap"><span>X-ray(2D 중첩) vs CT(단면 분리) 비교</span></figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+### 함께 알아두면 좋은 특수 의료영상
+
+| 장비 | 핵심 원리 | 주요 임상 활용 |
+| :--- | :--- | :--- |
+| **PET/CT** | 방사성의약품 기반 포도당 대사 시각화 | 전신 암 진단 및 병기·전이 확인 |
+| **fMRI** | 혈중 산소량이 증가한 영역을 추적 | 뇌 기능 및 활동 영역 매핑 |
+| **내시경** | 광학 카메라로 장기 표면 직접 촬영 | 위장·대장 등 소화기 점막 병변 관찰 |
+| **디지털병리 (WSI)** | 현미경 유리 슬라이드를 초고해상도 스캔 | 세포·조직의 악성 종양 여부 정밀 판독 |
+| **안저 카메라 / OCT** | 망막 혈관·단층 구조 촬영 | 당뇨병성 망막병증·녹내장 등 안과 진단 |
+
+---
+
+## 4. 임상 데이터 지도: 의료기기 → 병원 IT 연결 구조
+
+의료기기는 **데이터가 태어나는 출발점**입니다. 어떤 장비가 어떤 형식의 데이터를 만들어 어디로 보내는지 한 장의 지도로 묶으면, 병원 IT와 AI가 연결되는 자리가 분명하게 보입니다.
+
+<HtmlBlock
+  title="의료기기 6대 영역과 임상 데이터 → 병원 IT 연결 지도"
+  caption="영상·파형·수치·로그 데이터가 각각 PACS, 모니터링 서버, LIS, EMR 및 클라우드 AI 플랫폼으로 흐르는 구조"
+>
+  <div class="mdm-svg-wrap">
+    <svg viewBox="0 0 820 330" role="img" aria-label="의료기기 6대 영역과 생성 데이터, 병원 IT 시스템 연결 지도">
+      <defs>
+        <marker id="mdm-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      <text x="16" y="24" font-size="11.5" font-weight="700" fill="var(--muted-foreground)">1. 의료기기 (데이터 발생)</text>
+      <text x="292" y="24" font-size="11.5" font-weight="700" fill="var(--muted-foreground)">2. 생성 데이터 특성</text>
+      <text x="562" y="24" font-size="11.5" font-weight="700" fill="var(--accent)">3. 병원 IT · AI 접점</text>
+
+      <rect x="16" y="38" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="62" font-size="12" font-weight="700" fill="var(--foreground)">영상진단 (X-ray·CT·MRI·US)</text>
+      <rect x="292" y="38" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="306" y="62" font-size="11.5" fill="var(--foreground)">DICOM · 수백 MB~수 GB</text>
+      <rect x="562" y="38" width="242" height="40" rx="8" fill="var(--accent)" />
+      <text x="576" y="62" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">PACS · 스토리지 · 영상 AI</text>
+      <line x1="252" y1="58" x2="288" y2="58" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="58" x2="558" y2="58" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+
+      <rect x="16" y="86" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="110" font-size="12" font-weight="700" fill="var(--foreground)">생체신호·환자감시 (ECG·NIBP)</text>
+      <rect x="292" y="86" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="306" y="110" font-size="11.5" fill="var(--foreground)">실시간 연속 파형 · 경보</text>
+      <rect x="562" y="86" width="242" height="40" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="576" y="110" font-size="11.5" font-weight="700" fill="var(--accent)">Wi-Fi/5G · 원격모니터링 · 예측 AI</text>
+      <line x1="252" y1="106" x2="288" y2="106" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="106" x2="558" y2="106" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+
+      <rect x="16" y="134" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="158" font-size="12" font-weight="700" fill="var(--foreground)">치료·수술 (로봇·내시경·방사선)</text>
+      <rect x="292" y="134" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="306" y="158" font-size="11.5" fill="var(--foreground)">수술 동영상 · 정밀 제어 로그</text>
+      <rect x="562" y="134" width="242" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="576" y="158" font-size="11.5" font-weight="700" fill="var(--foreground)">영상 아카이브 · 수술실 스케줄링</text>
+      <line x1="252" y1="154" x2="288" y2="154" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="154" x2="558" y2="154" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+
+      <rect x="16" y="182" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="206" font-size="12" font-weight="700" fill="var(--foreground)">체외진단 (IVD · PCR · POCT)</text>
+      <rect x="292" y="182" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="306" y="206" font-size="11.5" fill="var(--foreground)">혈액·검체 정량 수치 · 결과지</text>
+      <rect x="562" y="182" width="242" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="576" y="206" font-size="11.5" font-weight="700" fill="var(--foreground)">LIS 연동 · 원격 품질관리(QC)</text>
+      <line x1="252" y1="202" x2="288" y2="202" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="202" x2="558" y2="202" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+
+      <rect x="16" y="230" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="254" font-size="12" font-weight="700" fill="var(--foreground)">치과 (임플란트·구강스캐너·CBCT)</text>
+      <rect x="292" y="230" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="306" y="254" font-size="11.5" fill="var(--foreground)">3D 스캔 메시 · 치과 CT</text>
+      <rect x="562" y="230" width="242" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="576" y="254" font-size="11.5" font-weight="700" fill="var(--foreground)">디지털 덴티스트리 · 3D 설계/출력</text>
+      <line x1="252" y1="250" x2="288" y2="250" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="250" x2="558" y2="250" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+
+      <rect x="16" y="278" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="30" y="302" font-size="12" font-weight="700" fill="var(--accent)">디지털의료기기 (SaMD·DTx·웨어러블)</text>
+      <rect x="292" y="278" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--accent)" />
+      <text x="306" y="302" font-size="11.5" fill="var(--foreground)">AI 추론 결과 · 환자 앱 로그</text>
+      <rect x="562" y="278" width="242" height="40" rx="8" fill="var(--accent)" />
+      <text x="576" y="302" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">EMR(FHIR) · 클라우드 · PHR 연계</text>
+      <line x1="252" y1="298" x2="288" y2="298" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="298" x2="558" y2="298" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+    </svg>
+  </div>
+</HtmlBlock>
+
+---
+
+## 5. 생체신호 계측 · 치료·이식형 기기 · 차세대 의료기술
+
+영상 장비 밖에도 병원 안팎에는 환자의 생명 신호를 실시간으로 측정하고 치료를 수행하는 다양한 기기가 있습니다. 탭을 눌러 영역별 원리와 대표 기술을 살펴보세요.
+
+<HtmlBlock
+  title="생체신호 · 치료·이식형 · 차세대 의료기술 탐색기"
+  caption="ECG 파형과 NIBP 오실로메트릭 원리는 이해를 돕기 위해 단순화한 도식입니다."
+>
+  <div class="mdm-explore" id="mdm-explore">
+    <style>{`
+      .mdm-explore {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .mdm-ex-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .mdm-ex-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .mdm-ex-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .mdm-ex-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+        display: grid;
+        gap: 0.85rem;
+      }
+      .mdm-ex-panel[hidden] {
+        display: none;
+      }
+      .mdm-item-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.65rem;
+      }
+      .mdm-item {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.8rem 0.95rem;
+      }
+      .mdm-item-name {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .mdm-item-desc {
+        margin-top: 0.3rem;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+      .mdm-wave-wrap {
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.6rem;
+      }
+      .mdm-wave-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 560px;
+        height: auto;
+      }
+    `}</style>
+
+    <div class="mdm-ex-tabs" role="tablist" aria-label="의료기술 영역 선택">
+      <button type="button" class="mdm-ex-tab" role="tab" aria-selected="true" data-mdm-ex="bio">1. 생체신호 계측 (ECG·NIBP 등)</button>
+      <button type="button" class="mdm-ex-tab" role="tab" aria-selected="false" data-mdm-ex="therapy">2. 암 치료 · 이식형 기기</button>
+      <button type="button" class="mdm-ex-tab" role="tab" aria-selected="false" data-mdm-ex="next">3. 차세대 기술 (DTx·RPM·BCI)</button>
+    </div>
+
+    <div class="mdm-ex-panel" data-mdm-ex-panel="bio">
+      <div class="mdm-wave-wrap">
+        <svg viewBox="0 0 640 120" role="img" aria-label="ECG P-QRS-T 파형과 NIBP 커프 압력 맥파 개념도">
+          <rect x="8" y="8" width="300" height="104" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="20" y="26" font-size="11" font-weight="700" fill="var(--accent)">ECG (심전도) — P-QRS-T 파형</text>
+          <path d="M 24 72 L 62 72 Q 74 58 84 72 L 106 72 L 114 82 L 126 32 L 138 92 L 146 72 L 170 72 Q 186 52 204 72 L 240 72 L 248 82 L 260 32 L 272 92 L 280 72 L 296 72" fill="none" stroke="var(--accent)" stroke-width="2.2" />
+          <text x="72" y="99" font-size="10" fill="var(--muted-foreground)">P</text>
+          <text x="115" y="102" font-size="10" font-weight="700" fill="var(--foreground)">QRS</text>
+          <text x="184" y="99" font-size="10" fill="var(--muted-foreground)">T</text>
+
+          <rect x="332" y="8" width="300" height="104" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="344" y="26" font-size="11" font-weight="700" fill="var(--accent)">NIBP (자동혈압) — 커프 압력 감소 + 맥파</text>
+          <line x1="352" y1="38" x2="612" y2="96" stroke="var(--muted-foreground)" stroke-width="1.6" stroke-dasharray="4 3" />
+          <path d="M 352 84 L 382 84 L 392 78 L 402 84 L 414 70 L 424 84 L 436 58 L 446 84 L 458 52 L 468 84 L 480 62 L 490 84 L 502 74 L 512 84 L 524 80 L 534 84 L 612 84" fill="none" stroke="var(--accent)" stroke-width="2" />
+          <text x="406" y="48" font-size="10" font-weight="700" fill="var(--foreground)">수축기</text>
+          <text x="502" y="66" font-size="10" font-weight="700" fill="var(--foreground)">이완기</text>
+        </svg>
+      </div>
+      <div class="mdm-media-grid">
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame is-light"><img src={img("ecg-holter.jpeg")} alt="Holter 소형 심전도 측정기 전극 부착 위치 예시" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Holter 장기 심전도 전극 부착 도식</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame is-light"><img src={img("nibp-oscillometric.png")} alt="자동혈압계(NIBP) 커프 압력 감소와 맥파 진폭(Oscillation) 관계 그래프" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>NIBP 커프 압력 · 맥파 진폭 원리</span></figcaption>
+        </figure>
+      </div>
+      <div class="mdm-item-grid">
+        <div class="mdm-item">
+          <div class="mdm-item-name">ECG (심전도) · Holter</div>
+          <div class="mdm-item-desc">심장 세포의 전기 신호(P-QRS-T)를 12-lead 전극으로 측정합니다. Holter는 소형 부착 기기로 장시간 부정맥을 감시합니다.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">NIBP (비침습 혈압)</div>
+          <div class="mdm-item-desc">커프 압력을 서서히 낮추며 정밀 압력 센서로 맥파 변화를 포착해 수축기·이완기 혈압을 자동 계산합니다.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">EEG · EMG · SpO2</div>
+          <div class="mdm-item-desc">뇌파(EEG), 근전도(EMG), 적색/적외선 광학 산소포화도(SpO2) 등 신경·근육·호흡 상태를 정량 측정합니다.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">환자감시장치 (Patient Monitor)</div>
+          <div class="mdm-item-desc">ECG·SpO2·혈압·체온 등 활력징후를 연속 수집해 경보를 울리며, 심정지 예측 등 생체신호 AI의 기반이 됩니다.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mdm-ex-panel" data-mdm-ex-panel="therapy" hidden>
+      <div class="mdm-item-grid">
+        <div class="mdm-item">
+          <div class="mdm-item-name">방사선 치료 · 감마나이프</div>
+          <div class="mdm-item-desc">고에너지 방사선(감마선·X선·양성자선 등)을 종양에 집중 조사해 암세포 DNA를 손상·파괴합니다.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">HIFU (고강도 집속 초음파)</div>
+          <div class="mdm-item-desc">고에너지 초음파를 한 점에 모아 가열해 종양을 괴사시키며, MRI로 시술 부위 온도를 실시간 모니터링합니다.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">RFA (고주파 열치료)</div>
+          <div class="mdm-item-desc">전극 바늘을 종양 중심에 삽입해 고열로 제거합니다. 초음파 + CT/MR 실시간 퓨전 영상으로 바늘 위치를 정밀 안내합니다.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">인공심장박동기 (Pacemaker)</div>
+          <div class="mdm-item-desc">비정상 심박을 감지하고 전기 자극으로 정상 박동을 유지하는 대표적인 4등급 이식형 기기입니다.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">DBS (뇌심부자극술)</div>
+          <div class="mdm-item-desc">파킨슨병 등 신경계 질환 치료를 위해 뇌 특정 부위에 정밀 전기 자극을 전달하는 이식형 기기입니다.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">인공 와우 (Cochlear Implant)</div>
+          <div class="mdm-item-desc">외부 소리를 전기 신호로 변환해 달팽이관 내 청신경 전극을 자극함으로써 청력을 회복합니다.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mdm-ex-panel" data-mdm-ex-panel="next" hidden>
+      <div class="mdm-item-grid">
+        <div class="mdm-item">
+          <div class="mdm-item-name">디지털치료기기 (DTx)</div>
+          <div class="mdm-item-desc">불면증·우울증 등을 소프트웨어로 치료하며 처방·효과평가 수가 체계가 마련되었습니다. (2025.7 기준 9건 허가)</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">원격 모니터링 · 웨어러블 (RPM)</div>
+          <div class="mdm-item-desc">심전도 패치·연속혈당측정기(CGM)로 병원 밖 환자를 관리하며 비대면진료·통합돌봄 제도와 결합 중입니다.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">정밀의료 · 유전체</div>
+          <div class="mdm-item-desc">유전체 분석과 임상 데이터를 결합한 맞춤 치료로 대규모 GPU·고성능 스토리지 인프라가 필수입니다.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">로봇 · 피지컬 AI &middot; BCI</div>
+          <div class="mdm-item-desc">수술·재활·병원 물류 로봇부터 뇌파/전극 기반 BCI(뇌-컴퓨터 인터페이스)와 EMG 기반 전자 의수까지 확장되고 있습니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initMdmExplore() {
+    const root = document.getElementById("mdm-explore");
+    if (!root) return;
+    const tabs = root.querySelectorAll("[data-mdm-ex]");
+    const panels = root.querySelectorAll("[data-mdm-ex-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-mdm-ex");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-mdm-ex-panel") === key) {
+            p.removeAttribute("hidden");
+          } else {
+            p.setAttribute("hidden", "");
+          }
+        });
+      });
+    });
+  })();
+`}
+/>
+
+---
+
+## 정리 및 다음 편 안내
+
+의료기기는 크게 **하드웨어 중심 장비(영상·생체신호·치료·IVD)**에서 **소프트웨어·연결성 중심 기기(SaMD·DTx·웨어러블·피지컬 AI)**로 확장되고 있습니다. 각 기기가 생성하는 데이터의 크기·실시간성·표준 포맷을 이해하면, 병원 내부에서 어떤 IT 인프라와 AI 워크플로우가 필요한지 명확해집니다.
+
+이어지는 **3편**에서는 외래 환자 1명의 하루 동선을 따라 **HIS·EMR·OCS·PACS·디지털병리** 등 병원 IT 시스템 전체 구조를 해부합니다.
+
+> **기준 및 출처 안내**: 본 글의 통계·제도·기기 분류는 **2025~2026년 공개 자료**(식품의약품안전처, 보건복지부, 의료기기법 제2조, 디지털의료제품법, OECD 보건통계 2026 등)를 바탕으로 정리·일반화했습니다. 인허가 등급 및 법령 기준은 제품 사용 목적과 최신 고시에 따라 달라지므로 공식 검토 시에는 식약처 원문을 확인해 주세요.
