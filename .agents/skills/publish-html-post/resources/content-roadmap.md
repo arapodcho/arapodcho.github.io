@@ -31,7 +31,7 @@
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 의료사업 노하우/2권_의료기기·의료기술과_의료AI.docx` (1장), `reference/강의자료/사내 강의/2025년 고수의 특강/20250524_메스를 든 인공지능_1_의료IT 및 의료기기.pptx` (S03~S19)
   - **계획 그래픽**: ① 의료기기 등급(1~4등급) 및 SaMD 판단 매트릭스 ② X-ray vs CT vs MRI vs 초음파 비교 인터랙티브 카드 ③ 생체신호(ECG·NIBP·EEG)·치료기기·디지털치료기기 데이터 유형 맵 SVG
 
-- [ ] **#03 (`seriesOrder: 3`)** · `hospital-it-his-emr-pacs-guide`
+- [x] **#03 (`seriesOrder: 3`)** · `hospital-it-his-emr-pacs-guide`
   - **제목**: 병원 IT 시스템(HIS) 해부: 외래 환자 1명의 하루로 따라가는 EMR·OCS·PACS·디지털병리
   - **분류**: `healthcare` / `hospital-it-data` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 의료사업 워크샵/국내 의료 IT 시스템 이해_강의자료_v6.pptx` (S08~S26), `reference/강의자료/사내 강의/2026년 의료사업 노하우/3권_병원IT시스템과_의료데이터표준.docx` (1~2장, 4~5장)
