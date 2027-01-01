@@ -1,0 +1,526 @@
+---
+title: "임상·진단 보조 AI 상용화 사례와 비즈니스 모델: X-ray·초음파·생체신호에서 수익화까지"
+pubDatetime: 2027-01-01T14:00:00+09:00
+description: "전통 알고리즘에서 생성형·멀티모달 LLM까지 의료 AI 6단계 발전 흐름, PACS 화면 내 판독 보조 사례, X-ray·초음파·생체신호·질병 예측 상용화 현황, 그리고 국내 주요 의료 AI 상장사 5곳의 매출·영업이익 구조와 수익화 전략을 정리합니다."
+tags:
+  - medical-ai
+  - clinical-ai
+  - business-model
+  - samd
+  - reimbursement
+  - series
+category: "medical-ai"
+subcategory: "clinical-ai-cases"
+summary:
+  - "의료 AI는 ① 전통 알고리즘 → ② 머신러닝 → ③ 딥러닝(영상·신호) → ④ 생성형(GAN) → ⑤ 의료 특화 LLM → ⑥ LLM 에이전트·병원 AX 6단계로 진화하고 있습니다."
+  - "국내 AI 기반 SW 의료기기 허가는 2023년 62건 → 2025년 157건(3년 새 2.5배)으로 급증했으며, 2026년 4월 흉부 X-ray 판독문 초안을 생성하는 첫 생성형 AI 의료기기가 허가되었습니다."
+  - "대표 상용화 영역은 영상 판독 보조(X-ray·유방촬영), 의료기기 탑재 자동 계측·화질개선(초음파·MRI·CT), 실시간 병변 탐지(내시경·초음파), 생체신호 예측(심정지·심전도)입니다."
+  - "국내 주요 상장사 실적은 '수가 진입(비급여) + 병상 구독형 모델 + 글로벌 유통망' 확보 여부가 매출 확대와 흑자 전환을 가르는 핵심 분기점임을 보여줍니다."
+audience: "의료 AI 사업기획자, 투자·전략 담당자, 헬스케어 개발·연구자"
+readingTime: "10분"
+series: "medical-ai-ax-guide"
+seriesTitle: "의료 AI와 병원 AX 실전 가이드"
+seriesOrder: 3
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/clinical-ai-cases-and-business-models/${name}`);
+
+1·2편에서 의료영상 딥러닝의 원리와 엔지니어링 노하우를 살펴보았습니다.
+이번 3편에서는 그렇게 개발된 모델들이 실제 병원에서 **어떤 화면과 형태로 상용화되었는지**, 그리고 **국내 의료 AI 기업들이 어떤 비즈니스 모델로 수익을 만들고 있는지** 정량 지표로 분석합니다.
+
+## 1. 의료 AI 발전 6단계 타임라인 & 허가 추이
+
+의료 AI는 **"영상 속 병변 표시"**에서 **"판독문·의무기록 작성"**, 그리고 **"EMR·PACS를 연결해 업무를 수행하는 병원 AX"**로 빠르게 확장되고 있습니다.
+
+<HtmlBlock
+  title="의료 AI 및 병원 AX 발전 6단계 흐름 (2000 → 현재)"
+  caption="출처: KHF 2026 오픈세미나 발표 자료 재구성"
+>
+  <div class="cai-timeline">
+    <style>{`
+      .cai-timeline {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 0.55rem;
+      }
+      .cai-step {
+        border: 1px solid var(--border);
+        border-top: 3px solid var(--accent);
+        border-radius: 0.65rem;
+        background: var(--surface-subtle);
+        padding: 0.72rem 0.78rem;
+      }
+      .cai-step.is-now {
+        background: var(--surface);
+        border-color: var(--accent);
+      }
+      .cai-s-num {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .cai-s-name {
+        margin-top: 0.15rem;
+        font-size: 0.86rem;
+        font-weight: 800;
+        color: var(--foreground);
+      }
+      .cai-s-desc {
+        margin-top: 0.28rem;
+        font-size: 0.75rem;
+        line-height: 1.45;
+        color: var(--muted-foreground);
+      }
+      .cai-full-img img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        background: #ffffff;
+        border: 1px solid var(--border);
+      }
+      .cai-full-img.is-dark img {
+        background: #0d1117;
+      }
+    `}</style>
+    <div class="cai-step">
+      <div class="cai-s-num">01 · 2000s</div>
+      <div class="cai-s-name">전통적 알고리즘</div>
+      <div class="cai-s-desc">신호·영상처리 및 확률 모델 기반 규칙형 처리</div>
+    </div>
+    <div class="cai-step">
+      <div class="cai-s-num">02 · 2010s 초</div>
+      <div class="cai-s-name">머신러닝</div>
+      <div class="cai-s-desc">전문가가 설계한 특징(Feature) 기반 SVM 등 활용</div>
+    </div>
+    <div class="cai-step">
+      <div class="cai-s-num">03 · 2015+</div>
+      <div class="cai-s-name">딥러닝 의료 AI</div>
+      <div class="cai-s-desc">대용량 영상·생체신호 지도학습 판독 보조</div>
+    </div>
+    <div class="cai-step">
+      <div class="cai-s-num">04 · 2020+</div>
+      <div class="cai-s-name">생성형 영상(GAN)</div>
+      <div class="cai-s-desc">저화질 MRI·초음파 화질 개선, 영상 변환·복원</div>
+    </div>
+    <div class="cai-step">
+      <div class="cai-s-num">05 · 2024+</div>
+      <div class="cai-s-name">의료 특화 LLM</div>
+      <div class="cai-s-desc">판독문 초안·요약·문진 생성 (2026.4 첫 허가)</div>
+    </div>
+    <div class="cai-step is-now">
+      <div class="cai-s-num">06 · 현재</div>
+      <div class="cai-s-name">에이전트 · 병원 AX</div>
+      <div class="cai-s-desc">RAG·MCP로 EMR·PACS를 연결해 행정·진료 혁신</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="AI 기반 소프트웨어 의료기기 연간 허가·인증·신고 추이"
+  caption="출처: 식품의약품안전처 (연합뉴스 2026.4.12 보도 반영) — 2023→2025년 2.5배 증가"
+>
+  <div class="cai-full-img">
+    <img src={img("ai-samd-approvals.png")} alt="AI 기반 소프트웨어 의료기기 허가 인증 신고 건수 막대 차트: 2018년 4건, 2020년 50건, 2023년 62건, 2024년 108건, 2025년 157건, 2026년 1분기 55건" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. 화면으로 보는 임상 AI & 분야별 상용화 사례
+
+대부분의 의료 AI는 독립 프로그램이 아니라 **의료진이 이미 열어 둔 PACS·EMR 화면 안에서** 동작합니다.
+
+<HtmlBlock
+  title="PACS 화면 내 영상 판독 보조 + 생성형 AI 판독문 초안 (가상 예시)"
+  caption="출처: pydicom 공개 테스트 데이터 가공 가상 화면. 최종 판독과 서명은 반드시 영상의학과 전문의가 수행합니다."
+>
+  <div class="cai-full-img is-dark">
+    <img src={img("ai-pacs-heatmap-mockup.png")} alt="PACS 화면 내 AI 병변 의심 히트맵 0.87 표시와 생성형 AI 판독문 초안, 검토 후 승인 버튼이 포함된 가상 예시 화면" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+아래 탭을 눌러 **① 영상 판독 보조 · ② 의료기기 탑재(자동 계측/화질 개선) · ③ 실시간 탐지 & 생체신호 · ④ 멀티모달 LLM & 음성 기록** 분야별 대표 상용화 사례를 확인해 보세요.
+
+<HtmlBlock
+  title="분야별 의료 AI 상용화 사례 매트릭스"
+  caption="공개 보도자료·식약처 허가·각 사 IR 공개 자료 기준 정리 (특정 제품 홍보 목적 아님)"
+>
+  <div class="cai-cases" id="cai-cases">
+    <style>{`
+      .cai-cases {
+        display: grid;
+        gap: 0.85rem;
+      }
+      .cai-c-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .cai-c-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.88rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .cai-c-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .cai-c-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.1rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0.7rem;
+      }
+      .cai-c-panel[hidden] {
+        display: none;
+      }
+      .cai-c-card {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.85rem 0.95rem;
+      }
+      .cai-c-tag {
+        display: inline-block;
+        padding: 0.12rem 0.48rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.69rem;
+        font-weight: 700;
+      }
+      .cai-c-title {
+        margin-top: 0.35rem;
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--foreground);
+      }
+      .cai-c-desc {
+        margin-top: 0.25rem;
+        font-size: 0.79rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+    `}</style>
+
+    <div class="cai-c-tabs" role="tablist" aria-label="임상 AI 사례 분야">
+      <button type="button" class="cai-c-tab" role="tab" aria-selected="true" data-cai-tab="img">1. 영상 판독 보조</button>
+      <button type="button" class="cai-c-tab" role="tab" aria-selected="false" data-cai-tab="dev">2. 장비 탑재 · 화질 개선</button>
+      <button type="button" class="cai-c-tab" role="tab" aria-selected="false" data-cai-tab="sig">3. 실시간 · 생체신호 · 예측</button>
+      <button type="button" class="cai-c-tab" role="tab" aria-selected="false" data-cai-tab="llm">4. 생성형 · 멀티모달 LLM</button>
+    </div>
+
+    <div class="cai-c-panel" data-cai-panel="img">
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Mammography</span>
+        <div class="cai-c-title">루닛 Insight MMG</div>
+        <div class="cai-c-desc">유방촬영에서 결절 영역·악성 위험도·치밀도를 분석. 해외 매출 비중 90%대로 글로벌 검진망 중심으로 성장 중.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Chest X-ray</span>
+        <div class="cai-c-title">뷰노 Med-Chest X-ray</div>
+        <div class="cai-c-desc">간질성 음영·경화·기흉·흉수·결절 등 주요 이상 소견 위치와 확신도(%)를 제공해 판독을 보조.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Brain / Stroke</span>
+        <div class="cai-c-title">MRI 기반 뇌졸중 AI</div>
+        <div class="cai-c-desc">허혈성 뇌졸중 유형 판별로 AI 혁신의료기술 최초 건강보험 비급여 체계에 진입(2023)한 선도 사례.</div>
+      </div>
+    </div>
+
+    <div class="cai-c-panel" data-cai-panel="dev" hidden>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">초음파 자동 계측</span>
+        <div class="cai-c-title">UterineAssist · 5D Follicle</div>
+        <div class="cai-c-desc">자궁·내막 계측 시간을 10초에서 0.5초 이내로 단축하고, 3D 난소 내 난포 크기·개수를 자동 카운팅.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">초음파 진단 · 화질</span>
+        <div class="cai-c-title">S-Detect · ClearVision · PortraitVue</div>
+        <div class="cai-c-desc">갑상선/유방 K-TIRADS·BI-RADS 자동 분류, CycleGAN 기반 3D→2D 화질 향상, 태아 얼굴 가상 복원.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">MRI · CT 복원</span>
+        <div class="cai-c-title">SwiftMR · ClariCT.AI</div>
+        <div class="cai-c-desc">고속·저품질 MRI나 저선량 CT를 딥러닝으로 고품질 영상으로 변환해 촬영 시간 단축 및 방사선량 절감.</div>
+      </div>
+    </div>
+
+    <div class="cai-c-panel" data-cai-panel="sig" hidden>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">실시간 영상</span>
+        <div class="cai-c-title">CadAI-B · Endo AI</div>
+        <div class="cai-c-desc">유방 초음파 실시간 검출(민감도 96%), 내시경 실시간 병변 탐지(민감도 94.6%, 특이도 95.8%).</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">심정지 예측 · 구독</span>
+        <div class="cai-c-title">뷰노 딥카스 (DeepCARS)</div>
+        <div class="cai-c-desc">혈압·맥박·호흡·체온 4종 활력징후로 24시간 내 심정지 위험도(0~100) 제공. 병상당 구독으로 2025년 매출 257억 원 기록.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">심전도 · 질병 예측</span>
+        <div class="cai-c-title">ECG Buddy · Reti-CVD · SelvyCheckup</div>
+        <div class="cai-c-desc">12유도 심전도 리듬·바이오마커 분석, 망막 영상 기반 심혈관 위험 예측, 검진 데이터 기반 질환 예측.</div>
+      </div>
+    </div>
+
+    <div class="cai-c-panel" data-cai-panel="llm" hidden>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">생성형 1호 (2026.4)</span>
+        <div class="cai-c-title">흉부 X-ray 판독문 초안 AI</div>
+        <div class="cai-c-desc">1,400만 건 학습 기반으로 57종 소견의 예비 판독문 초안을 자동 생성. 식약처 3등급 생성형 AI 의료기기 국내 1호 허가.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">음성 기반 기록</span>
+        <div class="cai-c-title">MediVoice · Voice EMR</div>
+        <div class="cai-c-desc">의료진 음성 기반 판독문 작성(월 평균 500분 이상 절감) 및 진료 대화 자동 SOAP 기록(앰비언트 AI).</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">신약 · 소버린 LLM</span>
+        <div class="cai-c-title">K-멜로디 · 병원 특화 LLM</div>
+        <div class="cai-c-desc">연합학습 신약개발(2024~2028, 348억 원)과 한·영 혼용 의학 약어를 이해하는 폐쇄망 병원 특화 LLM 구축 확산.</div>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initCaiCases() {
+    const root = document.getElementById("cai-cases");
+    if (!root) return;
+    const tabs = root.querySelectorAll("[data-cai-tab]");
+    const panels = root.querySelectorAll("[data-cai-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-cai-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-cai-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+---
+
+## 3. 국내 의료 AI 상장사 실적과 수익화 전략 (2023~2025)
+
+기술력만으로 수익화가 자동 보장되지는 않습니다. 국내 대표 의료 AI 상장사 5곳의 **2023~2025년 매출과 영업이익**을 비교해 보면, **수가 진입 · 구독형 모델 · 글로벌 유통망**이라는 명확한 성공 공식이 드러납니다.
+
+<HtmlBlock
+  title="국내 주요 의료 AI 상장사 5곳 매출 · 영업이익 비교 (2023~2025, 억 원)"
+  caption="출처: KHF 2026 오픈세미나 공개 실적 정리 (각 사 공시 기반, 단위: 억 원). 버튼을 눌러 매출과 영업이익 차트를 전환해 보세요."
+>
+  <div class="cai-fin" id="cai-fin">
+    <style>{`
+      .cai-fin {
+        display: grid;
+        gap: 0.8rem;
+      }
+      .cai-f-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .cai-f-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .cai-f-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .cai-chart-box {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.85rem 1rem;
+        overflow-x: auto;
+      }
+      .cai-chart-box[hidden] {
+        display: none;
+      }
+      .cai-chart-box svg {
+        display: block;
+        width: 100%;
+        min-width: 600px;
+        height: auto;
+      }
+    `}</style>
+
+    <div class="cai-f-tabs" role="tablist" aria-label="실적 지표 선택">
+      <button type="button" class="cai-f-tab" role="tab" aria-selected="true" data-cai-fin="rev">매출 추이 (2023→2025, 억 원)</button>
+      <button type="button" class="cai-f-tab" role="tab" aria-selected="false" data-cai-fin="op">영업이익 추이 (2023→2025, 억 원)</button>
+    </div>
+
+    <div class="cai-chart-box" data-cai-fin-panel="rev">
+      <svg viewBox="0 0 740 245" role="img" aria-label="국내 의료 AI 상장사 5곳의 2023년~2025년 매출 비교 막대 그래프">
+        <line x1="60" y1="205" x2="710" y2="205" stroke="var(--border)" stroke-width="1.5" />
+        <text x="52" y="209" text-anchor="end" font-size="10" fill="var(--muted-foreground)">0</text>
+        <line x1="60" y1="115" x2="710" y2="115" stroke="var(--border)" stroke-dasharray="3 3" />
+        <text x="52" y="119" text-anchor="end" font-size="10" fill="var(--muted-foreground)">450</text>
+        <line x1="60" y1="25" x2="710" y2="25" stroke="var(--border)" stroke-dasharray="3 3" />
+        <text x="52" y="29" text-anchor="end" font-size="10" fill="var(--muted-foreground)">900</text>
+
+        <rect x="85" y="155" width="24" height="50" rx="3" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="112" y="97" width="24" height="108" rx="3" fill="var(--accent)" opacity="0.6" />
+        <rect x="139" y="39" width="24" height="166" rx="3" fill="var(--accent)" />
+        <text x="151" y="33" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">831</text>
+        <text x="124" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">루닛</text>
+
+        <rect x="215" y="178" width="24" height="27" rx="3" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="242" y="153" width="24" height="52" rx="3" fill="var(--accent)" opacity="0.6" />
+        <rect x="269" y="135" width="24" height="70" rx="3" fill="var(--accent)" />
+        <text x="281" y="129" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">348</text>
+        <text x="254" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">뷰노</text>
+
+        <rect x="345" y="197" width="24" height="8" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="372" y="197" width="24" height="8" rx="2" fill="var(--accent)" opacity="0.6" />
+        <rect x="399" y="196" width="24" height="9" rx="2" fill="var(--accent)" />
+        <text x="411" y="190" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">43</text>
+        <text x="384" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">코어라인</text>
+
+        <rect x="475" y="200" width="24" height="5" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="502" y="202" width="24" height="3" rx="2" fill="var(--accent)" opacity="0.6" />
+        <rect x="529" y="198" width="24" height="7" rx="2" fill="var(--accent)" />
+        <text x="541" y="192" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">33</text>
+        <text x="514" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">제이엘케이</text>
+
+        <rect x="605" y="201" width="24" height="4" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="632" y="189" width="24" height="16" rx="3" fill="var(--accent)" opacity="0.6" />
+        <rect x="659" y="109" width="24" height="96" rx="3" fill="var(--accent)" />
+        <text x="671" y="103" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">482</text>
+        <text x="644" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">씨어스</text>
+
+        <rect x="510" y="10" width="12" height="10" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <text x="526" y="19" font-size="10" fill="var(--muted-foreground)">2023</text>
+        <rect x="566" y="10" width="12" height="10" rx="2" fill="var(--accent)" opacity="0.6" />
+        <text x="582" y="19" font-size="10" fill="var(--muted-foreground)">2024</text>
+        <rect x="622" y="10" width="12" height="10" rx="2" fill="var(--accent)" />
+        <text x="638" y="19" font-size="10" fill="var(--foreground)" font-weight="700">2025</text>
+      </svg>
+    </div>
+
+    <div class="cai-chart-box" data-cai-fin-panel="op" hidden>
+      <svg viewBox="0 0 740 245" role="img" aria-label="국내 의료 AI 상장사 5곳의 2023년~2025년 영업이익 비교 막대 그래프">
+        <line x1="60" y1="68" x2="710" y2="68" stroke="var(--foreground)" stroke-width="1.5" />
+        <text x="52" y="72" text-anchor="end" font-size="10" fill="var(--foreground)" font-weight="700">0</text>
+        <line x1="60" y1="30" x2="710" y2="30" stroke="var(--border)" stroke-dasharray="3 3" />
+        <text x="52" y="34" text-anchor="end" font-size="10" fill="var(--muted-foreground)">+250</text>
+        <line x1="60" y1="143" x2="710" y2="143" stroke="var(--border)" stroke-dasharray="3 3" />
+        <text x="52" y="147" text-anchor="end" font-size="10" fill="var(--muted-foreground)">-500</text>
+        <line x1="60" y1="210" x2="710" y2="210" stroke="var(--border)" stroke-dasharray="3 3" />
+        <text x="52" y="214" text-anchor="end" font-size="10" fill="var(--muted-foreground)">-950</text>
+
+        <rect x="85" y="68" width="24" height="63" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="112" y="68" width="24" height="101" rx="2" fill="var(--muted-foreground)" opacity="0.7" />
+        <rect x="139" y="68" width="24" height="124" rx="2" fill="var(--foreground)" opacity="0.82" />
+        <text x="151" y="205" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--foreground)">-831</text>
+        <text x="124" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">루닛</text>
+
+        <rect x="215" y="68" width="24" height="24" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="242" y="68" width="24" height="19" rx="2" fill="var(--muted-foreground)" opacity="0.7" />
+        <rect x="269" y="68" width="24" height="7" rx="2" fill="var(--accent)" opacity="0.8" />
+        <text x="281" y="90" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--foreground)">-49</text>
+        <text x="254" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">뷰노</text>
+
+        <rect x="345" y="68" width="24" height="18" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="372" y="68" width="24" height="21" rx="2" fill="var(--muted-foreground)" opacity="0.7" />
+        <rect x="399" y="68" width="24" height="20" rx="2" fill="var(--foreground)" opacity="0.82" />
+        <text x="411" y="102" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--foreground)">-134</text>
+        <text x="384" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">코어라인</text>
+
+        <rect x="475" y="68" width="24" height="11" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="502" y="68" width="24" height="19" rx="2" fill="var(--muted-foreground)" opacity="0.7" />
+        <rect x="529" y="68" width="24" height="20" rx="2" fill="var(--foreground)" opacity="0.82" />
+        <text x="541" y="102" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--foreground)">-132</text>
+        <text x="514" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">제이엘케이</text>
+
+        <rect x="605" y="68" width="24" height="15" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="632" y="68" width="24" height="13" rx="2" fill="var(--muted-foreground)" opacity="0.7" />
+        <rect x="659" y="43" width="24" height="25" rx="3" fill="var(--accent)" />
+        <text x="671" y="37" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--accent)">+163</text>
+        <text x="644" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">씨어스</text>
+      </svg>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initCaiFin() {
+    const root = document.getElementById("cai-fin");
+    if (!root) return;
+    const tabs = root.querySelectorAll("[data-cai-fin]");
+    const panels = root.querySelectorAll("[data-cai-fin-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-cai-fin");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-cai-fin-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+| 기업 | 2025년 핵심 지표 | 비즈니스 모델 시사점 |
+| :--- | :--- | :--- |
+| **루닛** | 매출 **831억** (+53%) · 해외 **92%** | 볼파라 인수 등 글로벌 검진망 확보로 외형 급성장 (적자 지속) |
+| **뷰노** | 매출 **348억** · 영업손실 **125 → 49억** | 심정지 예측 딥카스 비급여 수가(병상당 구독)로 적자 대폭 축소 |
+| **코어라인소프트** | 매출 **43억** · 독일 급여화 계약 **4.4배** | 폐암검진 SaaS 전환 및 해외 급여 진입으로 반등 모색 |
+| **제이엘케이** | 매출 **33억** · 적자 **132억** | 뇌졸중 AI 비급여 획득 후에도 처방 확산 지연 → 영업·유통망 중요 |
+| **씨어스테크놀로지** | 매출 **482억** (+495%) · 영업이익 **+163억** | 입원 모니터링 '씽크' 병상 구독으로 **국내 의료 AI 첫 연간 흑자** |
+
+### 의료 AI 수익화 핵심 인사이트 (5대 트렌드)
+
+1. **판독 보조에서 생성으로**: 병변 표시를 넘어 판독문·의무기록 초안 작성으로 직접적인 시간 절감 가치 입증
+2. **단일 솔루션에서 플랫폼·에이전트로**: 개별 AI 수십 개 도입 대신 통합 데이터 플랫폼 위에서 운영
+3. **진단에서 운영·행정으로**: 수가 불확실성이 큰 진단 대신 인건비·시간 절감 ROI가 명확한 비의료 영역 확장
+4. **국내에서 글로벌로**: 국내 수가 한계를 해외 급여·대형 유통망으로 돌파
+5. **수가 + 구독형 모델 결합**: 건당 일회성 판매보다 병상·사용량 기반 구독형(SaaS)이 안정적 손익 개선 견인
+
+---
+
+## 정리 및 다음 편 안내
+
+임상 AI 시장의 승부는 단순히 모델 AUC 소수점 경쟁이 아니라 **"① 기존 PACS·EMR 화면 안에 녹아드는가, ② 수가(급여/비급여) 또는 명확한 시간 절감 ROI가 있는가, ③ 구독형·글로벌 유통망으로 확장되는가"**에서 갈립니다.
+
+시리즈 2의 마지막 편인 **4편**에서는 AI의 무게중심이 *"진단 보조 의료 AI"*에서 **"행정·진료 업무를 자동화하는 병원 AX와 메디컬 OS"**로 옮겨가는 흐름과 글로벌 플랫폼(**Claude for Healthcare vs GPT for Health**), 그리고 **KOSTOM 표준용어 RAG & FHIR MCP** 아키텍처 사례를 살펴봅니다.
+
+> **기준 및 출처 안내**: 본 글은 KHF 2026 오픈세미나 발표 자료, 각 사 공개 실적·IR 보도자료(2023~2026), 식약처 인허가 통계(2026.4)를 바탕으로 정리했습니다. 수치·실적은 변동될 수 있으므로 공식 인용 시 각 사 공시 원문을 확인해 주세요.

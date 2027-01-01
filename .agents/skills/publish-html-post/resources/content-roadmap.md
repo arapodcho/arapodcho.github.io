@@ -67,7 +67,7 @@
   - **근거 자료**: `reference/강의자료/사외 강의/20230120 서강대학교 대학원 의료영상 딥러닝/Deep Learning for Medial Image_20230205.pptx` (S24~S40), `reference/강의자료/사외 강의/202511 연세대학교 전문가특강/20251122_연세대_전문가특강.pptx` (S14~S18)
   - **계획 그래픽**: ① 의료 AI End-to-End 파이프라인 SVG ② 전처리·도메인 증강(Rotation/Zoom/Bilateral/Gamma)·후처리 인터랙티브 탭 ③ On-Device vs On-Premise vs Cloud 추론 최적화(TensorRT·OpenVINO·ONNX) 비교 매트릭스
 
-- [ ] **#08 (`seriesOrder: 3`)** · `clinical-ai-cases-and-business-models`
+- [x] **#08 (`seriesOrder: 3`)** · `clinical-ai-cases-and-business-models`
   - **제목**: 임상·진단 보조 AI 상용화 사례와 비즈니스 모델: X-ray·초음파·생체신호에서 수익화까지
   - **분류**: `medical-ai` / `clinical-ai-cases` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 고수의 특강/20250628_메스를 든 인공지능_3_1_의료AI 현황 및 사례.pptx`, `reference/강의자료/사외 강의/KHF2026_오픈세미나_의료AI트렌드 및 병원AX사례 (최종).pdf` (P03~P08), `reference/강의자료/사내 강의/2026년 의료사업 노하우/2권_의료기기·의료기술과_의료AI.docx` (2장)
