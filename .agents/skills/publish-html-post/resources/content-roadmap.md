@@ -143,7 +143,7 @@
 
 `category: "practice-notes"`
 
-- [ ] **#17** · `medical-ai-dev-toolkit-and-career-qa`
+- [x] **#17** · `medical-ai-dev-toolkit-and-career-qa`
   - **제목**: 의료 AI 개발자 실무 도구와 커리어 Q&A: 환경 선정·데이터 전략·Docker·AI 페어프로그래밍
   - **분류**: `practice-notes` / `dev-career` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사외 강의/202511 연세대학교 전문가특강/20251122_연세대_전문가특강.pptx` (S14~S29)
