@@ -1,20 +1,28 @@
 @plugin "@tailwindcss/typography";
 
 @layer base {
-  /* ===== Override default Tailwind Typography styles ===== */
+  /* ===== Research & Editorial Typography ===== */
   .app-prose {
-    @apply prose;
+    @apply prose prose-neutral max-w-none text-[1.02rem] leading-[1.82];
 
     h1,
     h2,
     h3,
     h4,
     th {
-      @apply text-foreground mb-3;
+      @apply text-foreground tracking-tight font-semibold;
+    }
+
+    h2 {
+      @apply border-border/70 mt-10 mb-4 border-b pb-2 text-2xl font-bold;
     }
 
     h3 {
-      @apply italic;
+      @apply mt-8 mb-3 text-xl font-semibold not-italic;
+    }
+
+    h4 {
+      @apply mt-6 mb-2 text-lg font-semibold;
     }
 
     p,
@@ -27,8 +35,12 @@
       @apply text-foreground;
     }
 
+    p {
+      @apply text-foreground/90 my-5;
+    }
+
     a {
-      @apply text-foreground hover:text-accent wrap-break-word decoration-dashed underline-offset-4 focus-visible:no-underline;
+      @apply text-accent hover:text-accent/80 wrap-break-word underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent focus-visible:no-underline;
     }
 
     ul {
@@ -36,15 +48,15 @@
     }
 
     li {
-      @apply marker:text-accent;
+      @apply marker:text-accent/80 my-1.5;
     }
 
     hr {
-      @apply border-border;
+      @apply border-border my-10;
     }
 
     img {
-      @apply border-border mx-auto border;
+      @apply border-border mx-auto rounded-lg border shadow-xs;
     }
 
     img[role="button"] {
@@ -56,17 +68,17 @@
     }
 
     figcaption {
-      @apply opacity-75;
+      @apply text-muted-foreground text-sm;
     }
 
     table {
       th,
       td {
-        @apply border-border border p-2;
+        @apply border-border border px-3 py-2;
       }
 
       th {
-        @apply py-1.5;
+        @apply bg-surface-subtle/80 py-2 text-sm font-semibold;
       }
 
       th[align="center"],
@@ -86,7 +98,7 @@
     }
 
     .table-wrapper {
-      @apply outline-accent my-7 overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dashed;
+      @apply outline-accent my-7 overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dashed;
 
       table {
         @apply my-0;
@@ -94,15 +106,20 @@
     }
 
     code {
-      @apply bg-muted/75 text-foreground rounded p-1 wrap-break-word before:content-none after:content-none;
+      @apply bg-surface-subtle border-border/80 text-foreground rounded border px-1.5 py-0.5 text-[0.875em] font-medium wrap-break-word before:content-none after:content-none;
     }
 
     .astro-code code {
-      @apply flex-[1_0_100%] bg-inherit p-0;
+      @apply flex-[1_0_100%] border-0 bg-inherit p-0 font-normal;
     }
 
     blockquote {
-      @apply border-s-accent/80 wrap-break-word opacity-80;
+      @apply border-s-accent bg-surface-subtle/60 text-foreground/85 my-6 rounded-e-lg border-s-3 py-3 pe-4 ps-5 not-italic wrap-break-word;
+    }
+
+    blockquote p:first-of-type::before,
+    blockquote p:last-of-type::after {
+      content: none;
     }
 
     details:not(.callout) {
@@ -114,13 +131,13 @@
     }
 
     pre {
-      @apply focus-visible:outline-accent focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-dashed;
+      @apply focus-visible:outline-accent rounded-xl focus-visible:border-transparent focus-visible:outline-2 focus-visible:outline-dashed;
     }
   }
 
   /* ===== Code Blocks & Syntax Highlighting ===== */
   .astro-code {
-    @apply outline-border flex border bg-(--shiki-light-bg) text-(--shiki-light) [&_span]:text-(--shiki-light);
+    @apply outline-border border-border flex rounded-xl border bg-(--shiki-light-bg) text-(--shiki-light) [&_span]:text-(--shiki-light);
   }
 
   html[data-theme="dark"] .astro-code {
@@ -128,7 +145,6 @@
   }
 
   /* Styles for Shiki transformers */
-  /* https://shiki.style/packages/transformers */
   .astro-code {
     .line.diff.add {
       @apply relative inline-block w-full bg-green-400/20 before:absolute before:-left-3 before:text-green-500 before:content-['+'];

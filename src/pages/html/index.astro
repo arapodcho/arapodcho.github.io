@@ -18,12 +18,12 @@ const htmlPosts = getSortedPosts(posts).filter(
 
 <Layout
   title={`HTML Lab | ${config.site.title}`}
-  description="AI가 생성한 인터랙티브 HTML 페이지와 하이브리드 포스트 모음입니다."
+  description="인터랙티브 HTML 리포트, 아키텍처 시각화 및 하이브리드 기술 노트 모음입니다."
 >
   <Header />
   <Main
     pageTitle="HTML Lab"
-    pageDesc="독립형 HTML 페이지와 블로그 본문 내 인터랙티브 HTML 콘텐츠를 모아봅니다."
+    pageDesc="독립형 인터랙티브 리포트와 본문 내 HTML/CSS/JS 위젯이 포함된 기술 노트를 모아봅니다."
   >
     {
       htmlPosts.length === 0 ? (
@@ -31,7 +31,7 @@ const htmlPosts = getSortedPosts(posts).filter(
           아직 발행된 HTML 콘텐츠가 없습니다.
         </p>
       ) : (
-        <ul class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <ul class="mt-2 grid grid-cols-1 gap-5 sm:grid-cols-2">
           {htmlPosts.map(post => {
             const postHref = getPostUrl(
               post.id,
@@ -46,47 +46,49 @@ const htmlPosts = getSortedPosts(posts).filter(
               Boolean(post.data.htmlPage);
 
             return (
-              <li class="border-border bg-background hover:border-accent/60 flex flex-col justify-between rounded-xl border p-5 transition-colors">
+              <li class="group border-border/90 bg-surface hover:border-accent/50 flex flex-col justify-between rounded-xl border p-5 transition-all duration-200 hover:shadow-xs">
                 <div>
-                  <div class="mb-2 flex items-center justify-between gap-2">
-                    <span class="border-accent/40 bg-accent/10 text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold">
+                  <div class="mb-3 flex items-center justify-between gap-2">
+                    <span class="border-accent/30 bg-accent/10 text-accent rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium">
                       {isStandalone ? "Standalone HTML" : "HTML Hybrid"}
                     </span>
-                    <Datetime
-                      pubDatetime={post.data.pubDatetime}
-                      modDatetime={post.data.modDatetime}
-                      timezone={post.data.timezone}
-                      size="sm"
-                    />
+                    <div class="text-muted-foreground font-mono text-xs">
+                      <Datetime
+                        pubDatetime={post.data.pubDatetime}
+                        modDatetime={post.data.modDatetime}
+                        timezone={post.data.timezone}
+                        size="sm"
+                      />
+                    </div>
                   </div>
 
                   <a
                     href={postHref}
-                    class="text-accent hover:underline-offset-4 block text-lg font-semibold decoration-dashed hover:underline"
+                    class="text-foreground group-hover:text-accent block text-lg leading-snug font-semibold tracking-tight transition-colors"
                   >
                     {post.data.title}
                   </a>
 
-                  <p class="text-foreground/85 mt-2 text-sm leading-relaxed">
+                  <p class="text-muted-foreground mt-2 text-sm leading-relaxed">
                     {post.data.description}
                   </p>
                 </div>
 
-                <div class="mt-4 flex flex-wrap items-center gap-2 pt-2">
+                <div class="border-border/70 mt-5 flex flex-wrap items-center gap-2 border-t pt-3.5">
                   <a
                     href={postHref}
-                    class="border-border hover:border-accent hover:text-accent rounded-md border px-3 py-1 text-xs font-medium no-underline transition-colors"
+                    class="border-border bg-background hover:border-accent hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium no-underline transition-colors"
                   >
-                    포스트 보기
+                    리포트 보기
                   </a>
                   {directHtmlHref && (
                     <a
                       href={directHtmlHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="bg-accent text-accent-foreground rounded-md px-3 py-1 text-xs font-medium no-underline opacity-95 transition-opacity hover:opacity-100"
+                      class="bg-accent text-accent-foreground hover:bg-accent/90 rounded-md px-3 py-1.5 text-xs font-medium no-underline transition-colors"
                     >
-                      순수 HTML 열기 ↗
+                      전체화면 HTML ↗
                     </a>
                   )}
                 </div>

@@ -6,44 +6,75 @@ import Datetime from "./Datetime.astro";
 
 type Props = {
   variant?: "h2" | "h3";
+  layout?: "list" | "grid";
 } & CollectionEntry<"posts">;
 
-const { variant: Heading = "h2", id, data, filePath } = Astro.props;
+const {
+  variant: Heading = "h2",
+  layout = "list",
+  id,
+  data,
+  filePath,
+} = Astro.props;
 
-const { title, description, contentType, htmlPage, ...props } = data;
+const { title, description, contentType, htmlPage, tags = [], ...props } = data;
 const isStandalone = contentType === "html-standalone" || Boolean(htmlPage);
 const isHybrid = contentType === "html-hybrid";
+const postHref = getPostUrl(id, filePath, Astro.currentLocale);
 ---
 
-<li class="my-6">
-  <div class="flex flex-wrap items-center gap-2">
-    <a
-      href={getPostUrl(id, filePath, Astro.currentLocale)}
-      class:list={[
-        "text-accent inline-block text-lg font-medium",
-        "decoration-dashed underline-offset-4 hover:underline",
-        "focus-visible:no-underline focus-visible:underline-offset-0",
-      ]}
-    >
-      <Heading transition:name={toTransitionName(id)}>
-        {title}
-      </Heading>
-    </a>
+<li class:list={[layout === "grid" ? "h-full" : "my-4"]}>
+  <article
+    class:list={[
+      "group border-border/90 bg-surface hover:border-accent/50 relative flex flex-col justify-between rounded-xl border p-5 transition-all duration-200 hover:shadow-xs",
+      layout === "grid" ? "h-full" : "",
+    ]}
+  >
+    <div>
+      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="font-mono text-xs text-muted-foreground">
+          <Datetime {...props} size="sm" />
+        </div>
+        {
+          isStandalone && (
+            <span class="border-accent/30 bg-accent/10 text-accent rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium">
+              Standalone HTML
+            </span>
+          )
+        }
+        {
+          !isStandalone && isHybrid && (
+            <span class="border-border bg-surface-subtle text-foreground/80 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium">
+              HTML Hybrid
+            </span>
+          )
+        }
+      </div>
+
+      <a
+        href={postHref}
+        class="text-foreground group-hover:text-accent block text-lg leading-snug font-semibold tracking-tight transition-colors focus-visible:outline-none"
+      >
+        <Heading transition:name={toTransitionName(id)}>
+          {title}
+        </Heading>
+      </a>
+
+      <p class="text-muted-foreground mt-2 line-clamp-2 text-sm leading-relaxed">
+        {description}
+      </p>
+    </div>
+
     {
-      isStandalone && (
-        <span class="border-accent/40 bg-accent/10 text-accent rounded-full border px-2 py-0.5 text-[11px] font-semibold">
-          Standalone HTML
-        </span>
+      tags.length > 0 && (
+        <div class="mt-4 flex flex-wrap items-center gap-1.5 pt-1">
+          {tags.slice(0, 3).map(tag => (
+            <span class="bg-surface-subtle text-muted-foreground rounded-md px-2 py-0.5 font-mono text-[11px]">
+              #{tag}
+            </span>
+          ))}
+        </div>
       )
     }
-    {
-      !isStandalone && isHybrid && (
-        <span class="border-border bg-muted/60 text-foreground rounded-full border px-2 py-0.5 text-[11px] font-semibold">
-          HTML Hybrid
-        </span>
-      )
-    }
-  </div>
-  <Datetime {...props} />
-  <p>{description}</p>
+  </article>
 </li>

@@ -1,34 +1,46 @@
 /* Register design tokens for Tailwind v4 */
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
   --color-foreground: var(--foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
-  --font-app: var(--font-google-sans-code);
+  --font-app:
+    "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+  --font-serif: "Newsreader", "Noto Serif KR", Georgia, serif;
+  --font-mono:
+    var(--font-google-sans-code), ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
 }
 
-/* Light theme values */
+/* Light theme — Warm Editorial Paper + Clinical Deep Teal */
 :root,
 [data-theme="light"] {
-  --background: #fdfdfd;
-  --foreground: #282728;
-  --accent: #006cac;
+  --background: #faf9f5;
+  --surface: #ffffff;
+  --surface-subtle: #f2f0e8;
+  --foreground: #18181b;
+  --accent: #0f766e;
   --accent-foreground: #ffffff;
-  --muted: #e6e6e6;
-  --muted-foreground: #6b7280;
-  --border: #ece9e9;
+  --muted: #e7e5dd;
+  --muted-foreground: #52525b;
+  --border: #e4e2d8;
 }
 
-/* Dark theme values */
+/* Dark theme — Deep Editorial Slate-Navy + Luminous Teal */
 [data-theme="dark"] {
-  --background: #212737;
-  --foreground: #eaedf3;
-  --accent: #ff6b01;
-  --accent-foreground: #ffffff;
-  --muted: #343f60;
-  --muted-foreground: #afb9ca;
-  --border: #ab4b08;
+  --background: #0f1419;
+  --surface: #161d24;
+  --surface-subtle: #1d2630;
+  --foreground: #eef2f6;
+  --accent: #2dd4bf;
+  --accent-foreground: #082f2c;
+  --muted: #222d38;
+  --muted-foreground: #94a3b8;
+  --border: #26323f;
 }
