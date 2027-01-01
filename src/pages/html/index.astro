@@ -1,0 +1,101 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Main from "@/components/Main.astro";
+import Datetime from "@/components/Datetime.astro";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { getAssetPath } from "@/utils/withBase";
+import config from "@/config";
+
+const posts = await getCollection("posts");
+const htmlPosts = getSortedPosts(posts).filter(
+  ({ data }) => data.contentType !== "article" || Boolean(data.htmlPage)
+);
+---
+
+<Layout
+  title={`HTML Lab | ${config.site.title}`}
+  description="AI가 생성한 인터랙티브 HTML 페이지와 하이브리드 포스트 모음입니다."
+>
+  <Header />
+  <Main
+    pageTitle="HTML Lab"
+    pageDesc="독립형 HTML 페이지와 블로그 본문 내 인터랙티브 HTML 콘텐츠를 모아봅니다."
+  >
+    {
+      htmlPosts.length === 0 ? (
+        <p class="text-muted-foreground my-8">
+          아직 발행된 HTML 콘텐츠가 없습니다.
+        </p>
+      ) : (
+        <ul class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {htmlPosts.map(post => {
+            const postHref = getPostUrl(
+              post.id,
+              post.filePath,
+              Astro.currentLocale
+            );
+            const directHtmlHref = post.data.htmlPage
+              ? getAssetPath(post.data.htmlPage)
+              : undefined;
+            const isStandalone =
+              post.data.contentType === "html-standalone" ||
+              Boolean(post.data.htmlPage);
+
+            return (
+              <li class="border-border bg-background hover:border-accent/60 flex flex-col justify-between rounded-xl border p-5 transition-colors">
+                <div>
+                  <div class="mb-2 flex items-center justify-between gap-2">
+                    <span class="border-accent/40 bg-accent/10 text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold">
+                      {isStandalone ? "Standalone HTML" : "HTML Hybrid"}
+                    </span>
+                    <Datetime
+                      pubDatetime={post.data.pubDatetime}
+                      modDatetime={post.data.modDatetime}
+                      timezone={post.data.timezone}
+                      size="sm"
+                    />
+                  </div>
+
+                  <a
+                    href={postHref}
+                    class="text-accent hover:underline-offset-4 block text-lg font-semibold decoration-dashed hover:underline"
+                  >
+                    {post.data.title}
+                  </a>
+
+                  <p class="text-foreground/85 mt-2 text-sm leading-relaxed">
+                    {post.data.description}
+                  </p>
+                </div>
+
+                <div class="mt-4 flex flex-wrap items-center gap-2 pt-2">
+                  <a
+                    href={postHref}
+                    class="border-border hover:border-accent hover:text-accent rounded-md border px-3 py-1 text-xs font-medium no-underline transition-colors"
+                  >
+                    포스트 보기
+                  </a>
+                  {directHtmlHref && (
+                    <a
+                      href={directHtmlHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="bg-accent text-accent-foreground rounded-md px-3 py-1 text-xs font-medium no-underline opacity-95 transition-opacity hover:opacity-100"
+                    >
+                      순수 HTML 열기 ↗
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )
+    }
+  </Main>
+  <Footer />
+</Layout>

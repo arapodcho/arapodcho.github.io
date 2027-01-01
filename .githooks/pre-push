@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "[pre-push] Running blog verification guardrail (npm run verify)..."
+npm run verify

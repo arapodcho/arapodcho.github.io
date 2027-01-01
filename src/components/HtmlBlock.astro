@@ -1,0 +1,38 @@
+---
+type Props = {
+  title?: string;
+  caption?: string;
+  padding?: boolean;
+  class?: string;
+};
+
+const { title, caption, padding = true, class: className } = Astro.props;
+---
+
+<figure
+  class:list={[
+    "not-prose html-sandbox border-border bg-background text-foreground my-8 overflow-hidden rounded-xl border shadow-xs",
+    className,
+  ]}
+>
+  {
+    title && (
+      <div class="border-border bg-muted/40 flex items-center justify-between border-b px-4 py-2.5 text-sm font-medium">
+        <span class="truncate">{title}</span>
+        <span class="border-border bg-background text-muted-foreground rounded-full border px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase">
+          HTML
+        </span>
+      </div>
+    )
+  }
+  <div class:list={["w-full overflow-x-auto", { "p-4 sm:p-6": padding }]}>
+    <slot />
+  </div>
+  {
+    caption && (
+      <figcaption class="border-border bg-muted/20 text-muted-foreground border-t px-4 py-2 text-xs">
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>

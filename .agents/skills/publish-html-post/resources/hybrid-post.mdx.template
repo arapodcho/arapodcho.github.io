@@ -1,0 +1,47 @@
+---
+title: "포스트 제목"
+pubDatetime: 2027-01-01T10:00:00+09:00
+description: "포스트 요약 설명 (SEO 메타데이터 및 목록 미리보기용)"
+tags:
+  - html
+  - interactive
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+
+여기에 본문 도입부를 작성합니다.
+
+<HtmlBlock
+  title="인터랙티브 HTML 위젯 제목"
+  caption="위젯 설명 문구 (선택 사항)"
+>
+  <div class="widget-sample">
+    <style>{`
+      .widget-sample {
+        display: grid;
+        gap: 0.75rem;
+      }
+      .widget-sample button {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border: 0;
+        border-radius: 0.5rem;
+        padding: 0.5rem 1rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    `}</style>
+    <p>이 영역은 AstroPaper의 타이포그래피와 격리되어 렌더링됩니다.</p>
+    <button type="button" onclick="this.nextElementSibling.textContent = '클릭됨!'">
+      동작 확인
+    </button>
+    <span aria-live="polite">대기 중</span>
+  </div>
+</HtmlBlock>
+
+## 정리
+
+본문 마무리 내용을 작성합니다.

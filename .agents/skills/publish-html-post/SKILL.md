@@ -1,0 +1,68 @@
+---
+name: publish-html-post
+description: >-
+  Use this skill when the user asks to create, convert, or publish an HTML page,
+  interactive visualization, web report, or Markdown/MDX blog post to this Astro
+  GitHub Pages blog. Handles mode selection, file scaffolding, CSS/dark-mode
+  isolation, verification checks, and optional git commit/push.
+---
+
+# Publish HTML Post Workflow
+
+Follow these steps in order whenever publishing new content to this blog.
+
+## Step 1: Choose Mode & Slug
+
+Pick a clean lowercase ASCII kebab-case slug (e.g. `ai-benchmark-report-2027`) and select the publishing mode:
+
+- **`html-standalone`** (Preferred for complete AI-generated HTML files with their own `<head>`, `<style>`, CSS frameworks, Chart.js/D3/Three.js, or full-page layouts):
+  - Standalone HTML: `public/html/<slug>/index.html`
+  - Companion post: `src/content/posts/<slug>.md`
+- **`html-hybrid`** (Preferred for blog articles with one or more embedded interactive HTML/CSS/JS widgets):
+  - MDX post: `src/content/posts/<slug>.mdx` using `<HtmlBlock>` (or `<HtmlFrame>`)
+- **`article`** (Standard text/code blog post):
+  - Markdown post: `src/content/posts/<slug>.md`
+
+## Step 2: Scaffold Files From Templates
+
+Use the templates in `./resources/` as the starting point:
+
+- Hybrid MDX template: [hybrid-post.mdx.template](./resources/hybrid-post.mdx.template)
+- Standalone HTML template: [standalone-page.html.template](./resources/standalone-page.html.template)
+- Standalone wrapper post template: [standalone-wrapper.md.template](./resources/standalone-wrapper.md.template)
+
+Ensure:
+1. `pubDatetime` uses valid ISO 8601 format with KST offset (e.g. `2027-01-01T10:00:00+09:00`).
+2. `title`, `description`, `tags`, and `contentType` are set accurately.
+3. For `html-standalone`, `htmlPage` is set to `"html/<slug>/index.html"` (no leading slash).
+
+## Step 3: Enforce HTML Isolation & Subpath Safety
+
+Before verifying, check the generated HTML:
+
+- **Relative assets only**: Inside `public/html/<slug>/index.html`, reference local files with `./...` (never `/...` and never `file://`).
+- **Dark mode**: Support `html[data-theme="dark"]` (standalone) or AstroPaper CSS tokens (`--background`, `--foreground`, `--accent`, `--muted`, `--border`) inside `<HtmlBlock>`.
+- **No global CSS leaks**: In `.mdx`, scope `<style>` rules to a unique wrapper class (e.g. `.demo-<slug>`) and always wrap HTML in `<HtmlBlock>`.
+- **MDX syntax safety**: Inside `.mdx`, wrap inline `<style>` body in `{`...`}` and inline `<script>` body via `<script is:inline data-astro-rerun set:html={`...`} />` so MDX's JSX parser does not fail on curly braces.
+- **Mobile safe**: Include `<meta name="viewport" content="width=device-width, initial-scale=1" />` in standalone HTML and avoid fixed horizontal overflow.
+
+## Step 4: Run Mandatory Verification Guardrail
+
+Run the full verification pipeline from the repository root:
+
+```bash
+npm run verify
+```
+
+Confirm all three stages pass with exit code `0`:
+1. `verify:content` (frontmatter, `htmlPage` links, standalone HTML checks)
+2. `lint` (ESLint)
+3. `build` (`astro check` + `astro build` + `pagefind`)
+
+If any check fails, fix every reported error and re-run `npm run verify` until clean.
+
+## Step 5: Summarize & Publish (When Requested)
+
+1. Check `git status` to verify only intended files were added or modified.
+2. Share the local preview routes (`/posts/<slug>/` and, if standalone, `/html/<slug>/index.html`).
+3. Only commit and push (`git add`, `git commit`, `git push`) when the user asks to commit/deploy and a Git remote is configured.

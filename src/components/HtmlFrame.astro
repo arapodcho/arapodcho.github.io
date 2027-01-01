@@ -1,0 +1,163 @@
+---
+import { getAssetPath } from "@/utils/withBase";
+
+type Props = {
+  src?: string;
+  srcdoc?: string;
+  title: string;
+  height?: string;
+  caption?: string;
+  syncTheme?: boolean;
+  class?: string;
+};
+
+const {
+  src,
+  srcdoc,
+  title,
+  height = "auto",
+  caption,
+  syncTheme = true,
+  class: className,
+} = Astro.props;
+
+const isExternalUrl = src ? /^https?:\/\//i.test(src) : false;
+const resolvedSrc = src
+  ? isExternalUrl
+    ? src
+    : getAssetPath(src)
+  : undefined;
+
+const autoHeight = height === "auto";
+const initialHeight = autoHeight ? "520px" : height;
+---
+
+<figure
+  class:list={[
+    "not-prose html-sandbox border-border bg-background text-foreground my-6 overflow-hidden rounded-xl border shadow-xs",
+    className,
+  ]}
+>
+  <div
+    class="border-border bg-muted/40 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 text-sm"
+  >
+    <div class="flex min-w-0 items-center gap-2">
+      <span
+        class="border-accent/40 bg-accent/10 text-accent shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold"
+      >
+        HTML
+      </span>
+      <span class="truncate font-medium">{title}</span>
+    </div>
+
+    {
+      resolvedSrc && (
+        <a
+          href={resolvedSrc}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="border-border bg-background hover:border-accent hover:text-accent inline-flex shrink-0 items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium no-underline transition-colors"
+        >
+          새 탭에서 전체화면 ↗
+        </a>
+      )
+    }
+  </div>
+
+  <iframe
+    src={resolvedSrc}
+    srcdoc={srcdoc}
+    title={title}
+    loading="lazy"
+    data-html-frame
+    data-auto-height={autoHeight ? "true" : "false"}
+    data-sync-theme={syncTheme ? "true" : "false"}
+    style={`height: ${initialHeight}; min-height: 320px;`}
+    class="block w-full border-0 bg-transparent"
+  ></iframe>
+
+  {
+    caption && (
+      <figcaption class="border-border bg-muted/20 text-muted-foreground border-t px-4 py-2 text-xs">
+        {caption}
+      </figcaption>
+    )
+  }
+</figure>
+
+<script is:inline data-astro-rerun>
+  (function initHtmlFrames() {
+    const frames = document.querySelectorAll("iframe[data-html-frame]");
+    if (frames.length === 0) return;
+
+    const getTheme = () =>
+      document.documentElement.getAttribute("data-theme") || "light";
+
+    const syncFrameTheme = frame => {
+      if (frame.dataset.syncTheme !== "true") return;
+      const theme = getTheme();
+      try {
+        const doc = frame.contentDocument;
+        if (doc && doc.documentElement) {
+          doc.documentElement.setAttribute("data-theme", theme);
+          doc.documentElement.classList.toggle("dark", theme === "dark");
+        }
+        frame.contentWindow?.postMessage(
+          { type: "astro-blog-theme", theme },
+          "*"
+        );
+      } catch {
+        // Cross-origin iframe: skip direct DOM sync
+      }
+    };
+
+    const resizeFrame = frame => {
+      if (frame.dataset.autoHeight !== "true") return;
+      try {
+        const doc = frame.contentDocument;
+        if (!doc) return;
+        const bodyHeight = doc.body?.scrollHeight ?? 0;
+        const rootHeight = doc.documentElement?.scrollHeight ?? 0;
+        const nextHeight = Math.max(bodyHeight, rootHeight, 320);
+        frame.style.height = `${nextHeight + 4}px`;
+      } catch {
+        // Cross-origin iframe: keep fallback height
+      }
+    };
+
+    frames.forEach(frame => {
+      const handleLoad = () => {
+        syncFrameTheme(frame);
+        resizeFrame(frame);
+
+        try {
+          const doc = frame.contentDocument;
+          if (doc?.body && typeof ResizeObserver !== "undefined") {
+            const ro = new ResizeObserver(() => resizeFrame(frame));
+            ro.observe(doc.body);
+          }
+        } catch {
+          // Cross-origin iframe
+        }
+      };
+
+      frame.addEventListener("load", handleLoad);
+      if (frame.contentDocument?.readyState === "complete") {
+        handleLoad();
+      }
+    });
+
+    if (!window.__htmlFrameThemeObserver) {
+      const observer = new MutationObserver(() => {
+        document
+          .querySelectorAll("iframe[data-html-frame]")
+          .forEach(syncFrameTheme);
+      });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      });
+      window.__htmlFrameThemeObserver = observer;
+    }
+  })();
+</script>

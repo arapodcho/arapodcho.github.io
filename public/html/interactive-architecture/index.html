@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI HTML 블로그 발행 아키텍처</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --surface: #f8fafc;
+        --surface-hover: #f1f5f9;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #006cac;
+        --accent-soft: rgba(0, 108, 172, 0.12);
+        --border: #e2e8f0;
+      }
+
+      html[data-theme="dark"] {
+        --bg: #171c28;
+        --surface: #212737;
+        --surface-hover: #293145;
+        --text: #eaedf3;
+        --muted: #afb9ca;
+        --accent: #ff6b01;
+        --accent-soft: rgba(255, 107, 1, 0.15);
+        --border: #334155;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR",
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        transition:
+          background-color 0.2s ease,
+          color 0.2s ease;
+      }
+
+      .wrap {
+        max-width: 920px;
+        margin: 0 auto;
+        display: grid;
+        gap: 16px;
+      }
+
+      .header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin: 4px 0 0;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .pipeline {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+      }
+
+      .node {
+        text-align: left;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 14px;
+        cursor: pointer;
+        transition:
+          border-color 0.15s ease,
+          transform 0.15s ease,
+          background-color 0.15s ease;
+      }
+
+      .node:hover {
+        background: var(--surface-hover);
+        transform: translateY(-1px);
+      }
+
+      .node.active {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent-soft);
+      }
+
+      .node-step {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .node-title {
+        margin: 6px 0 4px;
+        font-size: 0.98rem;
+        font-weight: 700;
+      }
+
+      .node-sub {
+        margin: 0;
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+
+      .detail {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        border-radius: 12px;
+        padding: 18px;
+      }
+
+      .detail h2 {
+        margin: 0 0 8px;
+        font-size: 1.05rem;
+      }
+
+      .detail p {
+        margin: 0 0 12px;
+        font-size: 0.92rem;
+        color: var(--muted);
+      }
+
+      .detail-list {
+        margin: 0;
+        padding-left: 18px;
+        font-size: 0.88rem;
+      }
+
+      .detail-list li {
+        margin-bottom: 4px;
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.82rem;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="header">
+        <div>
+          <span class="badge">Standalone HTML Demo</span>
+          <h1>AI HTML 블로그 자동 발행 파이프라인</h1>
+          <p class="subtitle">
+            각 단계 카드를 클릭해 이 레포지토리의 하네스 구조를 살펴보세요.
+          </p>
+        </div>
+      </header>
+
+      <section class="pipeline" aria-label="발행 파이프라인 단계">
+        <button type="button" class="node active" data-step="0">
+          <div class="node-step">Step 01</div>
+          <div class="node-title">지침 &amp; 스킬</div>
+          <p class="node-sub">AGENTS.md · SKILL.md</p>
+        </button>
+        <button type="button" class="node" data-step="1">
+          <div class="node-step">Step 02</div>
+          <div class="node-title">하이브리드 생성</div>
+          <p class="node-sub">public/html/ · posts/</p>
+        </button>
+        <button type="button" class="node" data-step="2">
+          <div class="node-step">Step 03</div>
+          <div class="node-title">검증 가드레일</div>
+          <p class="node-sub">npm run verify</p>
+        </button>
+        <button type="button" class="node" data-step="3">
+          <div class="node-step">Step 04</div>
+          <div class="node-title">GitHub Pages 배포</div>
+          <p class="node-sub">deploy.yml + Pagefind</p>
+        </button>
+      </section>
+
+      <section class="detail" id="detail-panel" aria-live="polite"></section>
+    </main>
+
+    <script>
+      const steps = [
+        {
+          title: "1. 전역 지침 (AGENTS.md) 및 발행 스킬 (SKILL.md)",
+          summary:
+            "AI 에이전트가 작업 시 스키마 오류나 CSS 충돌을 내지 않도록 경로, Frontmatter, 다크모드·격리 규칙을 표준화합니다.",
+          bullets: [
+            '포스트 경로 고정: <span class="mono">src/content/posts/</span>',
+            '독립형 HTML 경로 고정: <span class="mono">public/html/&lt;slug&gt;/index.html</span>',
+            '발행 절차 스킬: <span class="mono">.agents/skills/publish-html-post/SKILL.md</span>',
+          ],
+        },
+        {
+          title: "2. 하이브리드 HTML 콘텐츠 생성",
+          summary:
+            "콘텐츠 성격에 따라 본문 내 격리 위젯(MDX) 또는 완전 독립형 HTML 파일 중 최적의 방식을 선택합니다.",
+          bullets: [
+            'MDX 내 위젯: <span class="mono">&lt;HtmlBlock&gt;</span>으로 타이포그래피와 스크립트 충돌 방지',
+            '독립형 HTML: <span class="mono">&lt;HtmlFrame&gt;</span>이 자동 높이 조절·다크모드 동기화·전체화면 링크 제공',
+            'HTML Lab(<span class="mono">/html</span>) 갤러리와 Pagefind 검색에 자동 색인',
+          ],
+        },
+        {
+          title: "3. 로컬 검증 가드레일 (npm run verify)",
+          summary:
+            "푸시 전 깨진 링크, 누락된 Frontmatter, 타입 오류, 빌드 실패를 자동으로 차단합니다.",
+          bullets: [
+            '<span class="mono">verify:content</span> — 필수 메타데이터, htmlPage 존재 여부, 로컬 경로 누출 검사',
+            '<span class="mono">npm run lint</span> — Astro 및 TypeScript 정적 검사',
+            '<span class="mono">npm run build</span> — <span class="mono">astro check</span> + 정적 빌드 + Pagefind 색인 생성',
+          ],
+        },
+        {
+          title: "4. GitHub Actions 자동 배포",
+          summary:
+            "main 브랜치에 푸시하면 GitHub Pages의 루트 또는 서브경로(/repo)를 자동 감지해 무중단 배포합니다.",
+          bullets: [
+            '<span class="mono">actions/configure-pages@v5</span>가 도메인과 base 경로를 자동 주입',
+            'CI에서도 <span class="mono">npm run verify</span>를 통과해야만 Pages 아티팩트 업로드',
+            '배포 완료 후 블로그 포스트와 <span class="mono">/html/&lt;slug&gt;/</span> 순수 HTML 경로 모두 접속 가능',
+          ],
+        },
+      ];
+
+      const panel = document.getElementById("detail-panel");
+      const nodes = document.querySelectorAll(".node");
+
+      function renderStep(index) {
+        const s = steps[index];
+        if (!s || !panel) return;
+        nodes.forEach((btn, i) => btn.classList.toggle("active", i === index));
+        panel.innerHTML = `
+          <h2>${s.title}</h2>
+          <p>${s.summary}</p>
+          <ul class="detail-list">
+            ${s.bullets.map(b => `<li>${b}</li>`).join("")}
+          </ul>
+        `;
+      }
+
+      nodes.forEach(btn => {
+        btn.addEventListener("click", () => {
+          renderStep(Number(btn.dataset.step));
+        });
+      });
+
+      // Sync theme with parent blog when embedded in HtmlFrame
+      window.addEventListener("message", event => {
+        if (event.data?.type === "astro-blog-theme") {
+          document.documentElement.setAttribute("data-theme", event.data.theme);
+        }
+      });
+
+      renderStep(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { getPostUrl } from "@/utils/getPostPaths";
+import { toTransitionName } from "@/utils/toTransitionName";
+import Datetime from "./Datetime.astro";
+
+type Props = {
+  variant?: "h2" | "h3";
+} & CollectionEntry<"posts">;
+
+const { variant: Heading = "h2", id, data, filePath } = Astro.props;
+
+const { title, description, contentType, htmlPage, ...props } = data;
+const isStandalone = contentType === "html-standalone" || Boolean(htmlPage);
+const isHybrid = contentType === "html-hybrid";
+---
+
+<li class="my-6">
+  <div class="flex flex-wrap items-center gap-2">
+    <a
+      href={getPostUrl(id, filePath, Astro.currentLocale)}
+      class:list={[
+        "text-accent inline-block text-lg font-medium",
+        "decoration-dashed underline-offset-4 hover:underline",
+        "focus-visible:no-underline focus-visible:underline-offset-0",
+      ]}
+    >
+      <Heading transition:name={toTransitionName(id)}>
+        {title}
+      </Heading>
+    </a>
+    {
+      isStandalone && (
+        <span class="border-accent/40 bg-accent/10 text-accent rounded-full border px-2 py-0.5 text-[11px] font-semibold">
+          Standalone HTML
+        </span>
+      )
+    }
+    {
+      !isStandalone && isHybrid && (
+        <span class="border-border bg-muted/60 text-foreground rounded-full border px-2 py-0.5 text-[11px] font-semibold">
+          HTML Hybrid
+        </span>
+      )
+    }
+  </div>
+  <Datetime {...props} />
+  <p>{description}</p>
+</li>
