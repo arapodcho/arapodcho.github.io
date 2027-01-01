@@ -55,7 +55,7 @@
 
 `category: "medical-ai"`
 
-- [ ] **#06 (`seriesOrder: 1`)** · `medical-image-deep-learning-basics`
+- [x] **#06 (`seriesOrder: 1`)** · `medical-image-deep-learning-basics`
   - **제목**: 의료영상 딥러닝 핵심 원리: Classification·Detection·Segmentation부터 GAN까지
   - **분류**: `medical-ai` / `vision-deep-learning` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 고수의 특강/20250524_메스를 든 인공지능_2_Vision and Language Model.pptx` (S01~S23), `reference/강의자료/사외 강의/20230120 서강대학교 대학원 의료영상 딥러닝/Deep Learning for Medial Image_20230205.pptx` (S01~S23)

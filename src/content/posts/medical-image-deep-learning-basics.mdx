@@ -1,0 +1,396 @@
+---
+title: "의료영상 딥러닝 핵심 원리: Classification·Detection·Segmentation부터 GAN까지"
+pubDatetime: 2027-01-01T13:00:00+09:00
+description: "컴퓨터가 의료영상을 숫자로 이해하는 원리부터 CNN vs Vision Transformer, 4대 핵심 태스크(분류·탐지·분할·생성), SAM2·CycleGAN 활용, 그리고 의료영상 AI만의 6가지 현실적 난제를 이미지·GIF와 함께 정리합니다."
+tags:
+  - medical-ai
+  - deep-learning
+  - computer-vision
+  - segmentation
+  - gan
+  - series
+category: "medical-ai"
+subcategory: "vision-deep-learning"
+summary:
+  - "의료영상 AI는 전통적인 영상처리(전처리·후처리)와 딥러닝(자동 특징 추출)의 결합이며, 컴퓨터는 흑백 의료영상을 8~16bit 숫자 행렬(0~65,535)로 처리합니다."
+  - "CNN은 인접 픽셀의 국소 특징을, Vision Transformer(ViT)는 패치 간 전역 관계를 학습하며, Transfer Learning으로 소량 의료 데이터의 한계를 보완합니다."
+  - "4대 태스크는 출력 형태와 평가지표가 다릅니다: 분류(Sensitivity·Specificity·AUC), 탐지(IoU·mAP), 분할(Dice Coefficient), 생성(GAN·CycleGAN 화질 개선)."
+  - "의료영상 AI는 작은 병변 크기, 클래스 불균형, 제조사별 화질 편차, 전문 라벨러 부족, 민감정보 수집 장벽이라는 고유한 Pain Points를 반드시 고려해 설계해야 합니다."
+audience: "의료 AI 입문자, 컴퓨터 비전·헬스케어 개발자 및 기획자"
+readingTime: "11분"
+series: "medical-ai-ax-guide"
+seriesTitle: "의료 AI와 병원 AX 실전 가이드"
+seriesOrder: 1
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/medical-image-deep-learning-basics/${name}`);
+
+시리즈 1에서 의료 산업, 병원 IT, 데이터 표준, 규제의 큰 그림을 모두 살펴보았습니다.
+이제 **시리즈 2 (`의료 AI와 병원 AX 실전 가이드`)**에서는 실제로 의료 현장에서 작동하는 AI 기술을 해부합니다.
+첫 편인 이번 글에서는 **컴퓨터가 영상을 숫자로 읽는 원리, CNN vs Vision Transformer, 4대 비전 딥러닝 태스크(분류·탐지·분할·생성), 그리고 의료영상 AI만의 현실적 난제**를 실제 이미지와 움직이는 **GIF**로 쉽게 정리합니다.
+
+## 1. 영상의 숫자 표현 & 학습·추론 기본 구조
+
+사람 눈에는 흑백 X-ray 사진이지만, 컴퓨터에게는 **숫자로 가득 찬 행렬(Matrix)**입니다. 일반 흑백 이미지는 **8bit(0~255)**, 컬러는 **RGB 3채널**, 그리고 CT·MRI 같은 의료영상은 미세한 조직 농도 차이를 보존하기 위해 **16bit(0~65,535)**로 표현하는 경우가 많습니다.
+
+<HtmlBlock
+  title="컴퓨터가 이미지를 보는 법: 흑백(Grayscale) vs 컬러(RGB)"
+  caption="의료영상은 일반 RGB 사진과 달리 단일 채널 고비트(12~16bit) 흑백 영상이 많아, 일반 사전학습 모델(ImageNet)의 효과가 그대로 나오지 않을 수 있습니다."
+>
+  <div class="vdl-media-grid">
+    <style>{`
+      .vdl-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0.75rem;
+      }
+      .vdl-media-item {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .vdl-media-frame {
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+      }
+      .vdl-media-frame.is-dark {
+        background: #0d1117;
+      }
+      .vdl-media-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .vdl-media-cap {
+        padding: 0.45rem 0.65rem;
+        font-size: 0.76rem;
+        line-height: 1.4;
+        color: var(--muted-foreground);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.35rem;
+      }
+      .vdl-gif-badge {
+        flex-shrink: 0;
+        display: inline-block;
+        padding: 0.08rem 0.42rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.66rem;
+        font-weight: 700;
+      }
+      .vdl-full-img img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        background: #ffffff;
+        border: 1px solid var(--border);
+      }
+    `}</style>
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame"><img src={img("grayscale-matrix.png")} alt="흑백 이미지가 0에서 255 사이 숫자 행렬로 표현되는 예시" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>흑백 영상: (가로, 세로) 행렬 (의료 16bit: 0~65,535)</span></figcaption>
+    </figure>
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame"><img src={img("rgb-channels.png")} alt="컬러 이미지가 Red, Green, Blue 3채널 숫자 행렬로 분해되는 예시" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>컬러 영상: (가로, 세로, RGB 3채널) 행렬</span></figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+### AI → ML → DL, 그리고 학습(Training) vs 추론(Inference)
+
+- **머신러닝(ML)**은 사람이 특징(Feature)을 직접 설계해 분류기에 넣지만, **딥러닝(DL)**은 신경망이 **특징 추출과 분류를 한꺼번에 자동 학습**합니다. 다만 신뢰도가 중요한 의료 분야에서는 **전통 영상처리(전·후처리)와 딥러닝을 함께 융합**해 씁니다.
+- **학습 유형**: 정답 라벨이 있는 **지도학습**(분류·탐지·분할의 기본), 라벨 없이 패턴을 찾는 **비지도학습**(군집화·압축·일부 GAN), 보상으로 정책을 배우는 **강화학습**.
+- **추론 배포 환경**: **On-Device**(장비/PC 내장: 빠름·보안·저비용, 사양 제한) vs **Server/On-Premise**(병원 내부 GPU: 고성능, 구축비) vs **Cloud**(API 호출: 초고성능, 과금·보안 검토 필요).
+
+---
+
+## 2. 핵심 백본 비교: CNN vs Vision Transformer (ViT)
+
+이미지의 특징을 뽑아내는 대표 구조는 **CNN(합성곱 신경망)**과 **Vision Transformer(ViT)** 두 가지입니다.
+
+<HtmlBlock
+  title="CNN 합성곱 원리(GIF) & CNN vs ViT 수용 영역 비교"
+  caption="CNN은 작은 필터로 인접 픽셀의 선·면 특징을 훑고, ViT는 이미지를 패치로 나눠 멀리 떨어진 영역 간의 전역 관계까지 동시에 학습합니다."
+>
+  <div class="vdl-media-grid">
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame"><img src={img("cnn-convolution.gif")} alt="CNN 합성곱 커널이 입력 행렬 위를 이동하며 특징 맵을 계산하는 애니메이션 GIF" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>CNN 합성곱(Convolution) 슬라이딩 연산</span><span class="vdl-gif-badge">GIF</span></figcaption>
+    </figure>
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame"><img src={img("cnn-vs-vit.png")} alt="CNN의 국소 수용 영역과 Vision Transformer의 전역 어텐션 비교 그림" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>CNN (국소 특징) vs ViT (패치 전역 관계)</span></figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+| 구분 | CNN (ResNet · EfficientNet · ConvNeXt 등) | Vision Transformer (ViT · Swin · BEiT 등) |
+| :--- | :--- | :--- |
+| **핵심 원리** | 작은 필터를 이동시키며 인접 픽셀 특징 추출 | 영상을 패치(Patch)로 쪼개 Self-Attention으로 관계 학습 |
+| **강점** | 적은 데이터에서도 안정적, 입력 크기 유연, 추론 빠름 | 멀리 떨어진 영역 간 전역 문맥 학습, 대규모 확장성 우수 |
+| **한계** | 국소 영역 위주(깊어질수록 간접 확장) | 대량의 학습 데이터·연산 자원 필요 |
+| **의료 활용** | 실시간 초음파·On-Device 경량 모델에 여전히 강점 | VLM(CoCa·CLIP)·대규모 X-ray/MRI 기반 모델에 확산 |
+
+> **Transfer Learning(전이 학습)** 팁: 대규모 데이터로 사전학습(Pre-trained)된 모델의 가중치를 ① 전체 재학습(Full Fine-tuning), ② 일부 층 + 출력 Head만 재학습, ③ 백본 고정(Freeze) 후 Head만 학습하는 방식으로 소량 의료 데이터에서도 높은 성능을 얻을 수 있습니다.
+
+---
+
+## 3. 비전 딥러닝 4대 핵심 태스크 (분류 · 탐지 · 분할 · 생성)
+
+의료영상 AI는 문제 정의에 따라 크게 **4가지 태스크**로 나뉩니다. 아래 탭을 전환해 각 태스크의 **출력 형태, 대표 모델, 평가지표, 실제 GIF·이미지**를 한눈에 비교해 보세요.
+
+<HtmlBlock
+  title="4대 비전 딥러닝 태스크 인터랙티브 가이드"
+  caption="각 탭에서 출력 형태·대표 네트워크·평가지표·실제 예시 이미지 및 GIF를 확인할 수 있습니다."
+>
+  <div class="vdl-tasks" id="vdl-tasks">
+    <style>{`
+      .vdl-tasks {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .vdl-t-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .vdl-t-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .vdl-t-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .vdl-t-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+        display: grid;
+        gap: 0.8rem;
+      }
+      .vdl-t-panel[hidden] {
+        display: none;
+      }
+      .vdl-t-meta {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 0.6rem;
+      }
+      .vdl-t-box {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        padding: 0.7rem 0.85rem;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+      .vdl-t-box strong {
+        display: block;
+        font-size: 0.73rem;
+        color: var(--accent);
+        margin-bottom: 0.18rem;
+      }
+      .vdl-svg-mini {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .vdl-svg-mini svg {
+        display: block;
+        width: 100%;
+        min-width: 600px;
+        height: auto;
+      }
+    `}</style>
+
+    <div class="vdl-svg-mini">
+      <svg viewBox="0 0 780 120" role="img" aria-label="Classification, Object Detection, Segmentation, GAN 4대 태스크 출력 형태 비교 SVG">
+        <rect x="8" y="10" width="180" height="100" rx="10" fill="var(--surface)" stroke="var(--border)" />
+        <text x="98" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">1. Classification</text>
+        <circle cx="98" cy="64" r="22" fill="var(--surface-subtle)" stroke="var(--muted-foreground)" />
+        <rect x="44" y="90" width="108" height="16" rx="4" fill="var(--accent)" />
+        <text x="98" y="101.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-foreground)">양성 92% / 정상 8%</text>
+
+        <rect x="202" y="10" width="180" height="100" rx="10" fill="var(--surface)" stroke="var(--border)" />
+        <text x="292" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">2. Object Detection</text>
+        <circle cx="292" cy="64" r="22" fill="var(--surface-subtle)" stroke="var(--muted-foreground)" />
+        <rect x="268" y="42" width="44" height="44" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+        <text x="292" y="102" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">클래스 + 위치 박스(Box)</text>
+
+        <rect x="396" y="10" width="180" height="100" rx="10" fill="var(--surface)" stroke="var(--border)" />
+        <text x="486" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">3. Segmentation</text>
+        <circle cx="486" cy="64" r="22" fill="var(--accent)" opacity="0.28" stroke="var(--accent)" stroke-width="2" />
+        <path d="M 472 60 Q 486 42 500 58 Q 504 78 484 78 Q 468 74 472 60 Z" fill="var(--accent)" />
+        <text x="486" y="102" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">픽셀 단위 영역 마스크</text>
+
+        <rect x="590" y="10" width="182" height="100" rx="10" fill="var(--surface)" stroke="var(--border)" />
+        <text x="681" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">4. Generation (GAN)</text>
+        <rect x="614" y="44" width="42" height="40" rx="5" fill="var(--surface-subtle)" stroke="var(--muted-foreground)" stroke-dasharray="3 2" />
+        <text x="635" y="68" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">저화질</text>
+        <text x="678" y="69" text-anchor="middle" font-size="14" font-weight="800" fill="var(--accent)">→</text>
+        <rect x="700" y="44" width="46" height="40" rx="5" fill="var(--accent)" />
+        <text x="723" y="68" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-foreground)">고화질</text>
+        <text x="681" y="102" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">변환·복원·화질 개선</text>
+      </svg>
+    </div>
+
+    <div class="vdl-t-tabs" role="tablist" aria-label="태스크 선택">
+      <button type="button" class="vdl-t-tab" role="tab" aria-selected="true" data-vdl-tab="cls">1. Classification (분류)</button>
+      <button type="button" class="vdl-t-tab" role="tab" aria-selected="false" data-vdl-tab="det">2. Detection (탐지)</button>
+      <button type="button" class="vdl-t-tab" role="tab" aria-selected="false" data-vdl-tab="seg">3. Segmentation (분할)</button>
+      <button type="button" class="vdl-t-tab" role="tab" aria-selected="false" data-vdl-tab="gan">4. GAN (생성·화질개선)</button>
+    </div>
+
+    <div class="vdl-t-panel" data-vdl-panel="cls">
+      <div class="vdl-t-meta">
+        <div class="vdl-t-box"><strong>유형</strong>Binary(정상/이상) · Multi-class(총합=1) · Multi-label(병변별 독립 확률)</div>
+        <div class="vdl-t-box"><strong>대표 모델</strong>ResNet(50/101), EfficientNet, ConvNeXt, ViT/BEiT, VLM(CoCa·CLIP)</div>
+        <div class="vdl-t-box"><strong>핵심 지표</strong><strong>Sensitivity</strong>(질병 검출률), <strong>Specificity</strong>(정상 구별률), <strong>ROC-AUC</strong></div>
+      </div>
+      <div class="vdl-t-box"><strong>의료 적용 예</strong>흉부 X-ray 다중 소견(기흉·흉수·결절 등) 스크리닝, 갑상선/유방 결절 악성 확률 예측(K-TIRADS / BI-RADS), 당뇨병성 망막병증 중증도 분류</div>
+    </div>
+
+    <div class="vdl-t-panel" data-vdl-panel="det" hidden>
+      <div class="vdl-t-meta">
+        <div class="vdl-t-box"><strong>방식</strong>Two-stage(위치 탐색 후 분류, 정확도↑: Faster R-CNN) vs One-stage(동시 수행, 속도↑: <strong>YOLO</strong>·SSD·RetinaNet)</div>
+        <div class="vdl-t-box"><strong>출력</strong>객체 종류(Class) + 바운딩 박스(Box) + 신뢰도(%)</div>
+        <div class="vdl-t-box"><strong>핵심 지표</strong><strong>IoU</strong>(교집합/합집합), <strong>mAP</strong>(평균 정밀도)</div>
+      </div>
+      <figure class="vdl-media-item">
+        <div class="vdl-media-frame is-dark"><img src={img("yolo-detection.gif")} alt="YOLO 모델이 실시간으로 여러 객체의 바운딩 박스와 신뢰도를 탐지하는 GIF" loading="lazy" /></div>
+        <figcaption class="vdl-media-cap"><span>YOLO (1-Stage Detector) 실시간 바운딩 박스 탐지 예시 · 의료: 신경 실시간 추적, 내시경 용종 감지</span><span class="vdl-gif-badge">GIF</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="vdl-t-panel" data-vdl-panel="seg" hidden>
+      <div class="vdl-t-meta">
+        <div class="vdl-t-box"><strong>유형</strong>Semantic(같은 종류=같은 값) · Instance(개체별 구분) · Panoptic(통합)</div>
+        <div class="vdl-t-box"><strong>대표 모델</strong><strong>U-Net</strong>(의료 표준), DeepLabV3+, <strong>Meta SAM / SAM2</strong>(Zero-shot·비디오), Medical-SAM</div>
+        <div class="vdl-t-box"><strong>핵심 지표</strong><strong>Dice Coefficient</strong>(영역 겹침 정도)</div>
+      </div>
+      <div class="vdl-media-grid">
+        <figure class="vdl-media-item">
+          <div class="vdl-media-frame"><img src={img("semantic-seg.png")} alt="픽셀 단위로 사람, 양, 개, 배경 영역을 분할한 Semantic Segmentation 예시" loading="lazy" /></div>
+          <figcaption class="vdl-media-cap"><span>Semantic Segmentation (클래스별 픽셀 분할)</span></figcaption>
+        </figure>
+        <figure class="vdl-media-item">
+          <div class="vdl-media-frame is-dark"><img src={img("sam2-medical-ct.gif")} alt="Meta SAM2가 연속 CT 단면 슬라이드에서 장기·병변 영역을 추적 분할하는 애니메이션 GIF" loading="lazy" /></div>
+          <figcaption class="vdl-media-cap"><span>SAM2 의료 CT 연속 단면 분할 (FiftyOne 등 라벨링 효율↑)</span><span class="vdl-gif-badge">GIF</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="vdl-t-panel" data-vdl-panel="gan" hidden>
+      <div class="vdl-t-meta">
+        <div class="vdl-t-box"><strong>원리</strong>생성자(Generator)와 판별자(Discriminator)의 적대적 경쟁 학습</div>
+        <div class="vdl-t-box"><strong>주요 활용</strong>Style Transfer(<strong>CycleGAN</strong>·StarGAN), In-painting(복원), Up-scaling(SRGAN), 3D Reconstruction</div>
+        <div class="vdl-t-box"><strong>의료 적용 예</strong>저화질 3D 초음파 단면 → 고화질 2D 화질 개선, 저선량 CT/고속 MRI 화질 복원</div>
+      </div>
+      <div class="vdl-media-grid">
+        <figure class="vdl-media-item">
+          <div class="vdl-media-frame"><img src={img("gan-training.gif")} alt="GAN 생성자가 학습을 거듭하며 노이즈에서 형상을 만들어가는 GIF" loading="lazy" /></div>
+          <figcaption class="vdl-media-cap"><span>GAN 생성자(Generator) 학습 과정 시각화</span><span class="vdl-gif-badge">GIF</span></figcaption>
+        </figure>
+        <figure class="vdl-media-item">
+          <div class="vdl-media-frame"><img src={img("cyclegan-ultrasound.png")} alt="CycleGAN 기반 저화질 3D 초음파 단면을 고화질 2D 초음파 수준으로 변환한 예시" loading="lazy" /></div>
+          <figcaption class="vdl-media-cap"><span>CycleGAN 활용: 3D 저화질 초음파 → 2D 고화질 변환</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initVdlTasks() {
+    const root = document.getElementById("vdl-tasks");
+    if (!root) return;
+    const tabs = root.querySelectorAll("[data-vdl-tab]");
+    const panels = root.querySelectorAll("[data-vdl-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-vdl-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-vdl-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+---
+
+## 4. 왜 의료영상 딥러닝은 유독 어려울까? (6대 Pain Points)
+
+일반 강아지·자동차 분류 모델과 달리 의료영상 AI가 현장에서 성능이 무너지기 쉬운 이유는 **6가지 도메인 특수성** 때문입니다.
+
+<HtmlBlock
+  title="실제 의료영상 병변 예시 (미세 유방 병변 & 뇌 MRI 종양 분할)"
+  caption="전체 영상 면적 대비 임상적으로 중요한 병변 영역이 극도로 작고, 경계와 대비가 촬영 장비·병원마다 크게 다릅니다."
+>
+  <div class="vdl-media-grid">
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame is-dark"><img src={img("pain-point-mammography.png")} alt="유방촬영술 영상에서 매우 작은 초기 병변이 붉은 사각형으로 표시된 예시" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>유방촬영(Mammography): 아주 작은 미세 병변</span></figcaption>
+    </figure>
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame is-dark"><img src={img("pain-point-brain-mri.png")} alt="뇌 MRI 영상에서 붉은 경계선으로 분할된 병변 영역 예시" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>뇌 MRI: 불규칙한 종양 경계 정밀 분할</span></figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+| Pain Point | 현장의 현실 | 다음 편(실무 노하우)에서의 해법 |
+| :--- | :--- | :--- |
+| **① 극도로 작은 병변** | 전체 고해상도 영상에서 핵심 특징이 차지하는 면적이 매우 작음 | ROI 자동 크롭, 고해상도 패치 분할 |
+| **② 심한 클래스 불균형** | 정상 대비 질환 데이터가 극도로 부족 | 도메인 특화 데이터 증강(Augmentation), GAN 생성 |
+| **③ 제조사·병원 간 편차** | 밝기·대비·노이즈·Pseudo-color 특성이 장비마다 다름 | 정규화·히스토그램/감마 전처리, 다기관 검증 |
+| **④ 전문 라벨러 부족** | 일반인 크라우드소싱 불가, 전문의가 직접 정답(GT) 작성 | SAM/FiftyOne 보조 라벨링, Active Learning |
+| **⑤ 일반 사전학습 한계** | RGB 자연 영상과 달리 흑백·고비트·초대형 해상도 특성 | 의료 도메인 파운데이션 모델·전처리 최적화 |
+| **⑥ 민감정보 수집 장벽** | 개인 동의·IRB·가명처리 필수, 외부 반출 엄격 제한 | 연합학습, 병원 폐쇄망(On-Premise) 학습 |
+
+---
+
+## 정리 및 다음 편 안내
+
+비전 딥러닝의 핵심은 **① 태스크(분류·탐지·분할·생성)에 맞는 출력과 평가지표를 정확히 고르고**, **② 의료영상 특유의 6가지 Pain Points를 전처리·증강·라벨링 도구(SAM 등)로 정면 돌파하는 것**입니다.
+
+이어지는 **시리즈 2 · 2편**에서는 실제 상용 의료영상 AI 제품을 개발할 때 쓰는 **전처리 · 도메인 특화 증강 · 후처리 기법, 그리고 TensorRT · OpenVINO · ONNX 기반 On-Device 추론 최적화 노하우**를 단계별로 공개합니다.
+
+> **기준 및 출처 안내**: 본 글은 대학원·전문가 대상 의료영상 딥러닝 강의 자료 및 공개 AI 벤치마크(ImageNet, Meta SAM/SAM2, CycleGAN 등)를 바탕으로 재구성·일반화했습니다.
