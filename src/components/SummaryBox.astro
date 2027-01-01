@@ -1,0 +1,64 @@
+---
+type Props = {
+  summary: string[];
+  audience?: string;
+  readingTime?: string;
+};
+
+const { summary, audience, readingTime } = Astro.props;
+---
+
+{
+  summary.length > 0 && (
+    <aside
+      aria-label="핵심 요약"
+      class="not-prose border-accent/30 bg-surface my-7 overflow-hidden rounded-xl border shadow-xs"
+    >
+      <div class="border-border/80 bg-surface-subtle/70 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-5">
+        <div class="flex items-center gap-2">
+          <span class="bg-accent text-accent-foreground rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider uppercase">
+            Summary
+          </span>
+          <h2 class="text-foreground m-0 text-sm font-bold tracking-tight">
+            핵심 요약
+          </h2>
+        </div>
+
+        {
+          (audience || readingTime) && (
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              {audience && (
+                <span class="border-border bg-surface text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5">
+                  <span class="text-foreground font-medium">추천 독자</span>
+                  <span>{audience}</span>
+                </span>
+              )}
+              {readingTime && (
+                <span class="border-border bg-surface text-muted-foreground inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px]">
+                  <span class="text-foreground font-sans font-medium">
+                    예상 읽기
+                  </span>
+                  <span>{readingTime}</span>
+                </span>
+              )}
+            </div>
+          )
+        }
+      </div>
+
+      <ol class="m-0 list-none space-y-2.5 p-4 sm:p-5">
+        {summary.map((item, idx) => (
+          <li class="flex items-start gap-3 text-sm leading-relaxed sm:text-[15px]">
+            <span
+              aria-hidden="true"
+              class="bg-accent text-accent-foreground mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-semibold"
+            >
+              {idx + 1}
+            </span>
+            <span class="text-foreground">{item}</span>
+          </li>
+        ))}
+      </ol>
+    </aside>
+  )
+}

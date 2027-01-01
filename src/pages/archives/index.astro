@@ -48,6 +48,18 @@ const publishDate = (post: CollectionEntry<"posts">) =>
 
   <Main pageTitle={t.pages.archivesTitle} pageDesc={t.pages.archivesDesc}>
     {
+      filteredPosts.length === 0 && (
+        <div class="border-border/80 bg-surface rounded-xl border p-8 text-center">
+          <p class="text-foreground font-medium">
+            아직 아카이브에 기록된 포스트가 없습니다.
+          </p>
+          <p class="text-muted-foreground mt-1.5 text-sm">
+            발행된 글은 연도·월별로 이곳에 자동 정리됩니다.
+          </p>
+        </div>
+      )
+    }
+    {
       Object.entries(
         getPostsByGroupCondition(filteredPosts, post =>
           publishDate(post).year()

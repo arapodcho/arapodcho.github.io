@@ -27,7 +27,7 @@ const locale = Astro.currentLocale ?? config.site.lang;
 
 const allPosts = getSortedPosts(await getCollection("posts"));
 const categoryPosts = allPosts.filter(
-  p => (p.data.category ?? "etc") === category.id
+  p => (p.data.category ?? "practice-notes") === category.id
 );
 
 const subCounts = category.subcategories.map(sub => ({

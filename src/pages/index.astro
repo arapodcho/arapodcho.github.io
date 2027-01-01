@@ -27,8 +27,47 @@ const homePath = getRelativeLocaleUrl(locale, "");
 
 const domainsWithCounts = TAXONOMY.map(cat => ({
   ...cat,
-  count: sortedPosts.filter(p => (p.data.category ?? "etc") === cat.id).length,
+  count: sortedPosts.filter(p => (p.data.category ?? "practice-notes") === cat.id)
+    .length,
 }));
+
+const upcomingSeries = [
+  {
+    index: "01",
+    category: "healthcare",
+    title: "의료 산업·병원 IT·규제 완전 가이드",
+    parts: "5편",
+    desc: "의료전달체계, 의료기기·SaMD, HIS·EMR·PACS, HL7 FHIR·DICOM, 인허가·수가·보안까지",
+  },
+  {
+    index: "02",
+    category: "medical-ai",
+    title: "의료 AI와 병원 AX 실전 가이드",
+    parts: "4편",
+    desc: "의료영상 딥러닝 원리·개발 노하우, 임상 AI 상용화 사례, 병원 AX와 메디컬 에이전트",
+  },
+  {
+    index: "03",
+    category: "llm-agents",
+    title: "LLM 아키텍처와 추론 모델 완전 정복",
+    parts: "3편",
+    desc: "Transformer·GPT 진화, SFT·RLHF·DPO·MoE·양자화, Test-Time Compute와 DeepSeek-R1",
+  },
+  {
+    index: "04",
+    category: "llm-agents",
+    title: "엔터프라이즈 RAG와 실전 AI 에이전트 구축",
+    parts: "4편",
+    desc: "Vector RAG·LLM Wiki·GraphRAG, 워크플로우 설계, MCP·SKILL·A2A·AG-UI, 노코드 도구",
+  },
+  {
+    index: "05",
+    category: "practice-notes",
+    title: "실무 가이드 & 인터랙티브 레퍼런스",
+    parts: "2편",
+    desc: "의료 AI 개발 환경·데이터 전략·커리어 Q&A, 실시간 검색 용어집 & 주요 기관 지도",
+  },
+];
 ---
 
 <Layout>
@@ -45,7 +84,7 @@ const domainsWithCounts = TAXONOMY.map(cat => ({
           class="border-accent/25 bg-accent/10 text-accent inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-[11px] font-medium tracking-wider uppercase"
         >
           <span aria-hidden="true" class="bg-accent size-1.5 rounded-full"></span>
-          Research Notes &amp; Technical Advisory
+          MedTech &middot; Hospital AX &middot; LLM Architecture
         </span>
         <a
           target="_blank"
@@ -68,12 +107,12 @@ const domainsWithCounts = TAXONOMY.map(cat => ({
       <p
         class="text-muted-foreground mt-4 max-w-2xl text-base leading-relaxed sm:text-lg"
       >
-        <strong class="text-foreground font-semibold">의료기술</strong>,{" "}
-        <strong class="text-foreground font-semibold">AI</strong>,{" "}
-        <strong class="text-foreground font-semibold">소프트웨어 아키텍처</strong>,{" "}
-        <strong class="text-foreground font-semibold">기술 자문·교육</strong>
-        현장의 인사이트를 깊이 있는 리서치 노트와 인터랙티브 HTML 리포트로
-        기록합니다.
+        <strong class="text-foreground font-semibold">의료 산업·병원 IT</strong>,{" "}
+        <strong class="text-foreground font-semibold">의료 AI·병원 AX</strong>,{" "}
+        <strong class="text-foreground font-semibold">LLM·AI 에이전트</strong>,{" "}
+        <strong class="text-foreground font-semibold">실무 가이드·레퍼런스</strong>
+        의 핵심 지식을 상단 요약과 그래픽 위주의 이해하기 쉬운 안내문으로
+        정리합니다.
       </p>
 
       <div class="mt-6 flex flex-wrap items-center gap-3">
@@ -105,8 +144,8 @@ const domainsWithCounts = TAXONOMY.map(cat => ({
         }
       </div>
 
-      <!-- 5 Clickable Knowledge Domains -->
-      <div class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <!-- 4 Clickable Knowledge Domains -->
+      <div class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {
           domainsWithCounts.map(area => (
             <a
@@ -192,15 +231,76 @@ const domainsWithCounts = TAXONOMY.map(cat => ({
       )
     }
 
-    <div class="my-8 text-center">
-      <LinkButton
-        href={getRelativeLocaleUrl(locale, "posts")}
-        class="border-border bg-surface text-foreground hover:border-accent hover:text-accent inline-flex items-center gap-1.5 rounded-lg border px-5 py-2.5 text-sm font-medium no-underline transition-colors"
-      >
-        <span>{t.home.allPosts}</span>
-        <IconArrowRight class="inline-block size-4 rtl:-rotate-180" />
-      </LinkButton>
-    </div>
+    {
+      sortedPosts.length === 0 ? (
+        <section id="upcoming-series" class="pt-10 pb-8">
+          <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p class="text-accent font-mono text-[11px] font-medium tracking-wider uppercase">
+                Upcoming Series Roadmap
+              </p>
+              <h2 class="mt-0.5 text-2xl font-bold tracking-tight">
+                연재 예정 시리즈 로드맵
+              </h2>
+              <p class="text-muted-foreground mt-1.5 text-sm leading-relaxed">
+                4대 전문 분야와 시각적 안내문 하네스 구성을 마쳤습니다. 총{" "}
+                <strong class="text-foreground font-semibold">18편</strong>의
+                시리즈와 레퍼런스 가이드가 순차적으로 발행될 예정입니다.
+              </p>
+            </div>
+            <LinkButton
+              href={getRelativeLocaleUrl(locale, "topics")}
+              class="text-muted-foreground hover:text-accent text-xs font-medium no-underline transition-colors"
+            >
+              4대 분야 하이라키 보기 &rarr;
+            </LinkButton>
+          </div>
+          <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {upcomingSeries.map(item => (
+              <li class="border-border/90 bg-surface flex flex-col justify-between rounded-xl border p-5">
+                <div>
+                  <div class="mb-2 flex items-center justify-between gap-2">
+                    <span class="text-accent font-mono text-xs font-semibold tracking-wider">
+                      TRACK {item.index}
+                    </span>
+                    <span class="border-border bg-surface-subtle text-foreground rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium">
+                      {item.parts} 예정
+                    </span>
+                  </div>
+                  <h3 class="text-foreground text-base font-bold tracking-tight">
+                    {item.title}
+                  </h3>
+                  <p class="text-muted-foreground mt-1.5 text-sm leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+                <div class="mt-4">
+                  <a
+                    href={getRelativeLocaleUrl(
+                      locale,
+                      `categories/${item.category}`
+                    )}
+                    class="text-accent text-xs font-medium no-underline hover:underline"
+                  >
+                    해당 분야로 이동 &rarr;
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <div class="my-8 text-center">
+          <LinkButton
+            href={getRelativeLocaleUrl(locale, "posts")}
+            class="border-border bg-surface text-foreground hover:border-accent hover:text-accent inline-flex items-center gap-1.5 rounded-lg border px-5 py-2.5 text-sm font-medium no-underline transition-colors"
+          >
+            <span>{t.home.allPosts}</span>
+            <IconArrowRight class="inline-block size-4 rtl:-rotate-180" />
+          </LinkButton>
+        </div>
+      )
+    }
   </main>
   <Footer />
 </Layout>

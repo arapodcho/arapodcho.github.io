@@ -15,7 +15,9 @@ const locale = Astro.currentLocale ?? config.site.lang;
 const allPosts = getSortedPosts(await getCollection("posts"));
 
 const domainTree = TAXONOMY.map(cat => {
-  const catPosts = allPosts.filter(p => (p.data.category ?? "etc") === cat.id);
+  const catPosts = allPosts.filter(
+    p => (p.data.category ?? "practice-notes") === cat.id
+  );
   const subGroups = cat.subcategories.map(sub => ({
     ...sub,
     posts: catPosts.filter(p => p.data.subcategory === sub.id),
@@ -35,12 +37,12 @@ const domainTree = TAXONOMY.map(cat => {
 
 <Layout
   title={`하이라키 탐색 | ${config.site.title}`}
-  description="의료기술, AI, 소프트웨어 아키텍처, 기술 자문·교육, 인사이트 5대 분야의 전체 글 하이라키 지도입니다."
+  description="의료 산업·병원 IT, 의료 AI·병원 AX, LLM·AI 에이전트, 실무 가이드·레퍼런스 4대 분야와 12개 세부 주제의 전체 글 하이라키 지도입니다."
 >
   <Header />
   <Main
     pageTitle="하이라키 탐색"
-    pageDesc="5대 전문 분야와 세부 주제 트리 구조로 전체 아티클과 HTML 리포트를 한눈에 찾아봅니다."
+    pageDesc="4대 전문 분야와 12개 세부 주제 트리 구조로 전체 아티클과 연속 시리즈를 한눈에 찾아봅니다."
   >
     <!-- Quick Domain Jump & Filter Controls -->
     <div

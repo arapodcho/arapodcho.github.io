@@ -7,6 +7,7 @@ const WRONG_BLOG_DIR = path.join(ROOT, "src", "content", "blog");
 const PUBLIC_DIR = path.join(ROOT, "public");
 const PUBLIC_HTML_DIR = path.join(PUBLIC_DIR, "html");
 const TAXONOMY_FILE = path.join(ROOT, "src", "data", "taxonomy.ts");
+const CONFIG_FILE = path.join(ROOT, "astro-paper.config.ts");
 
 const errors = [];
 const warnings = [];
@@ -48,24 +49,57 @@ function walkFiles(dir, predicate, results = []) {
   return results;
 }
 
+function unquote(val) {
+  const trimmed = val.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
 function parseFrontmatter(content) {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!match) return null;
 
   const data = {};
   const lines = match[1].split(/\r?\n/);
+  let currentListKey = null;
+
   for (const line of lines) {
-    const kv = line.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
-    if (!kv) continue;
-    const key = kv[1];
-    let val = kv[2].trim();
-    if (
-      (val.startsWith('"') && val.endsWith('"')) ||
-      (val.startsWith("'") && val.endsWith("'"))
-    ) {
-      val = val.slice(1, -1);
+    const listItem = line.match(/^\s+-\s+(.*)$/);
+    if (listItem && currentListKey) {
+      if (!Array.isArray(data[currentListKey])) {
+        data[currentListKey] = [];
+      }
+      data[currentListKey].push(unquote(listItem[1]));
+      continue;
     }
-    data[key] = val;
+
+    const kv = line.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+    if (!kv) {
+      if (line.trim() !== "") currentListKey = null;
+      continue;
+    }
+
+    const key = kv[1];
+    const rawVal = kv[2].trim();
+
+    if (rawVal === "") {
+      currentListKey = key;
+      data[key] = [];
+    } else if (rawVal.startsWith("[") && rawVal.endsWith("]")) {
+      currentListKey = null;
+      const inner = rawVal.slice(1, -1).trim();
+      data[key] = inner
+        ? inner.split(",").map(item => unquote(item)).filter(Boolean)
+        : [];
+    } else {
+      currentListKey = null;
+      data[key] = unquote(rawVal);
+    }
   }
   return data;
 }
@@ -85,7 +119,6 @@ function checkCssContrast(relPath, content) {
       const selector = rule[1].trim();
       const body = rule[2];
 
-      // If a rule sets an accent background, it must explicitly set a contrasting text color
       if (/background(?:-color)?\s*:\s*var\(--accent\)/i.test(body)) {
         const colorMatch = body.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
         if (!colorMatch) {
@@ -102,6 +135,41 @@ function checkCssContrast(relPath, content) {
   }
 }
 
+// Privacy guardrail: block phone numbers and forbidden personal identifiers / internal emails.
+// Patterns are constructed without storing plain-text PII in source.
+const PRIVACY_CHECKS = [
+  {
+    label: "Korean mobile phone number",
+    regex: /010[-\s]?\d{3,4}[-\s]?\d{4}/,
+  },
+  {
+    label: "Restricted personal name (KO)",
+    regex: new RegExp("\uCD5C\\s*\uC131\\s*\uC9C4"),
+  },
+  {
+    label: "Restricted personal name (EN)",
+    regex: new RegExp("sung[-\\s]?jin\\s+choi", "i"),
+  },
+  {
+    label: "Restricted internal email",
+    regex: new RegExp("sj717\\.choi@kt\\.com", "i"),
+  },
+  {
+    label: "Restricted secondary email",
+    regex: new RegExp("ncdream717@gmail\\.com", "i"),
+  },
+];
+
+function checkPrivacy(relPath, content) {
+  for (const check of PRIVACY_CHECKS) {
+    if (check.regex.test(content)) {
+      errors.push(
+        `${relPath}: Privacy violation detected (${check.label}). Only \`arapodcho@gmail.com\` may be exposed.`
+      );
+    }
+  }
+}
+
 // 1. Guard against wrong legacy directory `src/content/blog`
 if (fs.existsSync(WRONG_BLOG_DIR)) {
   errors.push(
@@ -109,14 +177,32 @@ if (fs.existsSync(WRONG_BLOG_DIR)) {
   );
 }
 
-// 2. Validate posts in `src/content/posts/`
+// 2. Check site config privacy
+if (fs.existsSync(CONFIG_FILE)) {
+  checkPrivacy("astro-paper.config.ts", fs.readFileSync(CONFIG_FILE, "utf8"));
+}
+
+// 3. Check `src/content/` pages privacy
+const contentPages = walkFiles(
+  path.join(ROOT, "src", "content", "pages"),
+  name => /\.(md|mdx)$/i.test(name)
+);
+for (const pagePath of contentPages) {
+  const relPath = path.relative(ROOT, pagePath).replace(/\\/g, "/");
+  checkPrivacy(relPath, fs.readFileSync(pagePath, "utf8"));
+}
+
+// 4. Validate posts in `src/content/posts/`
 const referencedHtmlPages = new Set();
+const seriesRegistry = new Map();
 const postFiles = walkFiles(POSTS_DIR, name => /\.(md|mdx)$/i.test(name));
 
 for (const filePath of postFiles) {
   const relPath = path.relative(ROOT, filePath).replace(/\\/g, "/");
   const raw = fs.readFileSync(filePath, "utf8");
   const fm = parseFrontmatter(raw);
+
+  checkPrivacy(relPath, raw);
 
   if (!fm) {
     errors.push(`${relPath}: Missing YAML frontmatter block.`);
@@ -125,14 +211,16 @@ for (const filePath of postFiles) {
 
   for (const requiredKey of ["title", "pubDatetime", "description"]) {
     if (!fm[requiredKey]) {
-      errors.push(`${relPath}: Missing required frontmatter field \`${requiredKey}\`.`);
+      errors.push(
+        `${relPath}: Missing required frontmatter field \`${requiredKey}\`.`
+      );
     }
   }
 
   if (taxonomyMap.size > 0) {
     if (!fm.category) {
       warnings.push(
-        `${relPath}: Missing \`category\` field (defaults to "etc"). Choose one of: ${[...taxonomyMap.keys()].join(", ")}.`
+        `${relPath}: Missing \`category\` field (defaults to "practice-notes"). Choose one of: ${[...taxonomyMap.keys()].join(", ")}.`
       );
     } else if (!taxonomyMap.has(fm.category)) {
       errors.push(
@@ -148,6 +236,48 @@ for (const filePath of postFiles) {
     }
   }
 
+  // Visual-guide harness: recommend top summary box
+  if (!Array.isArray(fm.summary) || fm.summary.length < 2) {
+    warnings.push(
+      `${relPath}: Missing or short \`summary\` array. Add 3–4 executive takeaways so \`SummaryBox.astro\` renders at the top of the post.`
+    );
+  }
+
+  // Series integrity check
+  if (fm.series) {
+    if (!fm.seriesTitle) {
+      errors.push(
+        `${relPath}: \`series: "${fm.series}"\` requires \`seriesTitle\`.`
+      );
+    }
+    const orderNum = Number(fm.seriesOrder);
+    if (!fm.seriesOrder || !Number.isInteger(orderNum) || orderNum < 1) {
+      errors.push(
+        `${relPath}: \`series: "${fm.series}"\` requires a positive integer \`seriesOrder\`.`
+      );
+    } else {
+      if (!seriesRegistry.has(fm.series)) {
+        seriesRegistry.set(fm.series, {
+          title: fm.seriesTitle || "",
+          orders: new Map(),
+        });
+      }
+      const entry = seriesRegistry.get(fm.series);
+      if (fm.seriesTitle && entry.title && entry.title !== fm.seriesTitle) {
+        errors.push(
+          `${relPath}: Mismatched \`seriesTitle: "${fm.seriesTitle}"\` for series "${fm.series}" (expected "${entry.title}").`
+        );
+      }
+      if (entry.orders.has(orderNum)) {
+        errors.push(
+          `${relPath}: Duplicate \`seriesOrder: ${orderNum}\` in series "${fm.series}" (already used by ${entry.orders.get(orderNum)}).`
+        );
+      } else {
+        entry.orders.set(orderNum, relPath);
+      }
+    }
+  }
+
   if (fm.contentType === "html-standalone" && !fm.htmlPage) {
     errors.push(
       `${relPath}: \`contentType: html-standalone\` requires \`htmlPage\` (e.g. "html/<slug>/index.html").`
@@ -155,7 +285,7 @@ for (const filePath of postFiles) {
   }
 
   if (fm.htmlPage) {
-    const normalized = fm.htmlPage.replace(/^\/+/, "");
+    const normalized = String(fm.htmlPage).replace(/^\/+/, "");
     const targetPath = path.join(PUBLIC_DIR, normalized);
     referencedHtmlPages.add(path.resolve(targetPath));
 
@@ -171,13 +301,14 @@ for (const filePath of postFiles) {
   }
 }
 
-// 3. Validate standalone HTML pages in `public/html/`
+// 5. Validate standalone HTML pages in `public/html/`
 const htmlFiles = walkFiles(PUBLIC_HTML_DIR, name => /\.html?$/i.test(name));
 
 for (const htmlFile of htmlFiles) {
   const relPath = path.relative(ROOT, htmlFile).replace(/\\/g, "/");
   const content = fs.readFileSync(htmlFile, "utf8");
 
+  checkPrivacy(relPath, content);
   checkCssContrast(relPath, content);
 
   if (!/html\[data-theme=["']dark["']\]/i.test(content)) {
@@ -213,7 +344,10 @@ for (const htmlFile of htmlFiles) {
 }
 
 console.log(
-  `[verify:content] Checked ${postFiles.length} post(s) and ${htmlFiles.length} standalone HTML file(s).`
+  `[verify:content] Taxonomy: ${taxonomyMap.size} domain(s), ${[...taxonomyMap.values()].reduce((acc, s) => acc + s.size, 0)} subcategory(ies).`
+);
+console.log(
+  `[verify:content] Checked ${postFiles.length} post(s), ${contentPages.length} page(s), and ${htmlFiles.length} standalone HTML file(s).`
 );
 
 for (const w of warnings) {

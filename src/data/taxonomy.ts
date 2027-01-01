@@ -1,4 +1,8 @@
-export type CategoryId = "medtech" | "ai" | "engineering" | "advisory" | "etc";
+export type CategoryId =
+  | "healthcare"
+  | "medical-ai"
+  | "llm-agents"
+  | "practice-notes";
 
 export interface SubcategoryDef {
   id: string;
@@ -18,143 +22,127 @@ export interface CategoryDef {
 
 export const TAXONOMY: readonly CategoryDef[] = [
   {
-    id: "medtech",
+    id: "healthcare",
     index: "01",
-    en: "MEDTECH",
-    label: "의료기술 · 디지털 헬스",
-    shortLabel: "의료기술",
+    en: "HEALTHCARE & IT",
+    label: "의료 산업 · 병원 IT & 규제",
+    shortLabel: "의료 산업·IT",
     description:
-      "디지털 헬스, 의료기기 소프트웨어(SaMD), 임상 워크플로우 및 규제 동향을 다룹니다.",
+      "의료 산업 구조, 병원정보시스템(HIS·EMR·PACS), 의료 데이터 표준 및 인허가·수가·보안 제도를 다룹니다.",
     subcategories: [
       {
-        id: "digital-health",
-        label: "디지털 헬스 & SaMD",
-        description: "의료기기 소프트웨어 설계, 디지털 치료기기 및 임상 워크플로우",
+        id: "industry-biz",
+        label: "의료 산업 구조 & 비즈니스",
+        description:
+          "의료전달체계, 병원 고객·구매 구조, 시장 지표 및 헬스케어 B2B 전략",
       },
       {
-        id: "clinical-ai",
-        label: "임상·진단 AI & 데이터",
-        description: "의료 영상, EMR, 생체신호 분석 및 헬스케어 데이터 파이프라인",
+        id: "hospital-it-data",
+        label: "병원 IT & 데이터 표준",
+        description:
+          "HIS·EMR·PACS·디지털병리, HL7 FHIR·DICOM·SNOMED CT·LOINC, 클라우드 전환",
       },
       {
-        id: "medtech-trends",
-        label: "메드텍 동향 & 규제",
-        description: "FDA·식약처 인허가, 글로벌 의료기술 산업 및 기술 표준 분석",
+        id: "devices-regulation",
+        label: "의료기기 & 규제·수가",
+        description:
+          "영상·생체신호 의료기기, SaMD, 디지털의료제품법, 신의료기술평가·수가·보안",
       },
     ],
   },
   {
-    id: "ai",
+    id: "medical-ai",
     index: "02",
-    en: "AI & AGENTS",
-    label: "AI & 지능형 에이전트",
-    shortLabel: "AI",
+    en: "MEDICAL AI & AX",
+    label: "의료 AI & 병원 AX",
+    shortLabel: "의료 AI·AX",
     description:
-      "LLM, 에이전트 하네스, 실무 AI 도입 전략과 리서치 노트를 정리합니다.",
+      "의료영상 딥러닝 실무 노하우, 임상 진단 보조 AI 상용화 사례, 그리고 병원 AX 전환 전략을 정리합니다.",
     subcategories: [
       {
-        id: "llm-agents",
-        label: "LLM & AI 에이전트",
-        description: "에이전트 아키텍처, 하네스 설계, MCP·툴 오케스트레이션, RAG",
+        id: "vision-deep-learning",
+        label: "의료영상 딥러닝 & 개발 노하우",
+        description:
+          "분류·탐지·분할·생성형(GAN) 모델, 전처리·증강·후처리, On-Device 최적화",
       },
       {
-        id: "applied-ai",
-        label: "실무 AI 적용 & 평가",
-        description: "프로덕션 도입, 벤치마크, 품질 평가 및 워크플로우 자동화",
+        id: "clinical-ai-cases",
+        label: "임상 AI & 상용화 사례",
+        description:
+          "X-ray·초음파·생체신호 진단 보조, 화질 개선, 국내외 의료 AI 비즈니스 모델",
       },
       {
-        id: "ai-research",
-        label: "AI 리서치 노트",
-        description: "주요 논문 리뷰, 모델 구조 분석 및 최신 AI 패러다임 정리",
+        id: "hospital-ax",
+        label: "병원 AX & 메디컬 에이전트",
+        description:
+          "진단 AI에서 병원 AX로의 전환, 앰비언트 차팅, 글로벌 플랫폼, KOSTOM RAG·FHIR MCP",
       },
     ],
   },
   {
-    id: "engineering",
+    id: "llm-agents",
     index: "03",
-    en: "ENGINEERING",
-    label: "소프트웨어 아키텍처",
-    shortLabel: "개발",
+    en: "LLM & AGENTS",
+    label: "LLM & AI 에이전트",
+    shortLabel: "LLM·에이전트",
     description:
-      "확장 가능한 시스템 설계, 인터랙티브 웹 시각화 및 개발 생산성 도구를 다룹니다.",
+      "LLM 아키텍처와 추론 모델 원리, 엔터프라이즈 RAG·지식 그래프, 실전 AI 에이전트와 프로토콜을 해설합니다.",
     subcategories: [
       {
-        id: "architecture",
-        label: "시스템 설계 & 아키텍처",
-        description: "소프트웨어 구조, 백엔드/클라우드 설계, 성능 및 안정성",
+        id: "llm-foundations",
+        label: "LLM 원리 & 추론 모델",
+        description:
+          "Transformer, GPT 진화, SFT·RLHF·DPO, MoE·양자화, 추론 모델(DeepSeek-R1)",
       },
       {
-        id: "web-interactive",
-        label: "웹 & 인터랙티브 시각화",
-        description: "Astro, HTML/CSS/JS 인터랙티브 리포트 및 데이터 대시보드",
+        id: "rag-knowledge",
+        label: "엔터프라이즈 RAG & 지식 그래프",
+        description:
+          "Vector DB, Hybrid RAG, LLM Wiki, GraphRAG 스키마·구축, 캐싱·검증",
       },
       {
-        id: "dev-productivity",
-        label: "개발 생산성 & 자동화",
-        description: "AI 코딩 워크플로우, CI/CD, 정적 검증 및 개발자 경험(DX)",
+        id: "agent-protocols",
+        label: "에이전트 설계 & MCP·도구",
+        description:
+          "멀티 에이전트 vs 워크플로우, Context Engineering, MCP·SKILL·A2A·AG-UI, 노코드 도구",
       },
     ],
   },
   {
-    id: "advisory",
+    id: "practice-notes",
     index: "04",
-    en: "ADVISORY & EDU",
-    label: "기술 자문 & 교육",
-    shortLabel: "교육·컨설팅",
+    en: "PRACTICE & NOTES",
+    label: "실무 가이드 · 커리어 & 레퍼런스",
+    shortLabel: "실무·레퍼런스",
     description:
-      "기술 전략 컨설팅, PoC 검증, 실무 교육 커리큘럼 및 프로젝트 케이스 스터디를 기록합니다.",
+      "의료 AI 개발 현업 노하우, 커리어 Q&A, 용어집·주요 기관 레퍼런스 및 인사이트 노트를 모읍니다.",
     subcategories: [
       {
-        id: "tech-consulting",
-        label: "기술 컨설팅 & 전략",
-        description: "기술 로드맵 수립, 아키텍처 실사, 도입 타당성 검토(PoC)",
+        id: "dev-career",
+        label: "개발 실무 & 커리어 Q&A",
+        description:
+          "서비스 환경 선정, 모델·데이터 전략, Docker·AI 코딩 도구 및 현업 커리어 Q&A",
       },
       {
-        id: "education",
-        label: "강의 & 워크숍",
-        description: "실무 교육 자료, 커리큘럼 설계, 핸즈온 가이드 및 세미나",
+        id: "glossary-refs",
+        label: "용어집 & 주요 기관·레퍼런스",
+        description:
+          "의료 IT·규제·AI 핵심 용어 사전 및 국내외 주요 기관 레퍼런스",
       },
       {
-        id: "case-studies",
-        label: "케이스 스터디 & 회고",
-        description: "현장 문제 해결 사례, 조직 기술 전환 및 프로젝트 회고",
-      },
-    ],
-  },
-  {
-    id: "etc",
-    index: "05",
-    en: "INSIGHTS",
-    label: "인사이트 & 노트",
-    shortLabel: "노트",
-    description:
-      "기술과 산업에 대한 단상, 독서·아티클 요약 및 블로그 운영 기록을 남깁니다.",
-    subcategories: [
-      {
-        id: "essays",
-        label: "에세이 & 단상",
-        description: "기술, 산업, 커리어와 일하는 방식에 대한 생각",
-      },
-      {
-        id: "reading-notes",
-        label: "북리뷰 & 아티클 노트",
-        description: "책, 기술 백서, 주요 리포트 핵심 요약 및 메모",
-      },
-      {
-        id: "logs",
-        label: "운영 & 실험 로그",
-        description: "블로그 운영, 개인 실험 및 짧은 작업 기록",
+        id: "insights",
+        label: "인사이트 & 노트",
+        description: "기술·산업 단상, 세미나 회고 및 블로그 운영 기록",
       },
     ],
   },
 ] as const;
 
 export const CATEGORY_IDS = [
-  "medtech",
-  "ai",
-  "engineering",
-  "advisory",
-  "etc",
+  "healthcare",
+  "medical-ai",
+  "llm-agents",
+  "practice-notes",
 ] as const;
 
 export function getCategoryById(id?: string): CategoryDef {

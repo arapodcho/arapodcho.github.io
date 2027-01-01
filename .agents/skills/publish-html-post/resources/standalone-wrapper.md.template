@@ -5,8 +5,14 @@ description: "이 독립형 HTML 페이지가 무엇을 보여주는지 간략�
 tags:
   - html
   - standalone
-category: "ai"
-subcategory: "llm-agents"
+category: "practice-notes"
+subcategory: "glossary-refs"
+summary:
+  - "이 인터랙티브 페이지가 제공하는 첫 번째 핵심 기능·내용을 요약합니다."
+  - "주요 활용 시나리오와 검색·필터 구조를 정리합니다."
+  - "실무에서 참고할 때의 기준과 유의사항을 안내합니다."
+audience: "의료 IT·의료 AI 실무자"
+readingTime: "레퍼런스"
 contentType: "html-standalone"
 htmlPage: "html/<slug>/index.html"
 htmlHeight: "auto"
@@ -14,7 +20,7 @@ featured: false
 draft: false
 ---
 
-## 개요
+## 활용 안내
 
-위 프레임은 `public/html/<slug>/index.html`에 저장된 순수 독립형 HTML 문서를 블로그 안에 그대로 임베드한 것입니다.
-우측 상단의 **새 탭에서 전체화면 ↗** 버튼을 누르면 블로그 레이아웃 없이 순수 HTML 전체 화면으로 볼 수 있습니다.
+위 화면은 `public/html/<slug>/index.html`에 저장된 **완전 독립형 HTML 문서**를 블로그 안에 그대로 임베드한 것입니다.
+우측 상단의 **새 탭에서 전체화면 ↗** 버튼을 누르면 블로그 레이아웃 없이 순수 HTML 전체 화면으로 편하게 탐색할 수 있습니다.

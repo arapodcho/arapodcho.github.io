@@ -4,11 +4,10 @@ export default defineAstroPaperConfig({
   site: {
     // GitHub Pages 배포 시 .github/workflows/deploy.yml의 SITE_URL 환경변수가 자동으로 덮어씁니다.
     url: "https://arapodcho.github.io/",
-    title: "테스트 페이지 [삭제 예정]",
+    title: "MedTech & AI Field Notes",
     description:
-      "아라팟쵸 블로그 테스트 페이지 — Astro + GitHub Pages 기반의 HTML·인터랙티브 콘텐츠 하이브리드 블로그",
-    author: "아라팟쵸",
-    profile: "https://github.com/arapodcho",
+      "의료 산업·병원 IT·규제, 의료 AI·병원 AX, LLM·AI 에이전트 실무 지식을 시각적 안내문과 인터랙티브 리포트로 정리하는 기술 블로그",
+    author: "arapodcho",
     ogImage: "default-og.jpg",
     lang: "ko",
     timezone: "Asia/Seoul",
@@ -25,14 +24,17 @@ export default defineAstroPaperConfig({
     showArchives: true,
     showBackButton: true,
     editPost: {
-      enabled: true,
-      url: "https://github.com/arapodcho/arapodcho.github.io/edit/main/",
+      enabled: false,
     },
     search: "pagefind",
     toc: true,
   },
   socials: [
-    { name: "github", url: "https://github.com/arapodcho" },
+    {
+      name: "mail",
+      url: "mailto:arapodcho@gmail.com",
+      linkTitle: "이메일 문의 (arapodcho@gmail.com)",
+    },
   ],
   shareLinks: [
     { name: "x", url: "https://x.com/intent/post?url=" },

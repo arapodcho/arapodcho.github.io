@@ -1,0 +1,173 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { getPostUrl } from "@/utils/getPostPaths";
+import config from "@/config";
+
+type Props = {
+  currentPostId: string;
+  seriesTitle: string;
+  seriesPosts: CollectionEntry<"posts">[];
+  variant?: "badge" | "full";
+};
+
+const {
+  currentPostId,
+  seriesTitle,
+  seriesPosts,
+  variant = "full",
+} = Astro.props;
+
+const locale = Astro.currentLocale ?? config.site.lang;
+const currentIndex = seriesPosts.findIndex(p => p.id === currentPostId);
+const totalCount = seriesPosts.length;
+const displayIndex = currentIndex >= 0 ? currentIndex + 1 : 1;
+
+const prevInSeries =
+  currentIndex > 0 ? seriesPosts[currentIndex - 1] : undefined;
+const nextInSeries =
+  currentIndex >= 0 && currentIndex < totalCount - 1
+    ? seriesPosts[currentIndex + 1]
+    : undefined;
+---
+
+{
+  totalCount > 0 && variant === "badge" && (
+    <a
+      href="#series-nav"
+      class="border-accent/25 bg-surface-subtle/70 hover:border-accent/60 mb-3 inline-flex max-w-full flex-wrap items-center gap-2 rounded-lg border px-3 py-1.5 text-xs no-underline transition-colors"
+    >
+      <span class="bg-accent text-accent-foreground shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold">
+        연속 포스팅
+      </span>
+      <span class="text-foreground truncate font-medium">{seriesTitle}</span>
+      <span class="text-muted-foreground shrink-0 font-mono text-[11px]">
+        {displayIndex} / {totalCount}편 ↓
+      </span>
+    </a>
+  )
+}
+
+{
+  totalCount > 0 && variant === "full" && (
+    <section
+      id="series-nav"
+      data-pagefind-ignore
+      aria-label="연속 포스팅 시리즈"
+      class="not-prose border-border bg-surface my-8 scroll-mt-24 overflow-hidden rounded-xl border shadow-xs"
+    >
+      <div class="border-border/80 bg-surface-subtle/70 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3.5 sm:px-5">
+        <div class="min-w-0">
+          <p class="text-accent m-0 font-mono text-[11px] font-semibold tracking-wider uppercase">
+            연속 포스팅 시리즈
+          </p>
+          <h2 class="text-foreground m-0 mt-0.5 text-base font-bold tracking-tight sm:text-lg">
+            {seriesTitle}
+          </h2>
+        </div>
+        <span class="bg-accent text-accent-foreground shrink-0 rounded-full px-2.5 py-1 font-mono text-xs font-semibold">
+          {displayIndex} / {totalCount}편
+        </span>
+      </div>
+
+      <ol class="divide-border/70 m-0 list-none divide-y p-0">
+        {seriesPosts.map((item, idx) => {
+          const isCurrent = item.id === currentPostId;
+          const partNum = String(item.data.seriesOrder ?? idx + 1).padStart(
+            2,
+            "0"
+          );
+          const href = getPostUrl(item.id, item.filePath, locale);
+
+          return (
+            <li
+              class:list={[
+                "px-4 py-3 transition-colors sm:px-5",
+                isCurrent ? "bg-accent/10" : "hover:bg-surface-subtle/50",
+              ]}
+            >
+              {isCurrent ? (
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex min-w-0 items-center gap-3">
+                    <span class="text-accent shrink-0 font-mono text-xs font-bold">
+                      {partNum}
+                    </span>
+                    <span class="text-foreground text-sm font-semibold">
+                      {item.data.title}
+                    </span>
+                  </div>
+                  <span class="bg-accent text-accent-foreground shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold">
+                    현재 읽는 글
+                  </span>
+                </div>
+              ) : (
+                <a
+                  href={href}
+                  class="group flex items-center justify-between gap-3 no-underline"
+                >
+                  <div class="flex min-w-0 items-center gap-3">
+                    <span class="text-muted-foreground group-hover:text-accent shrink-0 font-mono text-xs font-medium transition-colors">
+                      {partNum}
+                    </span>
+                    <span class="text-foreground group-hover:text-accent text-sm font-medium transition-colors">
+                      {item.data.title}
+                    </span>
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    class="text-muted-foreground group-hover:text-accent shrink-0 font-mono text-xs transition-colors"
+                  >
+                    &rarr;
+                  </span>
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      {
+        (prevInSeries || nextInSeries) && (
+          <div class="border-border/80 bg-surface-subtle/40 grid grid-cols-1 gap-3 border-t p-4 sm:grid-cols-2 sm:px-5">
+            {prevInSeries ? (
+              <a
+                href={getPostUrl(
+                  prevInSeries.id,
+                  prevInSeries.filePath,
+                  locale
+                )}
+                class="border-border bg-surface hover:border-accent flex flex-col gap-0.5 rounded-lg border px-3.5 py-2.5 no-underline transition-colors"
+              >
+                <span class="text-muted-foreground font-mono text-[11px]">
+                  &larr; 이전 편
+                </span>
+                <span class="text-foreground text-xs font-semibold sm:text-sm">
+                  {prevInSeries.data.title}
+                </span>
+              </a>
+            ) : (
+              <div class="hidden sm:block" />
+            )}
+
+            {nextInSeries && (
+              <a
+                href={getPostUrl(
+                  nextInSeries.id,
+                  nextInSeries.filePath,
+                  locale
+                )}
+                class="border-border bg-surface hover:border-accent flex flex-col gap-0.5 rounded-lg border px-3.5 py-2.5 text-end no-underline transition-colors"
+              >
+                <span class="text-muted-foreground font-mono text-[11px]">
+                  다음 편 &rarr;
+                </span>
+                <span class="text-foreground text-xs font-semibold sm:text-sm">
+                  {nextInSeries.data.title}
+                </span>
+              </a>
+            )}
+          </div>
+        )
+      }
+    </section>
+  )
+}

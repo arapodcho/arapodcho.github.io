@@ -1,0 +1,922 @@
+---
+title: "의료 산업은 무엇이 다른가: 구조·전달체계·병원 의사결정"
+pubDatetime: 2027-01-01T10:00:00+09:00
+description: "사용자·구매자·지불자·규제자가 분리된 한국 의료 산업의 작동 원리부터 의료기관 종별 IT 의사결정 구조, 6대 사업 생태계, B2B 진입 노하우까지 그래픽으로 안내합니다."
+tags:
+  - healthcare
+  - industry
+  - hospital-it
+  - b2b
+  - series
+category: "healthcare"
+subcategory: "industry-biz"
+summary:
+  - "의료는 사용자(의사)·구매자(병원 경영진)·지불자(건보공단·환자)·규제자(복지부·식약처·심평원)가 분리된 규제·공공보험 기반 산업입니다."
+  - "병원은 기술의 화려함이 아니라 수익↑(수가)·비용↓(시간/인력)·리스크↓(안전/보안/인증) 세 가지 언어로만 투자를 결정합니다."
+  - "한국 의료기관은 종별(상급종합 47곳 ~ 의원 37,514곳)마다 IT 의사결정 구조와 구매 방식이 다르며, 대형병원 한 건의 계약에 보통 5~8개 조직이 관여합니다."
+  - "EMR·의료 AI·의료기기 기업과 생태계로 협력하고, PoC → 파일럿 → 확산 순서와 컴플라이언스·보안 준수를 설계하는 것이 B2B 성공의 핵심입니다."
+audience: "의료 IT·헬스케어 사업 기획자, B2B 개발·영업 입문자"
+readingTime: "10분"
+series: "healthcare-it-guide"
+seriesTitle: "의료 산업·병원 IT·규제 완전 가이드"
+seriesOrder: 1
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+
+의료·헬스케어 시장에 처음 발을 들이면 일반 IT·B2B 산업과는 전혀 다른 장벽을 마주합니다.
+좋은 기술을 만들고 현장 의사의 호평을 받아도, **수가·예산·보안·의사결정 구조** 중 하나만 놓치면 계약으로 이어지지 않습니다.
+이번 1편에서는 병원 IT와 의료 AI를 이해하기 위한 출발점으로, **한국 의료 산업의 돈과 규칙, 핵심 통계, 병원 종별 의사결정 구조, 실무 진입 노하우**를 한눈에 살펴봅니다.
+
+## 1. 돈과 규칙이 흐르는 길: 왜 병원은 특별한 고객인가?
+
+일반 시장에서는 **물건을 쓰는 사람(수요자) = 사는 사람 = 돈을 내는 사람**이며, 판매자가 시장 논리로 가격을 정합니다.
+반면 의료 시장은 **네 개의 주체가 서로 분리**되어 있습니다. 이 구조를 이해해야 병원이 신기술을 검토할 때 왜 가장 먼저 *"수가가 있나요?"*라고 묻는지 알 수 있습니다.
+
+<HtmlBlock
+  title="한국 의료 산업의 이해관계자와 돈·규제 흐름도"
+  caption="보건복지부·건정심·식약처·심평원·건보공단의 역할 분담 구조 (공개 제도 기준 재구성)"
+>
+  <div class="hio-svg-wrap">
+    <style>{`
+      .hio-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .hio-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+    `}</style>
+    <svg viewBox="0 0 820 340" role="img" aria-label="한국 의료 산업의 규칙 흐름과 돈 흐름 4각 다이어그램">
+      <defs>
+        <marker id="hio-arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="hio-arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+        </marker>
+      </defs>
+
+      <rect x="16" y="14" width="788" height="96" rx="14" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="6 4" />
+      <text x="34" y="38" font-size="12" font-weight="700" fill="var(--accent)" letter-spacing="0.04em">규칙을 정하는 곳 (REGULATORS)</text>
+
+      <rect x="40" y="50" width="230" height="46" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="155" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">식품의약품안전처 (식약처)</text>
+      <text x="155" y="87" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">의료기기·SaMD 인허가 및 안전성</text>
+
+      <rect x="296" y="50" width="248" height="46" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="420" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">보건복지부 · 건정심</text>
+      <text x="420" y="87" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">의료법, 건강보험 급여·수가(가격) 결정</text>
+
+      <rect x="570" y="50" width="210" height="46" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="675" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">NECA · 개인정보위</text>
+      <text x="675" y="87" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">신의료기술평가 · 민감정보 보호</text>
+
+      <line x1="155" y1="96" x2="155" y2="148" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#hio-arr-muted)" />
+      <line x1="420" y1="96" x2="420" y2="148" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#hio-arr-muted)" />
+      <line x1="675" y1="96" x2="675" y2="148" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#hio-arr-muted)" />
+      <text x="275" y="131" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">인허가·임상 기준</text>
+      <text x="530" y="131" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">수가 고시·보안 기준</text>
+
+      <rect x="28" y="156" width="165" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="110" y="182" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted-foreground)">수요자 · 일부 부담</text>
+      <text x="110" y="204" text-anchor="middle" font-size="16" font-weight="800" fill="var(--foreground)">환자</text>
+      <text x="110" y="224" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">본인부담금·비급여 지불</text>
+
+      <rect x="234" y="150" width="182" height="96" rx="12" fill="var(--accent)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="325" y="177" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-foreground)">사용자(의사) · 구매자(경영진)</text>
+      <text x="325" y="202" text-anchor="middle" font-size="17" font-weight="800" fill="var(--accent-foreground)">병원 (공급자)</text>
+      <text x="325" y="224" text-anchor="middle" font-size="11" fill="var(--accent-foreground)">진료·처방 후 급여 청구</text>
+
+      <rect x="456" y="156" width="160" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="536" y="182" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted-foreground)">심사 · 적정성 평가</text>
+      <text x="536" y="204" text-anchor="middle" font-size="15" font-weight="800" fill="var(--foreground)">심평원</text>
+      <text x="536" y="224" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">건강보험심사평가원</text>
+
+      <rect x="652" y="156" width="144" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="724" y="182" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted-foreground)">지불자 (PAYER)</text>
+      <text x="724" y="204" text-anchor="middle" font-size="15" font-weight="800" fill="var(--foreground)">건보공단</text>
+      <text x="724" y="224" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">국민건강보험공단</text>
+
+      <line x1="193" y1="198" x2="230" y2="198" stroke="var(--accent)" stroke-width="2" marker-end="url(#hio-arr-accent)" />
+      <text x="211" y="186" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">본인부담</text>
+
+      <line x1="416" y1="198" x2="452" y2="198" stroke="var(--accent)" stroke-width="2" marker-end="url(#hio-arr-accent)" />
+      <text x="434" y="186" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">청구</text>
+
+      <line x1="616" y1="198" x2="648" y2="198" stroke="var(--accent)" stroke-width="2" marker-end="url(#hio-arr-accent)" />
+      <text x="632" y="186" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">심사통보</text>
+
+      <path d="M 724 240 L 724 282 L 325 282 L 325 250" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#hio-arr-accent)" />
+      <rect x="435" y="269" width="180" height="24" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.2" />
+      <text x="525" y="285" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">급여 지급 (정부 고시 수가 기준)</text>
+
+      <path d="M 110 240 L 110 314 L 758 314 L 758 244" fill="none" stroke="var(--muted-foreground)" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#hio-arr-muted)" />
+      <rect x="330" y="302" width="176" height="22" rx="11" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1" />
+      <text x="418" y="317" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">건강보험료 납부 (전 국민 의무가입)</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="일반 B2B 시장 vs 의료·헬스케어 시장 비교"
+  caption="가격 결정권·경쟁 기준·소비자 역할의 구조적 차이"
+>
+  <div class="hio-compare-grid">
+    <style>{`
+      .hio-compare-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.9rem;
+      }
+      .hio-compare-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+      }
+      .hio-compare-card.is-med {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+      .hio-compare-badge {
+        display: inline-block;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: var(--surface);
+        color: var(--muted-foreground);
+        border: 1px solid var(--border);
+      }
+      .hio-compare-card.is-med .hio-compare-badge {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .hio-compare-list {
+        margin: 0.75rem 0 0;
+        padding-left: 1.1rem;
+        font-size: 0.87rem;
+        line-height: 1.65;
+        color: var(--foreground);
+      }
+      .hio-compare-list li + li {
+        margin-top: 0.3rem;
+      }
+    `}</style>
+    <div class="hio-compare-card">
+      <span class="hio-compare-badge">일반 시장 (General B2B/B2C)</span>
+      <ul class="hio-compare-list">
+        <li><strong>가격 결정</strong>: 판매자가 시장 수요·공급에 따라 자율 결정</li>
+        <li><strong>경쟁 요소</strong>: 가격, 성능, 디자인, 브랜드 인지도</li>
+        <li><strong>구매 주체</strong>: 사용자·구매자·지불자가 대체로 일치</li>
+        <li><strong>정보 구조</strong>: 소비자가 비교·선택 권한을 주도적으로 행사</li>
+      </ul>
+    </div>
+    <div class="hio-compare-card is-med">
+      <span class="hio-compare-badge">의료·헬스케어 시장</span>
+      <ul class="hio-compare-list">
+        <li><strong>가격 결정</strong>: 급여 수가는 정부(건정심) 고시, 비급여도 보고 의무</li>
+        <li><strong>경쟁 요소</strong>: 임상 효과, 안전성, 인허가 및 수가 등재 여부</li>
+        <li><strong>구매 주체</strong>: 의사(사용)·경영진(구매)·건보/환자(지불) 분리</li>
+        <li><strong>정보 구조</strong>: 정보 비대칭이 커 전문성과 규제 신뢰가 필수</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+### 꼭 기억해야 할 의료 산업의 8가지 특징
+
+| 특징 | 현장 모습 | 비즈니스 시사점 |
+| :--- | :--- | :--- |
+| **① 생명·안전 직결** | 오류가 환자 위해로 이어지고, 시스템 중단은 곧 진료 중단 | *"새롭다"*보다 *"안전하다"*가 우선. PoC·이중화·24×365 운영 필수 |
+| **② 강한 다층 규제** | 의료법·의료기기법·디지털의료제품법·개인정보 보호법 등 | 기획 출발점은 규제 검토. 의료기기 해당 여부와 처리 근거 먼저 확인 |
+| **③ 공공 단일보험 + 수가제** | 전 국민 의무가입, 행위별 수가를 정부가 결정 | 신기술은 *"수가가 붙는가 / 비용·시간을 줄이는가"*로 가치 입증 |
+| **④ 3자 분리 구조** | 의사(사용)·병원 경영진(구매)·건보/환자(지불) 분리 | 임상 효과, 경영 ROI, 보험 적용 논리를 각각 따로 준비해야 함 |
+| **⑤ 전문가 중심 조직** | 진료과 교수의 자율성과 학회·KOL 영향력이 큼 | 진료과 Champion 확보 및 학회 발표·논문이 강력한 확산 동력 |
+| **⑥ 데이터 민감성** | 진료정보는 법상 민감정보. 외부 반출·2차 활용 엄격 제한 | 가명처리, 망분리, 클라우드 보안인증, 접근통제 설계가 핵심 평가 항목 |
+| **⑦ 긴 판매 주기·높은 전환비용** | HIS 교체에 수백억 원·수년 소요, 10년 이상 장기 사용 | 첫 진입은 소규모 실증·정부과제·부가 서비스로 시작해 장기 확장 |
+| **⑧ 공공성과 영리성의 긴장** | 비대면진료·데이터 활용 등을 둘러싼 사회적 논쟁 상시 존재 | 의료 접근성·환자 안전·의료진 부담 경감 중심의 메시지 사용 |
+
+---
+
+## 2. 숫자로 보는 한국 의료: 왜 AI와 IT 전환이 시급한가?
+
+한국 의료 현장에서 IT와 AI 수요를 밀어 올리는 엔진은 세 가지입니다. **의료진의 시간 부족**, **영상·임상 데이터의 폭증**, 그리고 **초고령사회 진입(2024년 12월)**입니다.
+
+<HtmlBlock
+  title="한국 의료 핵심 공식 통계 (2024~2026 공개 지표 기준)"
+  caption="출처: 보건복지부·건보공단 「2024년 국민보건계정」(2026.9), 보건복지부 「OECD 보건통계 2026」 분석(2026.7), 질병관리청 「만성질환 현황과 이슈 2025」, 식약처 의료기기 허가 현황(2026.4)"
+>
+  <div class="hio-kpi-grid">
+    <style>{`
+      .hio-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 0.75rem;
+      }
+      .hio-kpi-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1rem;
+      }
+      .hio-kpi-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--muted-foreground);
+      }
+      .hio-kpi-val {
+        margin-top: 0.25rem;
+        font-size: 1.48rem;
+        font-weight: 800;
+        color: var(--accent);
+        line-height: 1.2;
+      }
+      .hio-kpi-sub {
+        margin-top: 0.35rem;
+        font-size: 0.77rem;
+        line-height: 1.45;
+        color: var(--foreground);
+      }
+    `}</style>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">경상의료비 (2024)</div>
+      <div class="hio-kpi-val">216.6조 원</div>
+      <div class="hio-kpi-sub">GDP 대비 8.5% (연평균 +8.5% 성장, 2025 잠정 225.3조)</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">1인당 연간 외래 진료</div>
+      <div class="hio-kpi-val">17.9회</div>
+      <div class="hio-kpi-sub">OECD 1위 (평균 6.6회의 약 2.7배) → 짧은 진료·높은 기록 부담</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">인구 1천 명당 임상 의사</div>
+      <div class="hio-kpi-val">2.6명</div>
+      <div class="hio-kpi-sub">OECD에서 두 번째로 낮음 → 업무 자동화·AI 보조 수요 확대</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">인구 1천 명당 CT 이용</div>
+      <div class="hio-kpi-val">338.7건</div>
+      <div class="hio-kpi-sub">OECD 최고 수준 → 영상 데이터·PACS·영상 AI 수요 폭증</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">65세 이상 건보 진료비 비중</div>
+      <div class="hio-kpi-val">약 45%</div>
+      <div class="hio-kpi-sub">전체 116.2조 중 52.2조 원 (2024) · 초고령사회 가속</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">만성질환 진료비 비중</div>
+      <div class="hio-kpi-val">80%+</div>
+      <div class="hio-kpi-sub">지속 관리·원격 환자 모니터링(RPM) 수요 확대</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">EMR 보급률 (참고)</div>
+      <div class="hio-kpi-val">약 92%</div>
+      <div class="hio-kpi-sub">디지털 기반은 완비되었으나 표준화·연동이 핵심 과제</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">AI 의료기기 연간 허가 (2025)</div>
+      <div class="hio-kpi-val">157건</div>
+      <div class="hio-kpi-sub">2023년 62건 → 2024년 108건 → 2025년 157건 (26년 1분기 55건)</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+현재 병원 현장을 바꾸는 두 가지 구조적 변화도 함께 짚고 넘어가야 합니다.
+
+- **상급종합병원 구조전환**: 정부는 상급종합병원이 경증 진료를 줄이고 중증·응급·희귀질환 비중을 70%까지 높이도록 유도하며, 일반병상 5~15% 축소 대신 중환자실 등 수가를 인상했습니다. 전 기관이 동참하면서 진료협력병원과의 **의뢰·회송·진료정보교류**와 **중환자 모니터링 IT** 수요가 커지고 있습니다.
+- **인력 구조 변화**: 의정 갈등 이후 2025년 하반기 전공의 7,984명이 복귀해 이전 대비 약 76% 수준을 회복했지만, 필수과·비수도권 공백은 남아 있습니다. 전문의와 진료지원간호사(PA) 중심의 팀 진료로 재편되면서 **의무기록 작성·일정 관리·행정 업무를 덜어주는 AI** 요구가 뚜렷합니다.
+
+---
+
+## 3. 의료전달체계와 병원 의사결정 구조
+
+의료 사업에서 *"병원"*은 단일 고객이 아닙니다. 의료법상 종별에 따라 기관 수, 역할, IT 예산, 의사결정 속도가 완전히 다릅니다. 아래 인터랙티브 탐색기에서 **① 종별 접근 전략, ② 대학병원 9개 의사결정 조직, ③ IT 구매 5단계 흐름**을 차례로 확인해 보세요.
+
+<HtmlBlock
+  title="의료기관 종별 · 대학병원 의사결정 · IT 구매 5단계 탐색기"
+  caption="출처: 국민건강보험공단 요양기관 현황(2025년 말 기준) 및 공공·민간 조달 일반 절차 (협상에 의한 계약 SW사업 기술 90 : 가격 10)"
+>
+  <div class="hio-explorer" id="hio-explorer">
+    <style>{`
+      .hio-explorer {
+        display: grid;
+        gap: 1rem;
+      }
+      .hio-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .hio-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .hio-tab:hover {
+        border-color: var(--accent);
+      }
+      .hio-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .hio-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.1rem;
+        overflow-x: auto;
+      }
+      .hio-panel[hidden] {
+        display: none;
+      }
+      .hio-tbl {
+        width: 100%;
+        min-width: 600px;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+        color: var(--foreground);
+      }
+      .hio-tbl th,
+      .hio-tbl td {
+        border-bottom: 1px solid var(--border);
+        padding: 0.6rem 0.65rem;
+        text-align: left;
+        vertical-align: top;
+        line-height: 1.45;
+      }
+      .hio-tbl th {
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--muted-foreground);
+        background: var(--surface);
+      }
+      .hio-tbl tr:last-child td {
+        border-bottom: 0;
+      }
+      .hio-num {
+        font-weight: 700;
+        color: var(--accent);
+        white-space: nowrap;
+      }
+      .hio-org-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+        gap: 0.65rem;
+      }
+      .hio-org-card {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.75rem 0.9rem;
+      }
+      .hio-org-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--foreground);
+      }
+      .hio-org-role {
+        margin-top: 0.25rem;
+        font-size: 0.78rem;
+        color: var(--muted-foreground);
+      }
+      .hio-org-focus {
+        margin-top: 0.35rem;
+        font-size: 0.79rem;
+        color: var(--foreground);
+        line-height: 1.45;
+      }
+      .hio-steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.65rem;
+      }
+      .hio-step {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+      .hio-step-idx {
+        display: inline-block;
+        align-self: flex-start;
+        padding: 0.1rem 0.45rem;
+        border-radius: 0.35rem;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.7rem;
+        font-weight: 700;
+      }
+      .hio-step-name {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--foreground);
+        margin-top: 0.2rem;
+      }
+      .hio-step-time {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .hio-step-desc {
+        font-size: 0.78rem;
+        color: var(--muted-foreground);
+        line-height: 1.45;
+      }
+    `}</style>
+
+    <div class="hio-tabs" role="tablist" aria-label="병원 구조 탐색">
+      <button type="button" class="hio-tab" role="tab" aria-selected="true" data-hio-tab="tiers">1. 종별 현황 (2025년 말)</button>
+      <button type="button" class="hio-tab" role="tab" aria-selected="false" data-hio-tab="orgs">2. 대학병원 9개 의사결정 조직</button>
+      <button type="button" class="hio-tab" role="tab" aria-selected="false" data-hio-tab="procure">3. 병원 IT 구매 5단계</button>
+    </div>
+
+    <div class="hio-panel" data-hio-panel="tiers">
+      <table class="hio-tbl">
+        <thead>
+          <tr>
+            <th>의료기관 종별</th>
+            <th>기관 수</th>
+            <th>핵심 역할</th>
+            <th>IT 의사결정 특징</th>
+            <th>B2B 접근 포인트</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>상급종합병원 (3차)</strong></td>
+            <td class="hio-num">47곳</td>
+            <td>중증·희귀질환, 교육·연구 (3년 주기 지정)</td>
+            <td>의료정보실(교수 CIO)·전산팀 보유. 자체 개발·대형 SI, 예산 수십~수백억</td>
+            <td>차세대 HIS, 데이터 플랫폼, AI 병원, 클라우드·GPU, 정부 실증과제</td>
+          </tr>
+          <tr>
+            <td><strong>종합병원 (2차)</strong></td>
+            <td class="hio-num">337곳</td>
+            <td>100병상 이상, 지역 거점 진료</td>
+            <td>소규모 전산팀, 패키지 HIS 사용. 가성비 중시</td>
+            <td>패키지형 AI·클라우드, 보안관제, AI 콜센터, 진료협력 네트워크</td>
+          </tr>
+          <tr>
+            <td><strong>병원 (2차)</strong></td>
+            <td class="hio-num">1,428곳</td>
+            <td>30병상 이상, 전문병원 다수</td>
+            <td>원장 직접 결정 비중 높음. 전담 IT 인력 부족</td>
+            <td>관리형 서비스(MSP), 보안·백업, 통신 결합 상품</td>
+          </tr>
+          <tr>
+            <td><strong>요양병원</strong></td>
+            <td class="hio-num">1,306곳</td>
+            <td>장기 입원·노인 의료</td>
+            <td>비용 민감. 간병·낙상 관리 이슈</td>
+            <td>환자 안전 IoT(낙상·배회 감지), 보호자 소통 서비스</td>
+          </tr>
+          <tr>
+            <td><strong>의원 (1차)</strong></td>
+            <td class="hio-num">37,514곳</td>
+            <td>외래 중심 1차 의료</td>
+            <td>EMR 기업(클라우드 EMR 등) 통해 간접 구매</td>
+            <td>EMR 기업과 제휴(B2B2B), 보안, 비대면진료·예약 연계</td>
+          </tr>
+          <tr>
+            <td><strong>보건기관</strong></td>
+            <td class="hio-num">3,450곳</td>
+            <td>보건소·보건지소·보건진료소</td>
+            <td>지자체·복지부 예산, 공공 조달</td>
+            <td>공공 AI 패키지 및 지역 헬스케어 사업(2027~ 확대)</td>
+          </tr>
+          <tr>
+            <td><strong>약국</strong></td>
+            <td class="hio-num">25,497곳</td>
+            <td>조제·복약지도</td>
+            <td>약국 전산(청구 SW) 기업 경유</td>
+            <td>전자처방전·실손 청구 전산화 연계, 비대면 처방 전달</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="hio-panel" data-hio-panel="orgs" hidden>
+      <div class="hio-org-grid">
+        <div class="hio-org-card">
+          <div class="hio-org-title">병원장·의료원장 / 이사회</div>
+          <div class="hio-org-role">최종 승인 · 중장기 전략</div>
+          <div class="hio-org-focus">병원 브랜드, 정부 정책 부합성, 경쟁 병원 대비 차별화</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">기획조정실 (기조실)</div>
+          <div class="hio-org-role">예산 편성 · 타당성 검토</div>
+          <div class="hio-org-focus">ROI, 수가·수익 효과, 예산 확보 방안(정부과제 매칭 등)</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">의료정보실 / 디지털혁신센터</div>
+          <div class="hio-org-role">IT 전략 수립 (임상 교수 CIO)</div>
+          <div class="hio-org-focus">임상 현장 적용성, 데이터 표준, 기존 시스템 통합</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">전산팀 / 정보팀</div>
+          <div class="hio-org-role">구축·운영 · 인프라 관리</div>
+          <div class="hio-org-focus">운영 부담, 장애 대응, 보안, 기존 EMR 인터페이스</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">진료과 교수 (Champion)</div>
+          <div class="hio-org-role">실제 사용자 · 임상 효과 판단</div>
+          <div class="hio-org-focus">진료 시간 절감, 연구 성과(논문), 환자 안전 개선</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">간호부</div>
+          <div class="hio-org-role">병동·외래 운영 실무</div>
+          <div class="hio-org-focus">간호 업무 부담 감소, 낙상·욕창 예방, 교대 근무 효율</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">원무·보험심사팀</div>
+          <div class="hio-org-role">접수·수납·청구</div>
+          <div class="hio-org-focus">청구 정확도, 삭감 감소, 환자 대기시간 단축</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">구매·총무팀 / 계약부서</div>
+          <div class="hio-org-role">입찰·계약 집행</div>
+          <div class="hio-org-focus">조달 절차 준수, 가격 적정성, 유지보수 조건</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">정보보호(CISO·CPO) / IRB</div>
+          <div class="hio-org-role">보안 심의 · 연구 윤리 심의</div>
+          <div class="hio-org-focus">개인정보 처리 근거, 가명처리, 외부 반출, 클라우드 보안</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hio-panel" data-hio-panel="procure" hidden>
+      <div class="hio-steps">
+        <div class="hio-step">
+          <span class="hio-step-idx">STEP 1</span>
+          <div class="hio-step-name">ISP 수립</div>
+          <div class="hio-step-time">본 사업 1~2년 전</div>
+          <div class="hio-step-desc">현 시스템 진단, 목표 아키텍처 정의, 본 사업 예산 산출</div>
+        </div>
+        <div class="hio-step">
+          <span class="hio-step-idx">STEP 2</span>
+          <div class="hio-step-name">사전규격 · RFP</div>
+          <div class="hio-step-time">입찰 공고 단계</div>
+          <div class="hio-step-desc">공공병원은 나라장터, 민간병원은 자체 규정 기반 지명경쟁</div>
+        </div>
+        <div class="hio-step">
+          <span class="hio-step-idx">STEP 3</span>
+          <div class="hio-step-name">제안 평가</div>
+          <div class="hio-step-time">기술 90 : 가격 10</div>
+          <div class="hio-step-desc">동급 레퍼런스, 멀티병원 구축 실적, 클라우드·보안 역량 평가</div>
+        </div>
+        <div class="hio-step">
+          <span class="hio-step-idx">STEP 4</span>
+          <div class="hio-step-name">구축 · 이관</div>
+          <div class="hio-step-time">통상 1~3년</div>
+          <div class="hio-step-desc">설계, EMR·PACS 연동 개발, 데이터 이관, 검증 및 교육</div>
+        </div>
+        <div class="hio-step">
+          <span class="hio-step-idx">STEP 5</span>
+          <div class="hio-step-name">운영 · 유지보수</div>
+          <div class="hio-step-time">개통 이후 지속</div>
+          <div class="hio-step-desc">연간 유지보수(SLA) 또는 클라우드·AI 구독형 계약 전환</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initHioExplorer() {
+    const root = document.getElementById("hio-explorer");
+    if (!root) return;
+    const tabs = root.querySelectorAll("[data-hio-tab]");
+    const panels = root.querySelectorAll("[data-hio-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const target = tab.getAttribute("data-hio-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-hio-panel") === target) {
+            p.removeAttribute("hidden");
+          } else {
+            p.setAttribute("hidden", "");
+          }
+        });
+      });
+    });
+  })();
+`}
+/>
+
+> **핵심 포인트**: 대학병원 기준 IT·AI 과제 하나를 계약하는 데 보통 **5~8개 조직**이 관여하며, 첫 미팅부터 계약까지 **1년 이상** 걸리는 경우가 많습니다. 첫 미팅에서 반드시 *"이 과제의 최종 결정권자와 예산 주체는 누구인가?"*를 확인하시기 바랍니다.
+
+---
+
+## 4. 시장 규모와 6대 헬스케어 IT 사업 생태계
+
+국내 의료·디지털헬스 시장은 기존 하드웨어·의약품 중심의 탄탄한 기반 위에 **디지털의료기기·의료 AI**가 빠르게 성장하는 구조입니다.
+
+<HtmlBlock
+  title="국내 주요 헬스케어 시장 규모 비교 (2024~2025 공개 실적 기준)"
+  caption="단위: 조 원 (글로벌 디지털헬스는 약 3,304억 달러 추정, 2025 · 출처: 보건복지부, 식약처 2026.5 발표, Research Nester 2026.2)"
+>
+  <div class="hio-svg-wrap">
+    <svg viewBox="0 0 760 220" role="img" aria-label="국내 의료 관련 시장 규모 가로 막대 비교">
+      <text x="16" y="34" font-size="12.5" font-weight="700" fill="var(--foreground)">국내 의약품 생산 (2025)</text>
+      <rect x="230" y="18" width="420" height="24" rx="6" fill="var(--accent)" />
+      <text x="660" y="35" font-size="12" font-weight="700" fill="var(--foreground)">33.8조 (수출 104억$)</text>
+
+      <text x="16" y="76" font-size="12.5" font-weight="700" fill="var(--foreground)">국내 의약품 시장 (2025)</text>
+      <rect x="230" y="60" width="394" height="24" rx="6" fill="var(--accent)" opacity="0.82" />
+      <text x="634" y="77" font-size="12" font-weight="700" fill="var(--foreground)">31.7조</text>
+
+      <text x="16" y="118" font-size="12.5" font-weight="700" fill="var(--foreground)">국내 의료기기 생산 (2025)</text>
+      <rect x="230" y="102" width="154" height="24" rx="6" fill="var(--accent)" opacity="0.65" />
+      <text x="394" y="119" font-size="12" font-weight="700" fill="var(--foreground)">12.4조 (수출 7.6조)</text>
+
+      <text x="16" y="160" font-size="12.5" font-weight="700" fill="var(--foreground)">국내 의료기기 시장 (2025)</text>
+      <rect x="230" y="144" width="148" height="24" rx="6" fill="var(--accent)" opacity="0.52" />
+      <text x="388" y="161" font-size="12" font-weight="700" fill="var(--foreground)">11.9조 (+12.6%)</text>
+
+      <text x="16" y="202" font-size="12.5" font-weight="700" fill="var(--foreground)">디지털의료기기 생산 (2024)</text>
+      <rect x="230" y="186" width="14" height="24" rx="4" fill="var(--accent)" />
+      <text x="254" y="203" font-size="12" font-weight="700" fill="var(--foreground)">5,472억 원 (+32.4%, 수출 +45.4% · AI 초음파/PACS 주도)</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+헬스케어 IT 생태계는 크게 **6개 영역**으로 나뉩니다. 한 기업이 모든 영역을 직접 개발하기보다, **인프라·플랫폼 사업자는 EMR·의료 AI·의료기기 기업과 생태계로 협력**하는 것이 일반적입니다.
+
+| 사업 영역 | 주요 역할 | 대표 플레이어 예시 (2026 공개 기준) | ICT·플랫폼 기업 관점 |
+| :--- | :--- | :--- | :--- |
+| **A. 병원정보시스템 (HIS/EMR)** | 진료·원무·청구 핵심 시스템 (클라우드·AI 전환 중) | 이지케어텍, 비트컴퓨터, 유비케어, 이지스헬스케어, 대형 SI | **핵심 협력** (클라우드·인프라·AI 연동 파트너) |
+| **B. 의료 AI** | 영상 판독 보조, 생체신호 예측, 병리, 생성형 판독문·기록 | 루닛, 뷰노, 제이엘케이, 코어라인소프트, 딥바이오, 에이아이트릭스, 아크릴 | **생태계 결합** (플랫폼 위 서비스 탑재·공동 제안) |
+| **C. 의료기기·의료영상** | CT·MRI·초음파, 환자감시장치, PACS | GE헬스케어, 지멘스 헬시니어스, 필립스, 삼성메디슨, 인피니트헬스케어 | **기술 연동** (네트워크·스토리지·원격 유지보수) |
+| **D. 디지털헬스·플랫폼** | 비대면진료, 예약·접수, 만성질환 관리, DTx | 비브로스(똑닥), 닥터나우, 나만의닥터, 카카오헬스케어 등 | **선택적 협력·경쟁** (데이터·API 연계 중심) |
+| **E. 클라우드·인프라·보안** | 병원 클라우드, IDC·DR, 보안관제, 전용 네트워크 | 주요 통신·클라우드 사업자(CSP·MSP) | **직접 경쟁 핵심 영역** |
+| **F. 의료데이터·AX 플랫폼** | 데이터 표준화·통합(CDW), AI 운영 플랫폼, 마이데이터 | 병원 자체 플랫폼, 데이터 전문기업, 공공 플랫폼(건강정보 고속도로) | **신규 전략 영역** (표준 모델·공동 실증) |
+
+> **2026년 산업 흐름**: 국내 상급종합병원·국립대병원과 대형 ICT 기업들이 **AI 병원·의료 AX 플랫폼 공동 실증**에 잇따라 나서고 있으며, 정부의 **AI 기본의료 전략(2026.8)**과 **공공 HIS AI-SaaS 전환**, **생성형 AI 의료기기 첫 허가(2026.4)**가 동시에 맞물려 *"의료 AX 원년"*으로 움직이고 있습니다.
+
+---
+
+## 5. 의료 B2B 진입 여정과 실패 패턴 체크리스트
+
+실무 현장에서 통용되는 의료 B2B 영업·사업개발 흐름은 보통 **7단계**로 이어집니다. 기술 데모에만 집중하다가 예산·운영·보안 단계에서 멈추지 않도록, 단계별 산출물과 실패 예방 포인트를 미리 점검해야 합니다.
+
+<HtmlBlock
+  title="의료 B2B 사업 추진 7단계 타임라인"
+  caption="신규 병원 고객 진입 시 통상 소요 기간 및 핵심 산출물 (일반 엔터프라이즈 B2B 기준)"
+>
+  <div class="hio-journey">
+    <style>{`
+      .hio-journey {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+        gap: 0.55rem;
+      }
+      .hio-j-card {
+        border: 1px solid var(--border);
+        border-top: 3px solid var(--accent);
+        border-radius: 0.65rem;
+        background: var(--surface-subtle);
+        padding: 0.7rem 0.75rem;
+      }
+      .hio-j-phase {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .hio-j-title {
+        margin-top: 0.15rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--foreground);
+      }
+      .hio-j-dur {
+        margin-top: 0.15rem;
+        font-size: 0.73rem;
+        color: var(--muted-foreground);
+      }
+      .hio-j-out {
+        margin-top: 0.45rem;
+        padding-top: 0.4rem;
+        border-top: 1px dashed var(--border);
+        font-size: 0.74rem;
+        color: var(--foreground);
+        line-height: 1.4;
+      }
+    `}</style>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">01 발굴</div>
+      <div class="hio-j-title">이슈·공고 탐색</div>
+      <div class="hio-j-dur">1~3개월</div>
+      <div class="hio-j-out">타깃 병원·이슈 가설</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">02 관계 형성</div>
+      <div class="hio-j-title">키맨 면담</div>
+      <div class="hio-j-dur">3~6개월</div>
+      <div class="hio-j-out">이해관계자 맵</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">03 과제 정의</div>
+      <div class="hio-j-title">현장 관찰</div>
+      <div class="hio-j-dur">1~3개월</div>
+      <div class="hio-j-out">과제 정의서 · KPI</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">04 PoC·실증</div>
+      <div class="hio-j-title">IRB·보안 대응</div>
+      <div class="hio-j-dur">1~6개월</div>
+      <div class="hio-j-out">PoC 결과 보고서</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">05 제안·입찰</div>
+      <div class="hio-j-title">예산·조달 협상</div>
+      <div class="hio-j-dur">1~3개월</div>
+      <div class="hio-j-out">제안서 · 계약</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">06 구축</div>
+      <div class="hio-j-title">연동·데이터 이관</div>
+      <div class="hio-j-dur">3~24개월</div>
+      <div class="hio-j-out">오픈 · 안정화</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">07 운영·확산</div>
+      <div class="hio-j-title">논문·사례화</div>
+      <div class="hio-j-dur">지속</div>
+      <div class="hio-j-out">레퍼런스 · 확장</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+아래 체크리스트는 현장에서 가장 자주 반복되는 **5가지 실패 패턴**을 뒤집어 점검 항목으로 구성한 것입니다. 실제 병원 제안이나 PoC를 준비할 때 하나씩 클릭해 확인해 보세요.
+
+<HtmlBlock
+  title="의료 B2B 실패 패턴 예방 체크리스트 (인터랙티브)"
+  caption="항목을 클릭해 사전 점검 완료 여부를 체크할 수 있습니다. (완료 현황 실시간 표시)"
+>
+  <div class="hio-check" id="hio-check">
+    <style>{`
+      .hio-check {
+        display: grid;
+        gap: 0.7rem;
+      }
+      .hio-check-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.82rem;
+        color: var(--muted-foreground);
+      }
+      .hio-check-pill {
+        display: inline-block;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+      .hio-check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.7rem;
+        width: 100%;
+        text-align: left;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface-subtle);
+        padding: 0.75rem 0.9rem;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        color: var(--foreground);
+      }
+      .hio-check-item:hover {
+        border-color: var(--accent);
+      }
+      .hio-check-item[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+      .hio-check-box {
+        flex: 0 0 1.25rem;
+        width: 1.25rem;
+        height: 1.25rem;
+        margin-top: 0.1rem;
+        border-radius: 0.35rem;
+        border: 1.5px solid var(--border);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        font-weight: 800;
+        background: var(--surface);
+        color: var(--foreground);
+      }
+      .hio-check-item[aria-pressed="true"] .hio-check-box {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .hio-check-copy {
+        display: block;
+        font-size: 0.85rem;
+        line-height: 1.48;
+      }
+      .hio-check-warn {
+        color: var(--accent);
+        font-weight: 700;
+      }
+    `}</style>
+    <div class="hio-check-head">
+      <span>제안·PoC 착수 전 5대 필수 점검</span>
+      <span class="hio-check-pill" id="hio-check-count">0 / 5 완료</span>
+    </div>
+    <button type="button" class="hio-check-item" aria-pressed="false" data-hio-check-btn>
+      <span class="hio-check-box" aria-hidden="true"></span>
+      <span class="hio-check-copy"><span class="hio-check-warn">[예산·운영 분리 방지]</span> 기술 데모 호평 후 계약이 무산되지 않도록 초기부터 기조실(예산)·전산팀(운영)을 참여시켰습니다.</span>
+    </button>
+    <button type="button" class="hio-check-item" aria-pressed="false" data-hio-check-btn>
+      <span class="hio-check-box" aria-hidden="true"></span>
+      <span class="hio-check-copy"><span class="hio-check-warn">[확산 조건 설계]</span> PoC 착수 전 KPI를 합의하고, 별도 화면이 아닌 EMR·PACS 워크플로우 내 연동을 전제로 설계했습니다.</span>
+    </button>
+    <button type="button" class="hio-check-item" aria-pressed="false" data-hio-check-btn>
+      <span class="hio-check-box" aria-hidden="true"></span>
+      <span class="hio-check-copy"><span class="hio-check-warn">[보안·규제 선제 대응]</span> 데이터 흐름도, 가명처리 방안, 클라우드 보안인증, 의료기기 해당 여부 검토서를 제안 단계에 포함했습니다.</span>
+    </button>
+    <button type="button" class="hio-check-item" aria-pressed="false" data-hio-check-btn>
+      <span class="hio-check-box" aria-hidden="true"></span>
+      <span class="hio-check-copy"><span class="hio-check-warn">[현장 사용성 검증]</span> *"의료진의 클릭 수와 기록 시간이 실제로 줄어드는가?"*를 현장 관찰 기준으로 검증했습니다.</span>
+    </button>
+    <button type="button" class="hio-check-item" aria-pressed="false" data-hio-check-btn>
+      <span class="hio-check-box" aria-hidden="true"></span>
+      <span class="hio-check-copy"><span class="hio-check-warn">[수익·ROI 모델 확보]</span> 수가가 없는 경우 비용 절감 정량화, 정부과제·바우처 연계, 성과 공유형 과금 등 대안을 준비했습니다.</span>
+    </button>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initHioChecklist() {
+    const root = document.getElementById("hio-check");
+    if (!root) return;
+    const buttons = root.querySelectorAll("[data-hio-check-btn]");
+    const counter = document.getElementById("hio-check-count");
+    const update = () => {
+      let done = 0;
+      buttons.forEach(btn => {
+        const pressed = btn.getAttribute("aria-pressed") === "true";
+        if (pressed) done++;
+        const box = btn.querySelector(".hio-check-box");
+        if (box) box.textContent = pressed ? "✓" : "";
+      });
+      if (counter) counter.textContent = done + " / " + buttons.length + " 완료";
+    };
+    buttons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const next = btn.getAttribute("aria-pressed") !== "true";
+        btn.setAttribute("aria-pressed", String(next));
+        update();
+      });
+    });
+    update();
+  })();
+`}
+/>
+
+> **컴플라이언스 유의사항**: 국공립대병원 직원과 사립학교 교원(대학병원 교수 포함)은 청탁금지법 적용 대상이며, 의료기기·의약품 분야에는 경제적 이익 제공 금지 규정이 적용됩니다. 식사·선물·학회 지원 등 모든 대외 활동은 관련 법령과 내부 컴플라이언스 기준을 반드시 사전에 확인해야 합니다.
+
+---
+
+## 정리 및 다음 편 안내
+
+의료 산업의 본질은 **규제와 공공보험이 시장을 설계하고, 사용자·구매자·지불자가 분리된 생태계**라는 점에 있습니다. 따라서 새로운 IT나 AI를 제안할 때는 *"얼마나 최신 기술인가"*보다 **"의사의 시간을 얼마나 줄이는가, 수가나 비용 절감으로 ROI가 나오는가, 보안·인허가·EMR 연동을 안전하게 충족하는가"**로 접근해야 합니다.
+
+이어지는 **2편**에서는 병원에서 실제로 어떤 의료기기들이 가동되고 어떤 임상 데이터(영상·생체신호·SaMD)를 만들어내는지 한눈에 정리합니다.
+
+> **기준 및 출처 안내**: 본 글의 통계·제도·시장 지표는 **2026년 10월~12월 기준 공개 자료**(보건복지부, 국민건강보험공단, 건강보험심사평가원, 식품의약품안전처, 질병관리청, 나라장터, Research Nester 등)를 바탕으로 정리·일반화했습니다. 제도·수치는 수시로 바뀔 수 있으므로 대외 문서나 계약에 인용할 때는 각 기관의 최신 원문을 다시 확인해 주세요.

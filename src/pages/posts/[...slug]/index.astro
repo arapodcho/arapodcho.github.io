@@ -17,6 +17,8 @@ import AdjacentPostNav from "./_components/AdjacentPostNav.astro";
 import PostToc from "./_components/PostToc.astro";
 import PostEnd from "@/custom/PostEnd.astro";
 import HtmlFrame from "@/components/HtmlFrame.astro";
+import SummaryBox from "@/components/SummaryBox.astro";
+import SeriesNav from "@/components/SeriesNav.astro";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import { getCategoryById, getSubcategoryById } from "@/data/taxonomy";
 import config from "@/config";
@@ -24,31 +26,47 @@ import config from "@/config";
 export async function getStaticPaths() {
   const posts = await getCollection("posts");
   const sortedPosts = getSortedPosts(posts);
+  const publicPosts = posts.filter(p => !p.data.draft);
 
-  return sortedPosts.map((post, index) => ({
-    params: { slug: getPostSlug(post.id, post.filePath) },
-    props: {
-      post,
-      // sortedPosts is newest-first, so "older" (prev) is a higher index
-      // and "newer" (next) is a lower index.
-      prevPost:
-        index < sortedPosts.length - 1
-          ? {
-              id: sortedPosts[index + 1].id,
-              title: sortedPosts[index + 1].data.title,
-              filePath: sortedPosts[index + 1].filePath,
-            }
-          : null,
-      nextPost:
-        index > 0
-          ? {
-              id: sortedPosts[index - 1].id,
-              title: sortedPosts[index - 1].data.title,
-              filePath: sortedPosts[index - 1].filePath,
-            }
-          : null,
-    },
-  }));
+  return sortedPosts.map((post, index) => {
+    const seriesId = post.data.series;
+    const seriesPosts = seriesId
+      ? publicPosts
+          .filter(p => p.data.series === seriesId)
+          .sort((a, b) => {
+            const orderDiff =
+              (a.data.seriesOrder ?? 999) - (b.data.seriesOrder ?? 999);
+            if (orderDiff !== 0) return orderDiff;
+            return a.data.pubDatetime.getTime() - b.data.pubDatetime.getTime();
+          })
+      : [];
+
+    return {
+      params: { slug: getPostSlug(post.id, post.filePath) },
+      props: {
+        post,
+        seriesPosts,
+        // sortedPosts is newest-first, so "older" (prev) is a higher index
+        // and "newer" (next) is a lower index.
+        prevPost:
+          index < sortedPosts.length - 1
+            ? {
+                id: sortedPosts[index + 1].id,
+                title: sortedPosts[index + 1].data.title,
+                filePath: sortedPosts[index + 1].filePath,
+              }
+            : null,
+        nextPost:
+          index > 0
+            ? {
+                id: sortedPosts[index - 1].id,
+                title: sortedPosts[index - 1].data.title,
+                filePath: sortedPosts[index - 1].filePath,
+              }
+            : null,
+      },
+    };
+  });
 }
 
 type AdjacentPost = {
@@ -59,16 +77,22 @@ type AdjacentPost = {
 
 type Props = {
   post: CollectionEntry<"posts">;
+  seriesPosts: CollectionEntry<"posts">[];
   prevPost: AdjacentPost;
   nextPost: AdjacentPost;
 };
 
-const { post, prevPost, nextPost } = Astro.props;
+const { post, seriesPosts, prevPost, nextPost } = Astro.props;
 const locale = Astro.currentLocale ?? config.site.lang;
 
 const {
   title,
   description,
+  summary,
+  audience,
+  readingTime,
+  series,
+  seriesTitle,
   ogImage: initOgImage,
   canonicalURL,
   pubDatetime,
@@ -82,6 +106,8 @@ const {
   htmlPage,
   htmlHeight,
 } = post.data;
+
+const resolvedSeriesTitle = seriesTitle ?? series ?? "";
 
 const catDef = getCategoryById(category);
 const subDef = getSubcategoryById(category, subcategory);
@@ -162,9 +188,20 @@ const ogImage = ogImageUrl
       }
     </nav>
 
+    {
+      series && seriesPosts.length > 0 && (
+        <SeriesNav
+          variant="badge"
+          currentPostId={post.id}
+          seriesTitle={resolvedSeriesTitle}
+          seriesPosts={seriesPosts}
+        />
+      )
+    }
+
     <h1
       style={{ viewTransitionName: toTransitionName(post.id) }}
-      class="text-foreground inline-block text-3xl leading-tight font-bold tracking-tight sm:text-4xl"
+      class="text-foreground block text-3xl leading-tight font-bold tracking-tight sm:text-4xl"
     >
       {title}
     </h1>
@@ -182,6 +219,16 @@ const ogImage = ogImageUrl
       </span>
       <EditPost {hideEditPost} {post} class="max-sm:hidden" />
     </div>
+
+    {
+      summary && summary.length > 0 && (
+        <SummaryBox
+          summary={summary}
+          audience={audience}
+          readingTime={readingTime}
+        />
+      )
+    }
 
     {
       htmlPage && (
@@ -227,6 +274,17 @@ const ogImage = ogImageUrl
     <div data-pagefind-ignore>
       <PostEnd {post} />
     </div>
+
+    {
+      series && seriesPosts.length > 0 && (
+        <SeriesNav
+          variant="full"
+          currentPostId={post.id}
+          seriesTitle={resolvedSeriesTitle}
+          seriesPosts={seriesPosts}
+        />
+      )
+    }
 
     <hr class="my-8 border-dashed" />
 

@@ -1,6 +1,6 @@
 ---
-import type { GetStaticPaths } from "astro";
-import { getCollection } from "astro:content";
+import type { GetStaticPaths, Page } from "astro";
+import { type CollectionEntry, getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
@@ -16,7 +16,27 @@ import config from "@/config";
 
 export const getStaticPaths = (async ({ paginate }) => {
   const posts = await getCollection("posts", ({ data }) => !data.draft);
-  return paginate(getSortedPosts(posts), { pageSize: config.posts.perPage });
+  const sorted = getSortedPosts(posts);
+  if (sorted.length === 0) {
+    const emptyPage: Page<CollectionEntry<"posts">> = {
+      data: [],
+      start: 0,
+      end: 0,
+      size: config.posts.perPage,
+      total: 0,
+      currentPage: 1,
+      lastPage: 1,
+      url: {
+        current: "/posts/",
+        prev: undefined,
+        next: undefined,
+        first: undefined,
+        last: undefined,
+      },
+    };
+    return [{ params: { page: undefined }, props: { page: emptyPage } }];
+  }
+  return paginate(sorted, { pageSize: config.posts.perPage });
 }) satisfies GetStaticPaths;
 
 const { page } = Astro.props;
@@ -59,9 +79,31 @@ const t = useTranslations(locale);
       </a>
     </nav>
 
-    <ul>
-      {page.data.map(data => <Card {...data} />)}
-    </ul>
+    {
+      page.data.length === 0 ? (
+        <div class="border-border/80 bg-surface rounded-xl border p-8 text-center">
+          <p class="text-foreground font-semibold">
+            아직 발행된 포스트가 없습니다.
+          </p>
+          <p class="text-muted-foreground mt-1.5 text-sm">
+            4대 분야 하이라키와 작성 하네스가 준비되었습니다. 새 포스트는{" "}
+            <a
+              href={getRelativeLocaleUrl(locale, "topics")}
+              class="text-accent underline"
+            >
+              하이라키 탐색
+            </a>
+            과 이곳에 순차적으로 공개됩니다.
+          </p>
+        </div>
+      ) : (
+        <ul>
+          {page.data.map(data => (
+            <Card {...data} />
+          ))}
+        </ul>
+      )
+    }
   </Main>
 
   <Pagination {page} />

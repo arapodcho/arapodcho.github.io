@@ -27,6 +27,8 @@ const {
   htmlPage,
   category,
   subcategory,
+  seriesTitle,
+  seriesOrder,
   tags = [],
   ...props
 } = data;
@@ -67,6 +69,13 @@ const subHref = subDef
               >
                 {subDef.label}
               </a>
+            )
+          }
+          {
+            seriesTitle && seriesOrder && (
+              <span class="border-border bg-background text-foreground inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold">
+                시리즈 &middot; {seriesOrder}편
+              </span>
             )
           }
         </div>

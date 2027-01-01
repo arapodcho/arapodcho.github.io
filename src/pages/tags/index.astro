@@ -23,9 +23,22 @@ const t = useTranslations(locale);
   <Breadcrumb />
 
   <Main pageTitle={t.pages.tagsTitle} pageDesc={t.pages.tagsDesc}>
-    <ul class="flex flex-wrap gap-6">
-      {tags.map(({ tag, tagName }) => <Tag {tag} {tagName} />)}
-    </ul>
+    {
+      tags.length === 0 ? (
+        <div class="border-border/80 bg-surface rounded-xl border p-8 text-center">
+          <p class="text-foreground font-medium">
+            아직 등록된 태그가 없습니다.
+          </p>
+          <p class="text-muted-foreground mt-1.5 text-sm">
+            포스트가 발행되면 이곳에서 주제별 태그로 모아볼 수 있습니다.
+          </p>
+        </div>
+      ) : (
+        <ul class="flex flex-wrap gap-6">
+          {tags.map(({ tag, tagName }) => <Tag {tag} {tagName} />)}
+        </ul>
+      )
+    }
   </Main>
 
   <Footer />
