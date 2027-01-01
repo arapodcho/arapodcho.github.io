@@ -13,7 +13,7 @@ export default defineAstroPaperConfig({
     timezone: "Asia/Seoul",
     dir: "ltr",
     // Search Console / Naver Search Advisor 소유권 확인 메타 코드 (또는 GitHub Repository Variables / public/*.html 파일 사용)
-    // googleVerification: "...",
+    googleVerification: "JYKNeZhS4zWafEWGhyTX9Ud4ISihsmd2fGNEv12bvf8",
     // naverVerification: "...",
   },
   posts: {
