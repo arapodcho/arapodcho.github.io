@@ -98,7 +98,7 @@
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 담당교육 1/01_LLM 기술_20250415.pdf` (P06~P11), `reference/강의자료/사내 강의/2025년 팀교육/04_LLM Model-3 GPT4x and latest research.pptx`
   - **계획 그래픽**: ① Pre-training(CLM) → SFT → RLHF/DPO 정렬 파이프라인 SVG ② 피상적인 정렬 가설·RLHF vs DPO 비교 카드 ③ MoE(Router+Expert)·MQA·Speculative Decoding·Knowledge Distillation 개념도 ④ 양자화(FP32/BF16/FP16/INT8, PTQ vs QAT) 인터랙티브 비교
 
-- [ ] **#12 (`seriesOrder: 3`)** · `reasoning-llm-and-deepseek-r1`
+- [x] **#12 (`seriesOrder: 3`)** · `reasoning-llm-and-deepseek-r1`
   - **제목**: 추론 모델(Reasoning LLM)의 원리: Test-Time Compute와 DeepSeek-R1 5단계 학습 해부
   - **분류**: `llm-agents` / `llm-foundations` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 담당교육 1/01_LLM 기술_20250415.pdf` (P12~P20), `reference/강의자료/사내 강의/2025년 팀교육/05_LLM Model-4 Reasoning Model.pptx`
