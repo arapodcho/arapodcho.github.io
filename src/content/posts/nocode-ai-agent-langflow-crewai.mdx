@@ -1,0 +1,406 @@
+---
+title: "노코드 AI 에이전트 개발 실전: LangFlow(RAG·MCP)와 CrewAI Studio(멀티 에이전트)"
+pubDatetime: 2027-01-01T18:00:00+09:00
+description: "복잡한 프레임워크 코딩 없이 드래그 앤 드롭과 자연어 지시로 AI 에이전트를 조립하는 LangFlow(RAG·Tool·MCP Host)와 CrewAI Studio(멀티 에이전트·Automation·스케줄링)의 선택 기준, 실전 파이프라인 설계, 배포 체크리스트를 정리합니다."
+tags:
+  - llm
+  - ai-agent
+  - no-code
+  - langflow
+  - crewai
+  - mcp
+  - rag
+  - series
+category: "llm-agents"
+subcategory: "agent-protocols"
+summary:
+  - "LangFlow는 드래그 앤 드롭으로 RAG·Tool·MCP Server를 세밀하게 조립하고 Docker 셀프 호스팅·Python 코드 내보내기가 강점인 오픈소스 도구입니다."
+  - "CrewAI Studio는 자연어(Automation)로 역할 기반 멀티 에이전트와 Task를 빠르게 생성하고, 클라우드 배포·주기적 스케줄링까지 한 번에 연결하는 데 강점이 있습니다."
+  - "LangFlow RAG는 적재와 검색에 반드시 '동일한 임베딩 모델·차원'을 써야 하며, CrewAI 멀티 에이전트는 조건부 '스킵' 규칙과 JSON 출력 계약을 명시해 안정성을 높입니다."
+  - "배포 전에는 API 키 분리, 중복 수집 방지(날짜 범위), 외부 쓰기 작업(일정·발송) 안전장치, 실행 로그·비용 한도 점검이 필수입니다."
+audience: "노코드·로우코드 AI 개발 입문자, 기획자 및 실무 자동화 담당자"
+readingTime: "10분"
+series: "enterprise-agent-guide"
+seriesTitle: "엔터프라이즈 RAG와 실전 AI 에이전트 구축"
+seriesOrder: 4
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+
+1–3편에서는 **3중 지식 검색(Vector RAG·LLM Wiki·GraphRAG)**, **에이전트 워크플로우·Context Engineering**, 그리고 **표준 프로토콜 스택(MCP·SKILL·A2A·AG-UI)**을 살펴보았습니다.
+시리즈 4의 마지막인 이번 **4편**에서는 **코드 작성 부담 없이 빠르게 AI 에이전트를 조립하고 검증하는 노코드 도구 2종 — `LangFlow`와 `CrewAI Studio`** — 의 핵심 구조, 실전 설계 흐름, 배포 체크리스트를 정리합니다.
+
+---
+
+## 1. LangFlow vs CrewAI Studio: 언제 무엇을 선택할까?
+
+두 도구 모두 *"드래그 앤 드롭으로 AI 에이전트를 만든다"*는 점은 같지만, **지향하는 작업 스타일과 운영 환경**이 뚜렷하게 다릅니다.
+
+<HtmlBlock
+  title="LangFlow vs CrewAI Studio 핵심 선택 기준"
+  caption="로컬·온프레미스 RAG/MCP 실험에는 LangFlow, 역할 분담 멀티 에이전트와 정기 스케줄링에는 CrewAI Studio가 유리합니다."
+>
+  <div class="ncf-grid-2">
+    <style>{`
+      .ncf-svg-wrap {
+        overflow-x: auto;
+        padding: 0.25rem 0;
+      }
+      .ncf-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .ncf-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .ncf-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+      }
+      .ncf-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.92rem 1rem;
+      }
+      .ncf-card.is-accent {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+      .ncf-card h4 {
+        margin: 0 0 0.42rem;
+        font-size: 0.95rem;
+        color: var(--foreground);
+      }
+      .ncf-card p,
+      .ncf-card ul {
+        margin: 0;
+        font-size: 0.84rem;
+        line-height: 1.56;
+        color: var(--muted-foreground);
+      }
+      .ncf-card ul {
+        padding-left: 1.1rem;
+      }
+      .ncf-card li + li {
+        margin-top: 0.24rem;
+      }
+      .ncf-tag {
+        display: inline-block;
+        padding: 0.14rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        margin-bottom: 0.42rem;
+      }
+      .ncf-checklist {
+        display: grid;
+        gap: 0.5rem;
+      }
+      .ncf-check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        padding: 0.68rem 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        cursor: pointer;
+        font-size: 0.86rem;
+        line-height: 1.48;
+        color: var(--foreground);
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+      .ncf-check-item:hover {
+        border-color: var(--accent);
+      }
+      .ncf-check-item input[type="checkbox"] {
+        margin-top: 0.2rem;
+        accent-color: var(--accent);
+        width: 1rem;
+        height: 1rem;
+        cursor: pointer;
+      }
+      .ncf-check-item.is-done {
+        background: var(--surface-subtle);
+        border-color: var(--accent);
+      }
+      .ncf-progress-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.65rem;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--foreground);
+      }
+      .ncf-progress-badge {
+        display: inline-block;
+        padding: 0.18rem 0.6rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.78rem;
+      }
+    `}</style>
+    <div class="ncf-card is-accent">
+      <span class="ncf-tag">컴포넌트 파이프라인 · 셀프 호스팅</span>
+      <h4>🧩 LangFlow</h4>
+      <ul>
+        <li><strong>방식</strong>: LangChain 요소를 블록 단위로 연결 (컴포넌트 원본 Python 코드 확인 가능)</li>
+        <li><strong>설치</strong>: Desktop 앱 또는 <strong>Docker 셀프 호스팅</strong></li>
+        <li><strong>강점</strong>: <strong>MCP Host</strong> 내장, 중간 단계 결과 Inspect, 완성 후 <strong>Python 코드 내보내기</strong></li>
+        <li><strong>추천</strong>: RAG 챗봇·MCP 서버 연동 검증·사내 보안 환경 프로토타이핑</li>
+      </ul>
+    </div>
+    <div class="ncf-card">
+      <span class="ncf-tag">역할 기반 멀티 에이전트 · 스케줄링</span>
+      <h4>🤝 CrewAI Studio</h4>
+      <ul>
+        <li><strong>방식</strong>: 드래그 앤 드롭 + <strong>자연어 Automation(코파일럿)</strong>으로 Agent·Task 자동 구성</li>
+        <li><strong>설치</strong>: 클라우드 SaaS (관리형 배포 · 무료 체험 후 유료 플랜)</li>
+        <li><strong>강점</strong>: 뉴스 리포팅·캘린더 자동화 같은 <strong>주기적 스케줄 실행</strong>과 빠른 오류 수정</li>
+        <li><strong>추천</strong>: 비개발자 업무 자동화·다단계 역할 협업 데모</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. LangFlow 실전 흐름: RAG 챗봇 → Tool → MCP 연결
+
+LangFlow에서는 **① 문서 적재(Indexing) 플로우**와 **② 질의응답·에이전트(Retrieval + MCP) 플로우**를 한 캔버스나 두 개의 흐름으로 깔끔하게 조립합니다.
+
+<HtmlBlock
+  title="LangFlow RAG + Tool + MCP 연결 아키텍처"
+  caption="적재와 검색에 반드시 동일한 임베딩 모델·벡터 차원(예: Gemini text-embedding-004)을 써야 유사도 검색이 정확히 동작합니다."
+>
+  <div class="ncf-svg-wrap">
+    <svg viewBox="0 0 840 206" role="img" aria-label="LangFlow RAG 및 MCP 에이전트 흐름">
+      <text x="20" y="24" font-size="10.5" font-weight="700" fill="var(--accent)">① Indexing 플로우 (문서 → Vector DB 적재 · 1회 실행)</text>
+      <rect x="20" y="34" width="142" height="48" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="91" y="56" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">File Component</text>
+      <text x="91" y="71" text-anchor="middle" font-size="8.6" fill="var(--muted-foreground)">PDF · TXT · Markdown</text>
+
+      <line x1="162" y1="58" x2="190" y2="58" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="192,58 185,53 185,63" fill="var(--accent)" />
+
+      <rect x="194" y="34" width="142" height="48" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="265" y="56" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">Split Text</text>
+      <text x="265" y="71" text-anchor="middle" font-size="8.6" fill="var(--muted-foreground)">의미 단위 청킹</text>
+
+      <line x1="336" y1="58" x2="364" y2="58" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="366,58 359,53 359,63" fill="var(--accent)" />
+
+      <rect x="368" y="34" width="166" height="48" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="451" y="56" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">Embedding Model</text>
+      <text x="451" y="71" text-anchor="middle" font-size="8.6" fill="var(--muted-foreground)">동일 모델·차원 유지!</text>
+
+      <line x1="534" y1="58" x2="562" y2="58" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="564,58 557,53 557,63" fill="var(--accent)" />
+
+      <rect x="566" y="34" width="250" height="48" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="691" y="56" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">Vector DB (Astra DB 등)</text>
+      <text x="691" y="71" text-anchor="middle" font-size="8.6" fill="var(--muted-foreground)">청크 + 벡터 + 메타데이터 저장</text>
+
+      <text x="20" y="118" font-size="10.5" font-weight="700" fill="var(--accent)">② Query &amp; Agent 플로우 (질문 → RAG + Tool + MCP → Playground 응답)</text>
+      <rect x="20" y="128" width="132" height="58" rx="8" fill="var(--surface)" stroke="var(--border)" />
+      <text x="86" y="152" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">Chat Input</text>
+      <text x="86" y="169" text-anchor="middle" font-size="8.6" fill="var(--muted-foreground)">사용자 질문</text>
+
+      <line x1="152" y1="157" x2="180" y2="157" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="182,157 175,152 175,162" fill="var(--accent)" />
+
+      <rect x="184" y="128" width="182" height="58" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="275" y="149" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--foreground)">Vector DB (Duplicate)</text>
+      <text x="275" y="164" text-anchor="middle" font-size="8.5" fill="var(--muted-foreground)">동일 임베딩 → Dataframe 출력</text>
+      <text x="275" y="177" text-anchor="middle" font-size="8.2" fill="var(--accent)">※ 중간 결과 Inspect 가능</text>
+
+      <line x1="366" y1="157" x2="394" y2="157" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="396,157 389,152 389,162" fill="var(--accent)" />
+
+      <rect x="398" y="122" width="194" height="70" rx="9" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="495" y="145" text-anchor="middle" font-size="11" font-weight="800" fill="var(--accent)">Agent (LLM + Tool 모드)</text>
+      <text x="495" y="163" text-anchor="middle" font-size="8.8" fill="var(--foreground)">+ Web/API Tool</text>
+      <text x="495" y="178" text-anchor="middle" font-size="8.8" fill="var(--foreground)">+ MCP Server (예: 공공 API)</text>
+
+      <line x1="592" y1="157" x2="620" y2="157" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="622,157 615,152 615,162" fill="var(--accent)" />
+
+      <rect x="624" y="128" width="192" height="58" rx="8" fill="var(--accent)" />
+      <text x="720" y="152" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--accent-foreground)">Chat Output</text>
+      <text x="720" y="169" text-anchor="middle" font-size="8.6" fill="var(--accent-foreground)">Playground 검증 · 코드 추출</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+<div class="ncf-grid-3">
+  <div class="ncf-card">
+    <h4>🔁 Duplicate 팁</h4>
+    <p>적재용 Embedding · Vector DB 노드를 그대로 복제(Duplicate)해 검색 쪽에 붙이면 차원·컬렉션 불일치 실수를 막을 수 있습니다.</p>
+  </div>
+  <div class="ncf-card">
+    <h4>🔌 MCP Host 활용</h4>
+    <p>설정 패널에서 외부 MCP 서버(예: 공공 학사일정 Open API 래퍼)를 등록하고 Agent 노드의 Tools 포트에 드래그해 연결합니다.</p>
+  </div>
+  <div class="ncf-card">
+    <h4>🧪 노드별 디버깅</h4>
+    <p>LangFlow는 각 컴포넌트의 출력(Dataframe·검색 청크·도구 응답)을 개별 확인할 수 있어 환각 원인을 빠르게 좁힐 수 있습니다.</p>
+  </div>
+</div>
+
+---
+
+## 3. CrewAI Studio 실전 흐름: 멀티 에이전트 파이프라인
+
+CrewAI Studio는 **자연어 Automation**(예: *"매일 아침 지정 키워드 뉴스를 검색해 요약 리포트 보내는 Crew 만들어줘"*)으로 초안을 만든 뒤, 세부 **Agent(Role·Goal·Backstory)**와 **Task(Description·Expected Output)**를 다듬는 방식이 매우 빠릅니다.
+
+아래는 자연어 요청을 분류해 외부 API 조회와 캘린더 등록·삭제·수정을 처리하는 **6역할 멀티 에이전트 파이프라인(일반화 설계 패턴)**입니다.
+
+<HtmlBlock
+  title="CrewAI 멀티 에이전트 파이프라인: 요청 분류 → 조건부 실행 → JSON 보고서"
+  caption="이전 Task의 JSON을 그대로 전달하고, use_case 조건에 맞지 않으면 정확히 '스킵'만 출력하도록 강제해 불필요한 도구 호출을 차단합니다."
+>
+  <div class="ncf-svg-wrap">
+    <svg viewBox="0 0 850 205" role="img" aria-label="CrewAI 멀티 에이전트 6역할 파이프라인">
+      <rect x="14" y="68" width="166" height="68" rx="9" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="97" y="90" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">1. Input Parser</text>
+      <text x="97" y="107" text-anchor="middle" font-size="9.2" font-weight="600" fill="var(--foreground)">use_case 1–4 분류</text>
+      <text x="97" y="122" text-anchor="middle" font-size="8.4" fill="var(--muted-foreground)">날짜 → ISO(YYYY-MM-DD)</text>
+
+      <line x1="180" y1="102" x2="210" y2="102" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="212,102 205,97 205,107" fill="var(--accent)" />
+
+      <rect x="214" y="68" width="168" height="68" rx="9" fill="var(--surface)" stroke="var(--border)" />
+      <text x="298" y="90" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">2. API Searcher</text>
+      <text x="298" y="107" text-anchor="middle" font-size="9.2" font-weight="600" fill="var(--foreground)">공공·외부 REST API 조회</text>
+      <text x="298" y="122" text-anchor="middle" font-size="8.4" fill="var(--muted-foreground)">use_case≠1 → "스킵"</text>
+
+      <path d="M 382 102 L 406 102 L 406 38 L 424 38" fill="none" stroke="var(--muted-foreground)" stroke-width="1.6" />
+      <line x1="382" y1="102" x2="424" y2="102" stroke="var(--muted-foreground)" stroke-width="1.6" />
+      <path d="M 382 102 L 406 102 L 406 166 L 424 166" fill="none" stroke="var(--muted-foreground)" stroke-width="1.6" />
+
+      <rect x="426" y="14" width="176" height="48" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="514" y="34" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--foreground)">3. Add Event Agent</text>
+      <text x="514" y="50" text-anchor="middle" font-size="8.3" fill="var(--muted-foreground)">use_case 1·2만 실행 / 그 외 스킵</text>
+
+      <rect x="426" y="78" width="176" height="48" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="514" y="98" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--foreground)">4. Delete Event Agent</text>
+      <text x="514" y="114" text-anchor="middle" font-size="8.3" fill="var(--muted-foreground)">use_case 3만 실행 / 그 외 스킵</text>
+
+      <rect x="426" y="142" width="176" height="48" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="514" y="162" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--foreground)">5. Update Event Agent</text>
+      <text x="514" y="178" text-anchor="middle" font-size="8.3" fill="var(--muted-foreground)">use_case 4만 실행 / 그 외 스킵</text>
+
+      <path d="M 602 38 L 626 38 L 626 102 L 648 102" fill="none" stroke="var(--accent)" stroke-width="1.6" />
+      <line x1="602" y1="102" x2="648" y2="102" stroke="var(--accent)" stroke-width="1.6" />
+      <path d="M 602 166 L 626 166 L 626 102 L 648 102" fill="none" stroke="var(--accent)" stroke-width="1.6" />
+      <polygon points="650,102 643,97 643,107" fill="var(--accent)" />
+
+      <rect x="652" y="62" width="184" height="80" rx="10" fill="var(--accent)" />
+      <text x="744" y="87" text-anchor="middle" font-size="10.2" font-weight="800" fill="var(--accent-foreground)">6. Result Writer</text>
+      <text x="744" y="106" text-anchor="middle" font-size="9.2" fill="var(--accent-foreground)">최종 JSON 보고서 생성</text>
+      <text x="744" y="122" text-anchor="middle" font-size="8.3" fill="var(--accent-foreground)">실제 처리 결과만 기록</text>
+      <text x="744" y="135" text-anchor="middle" font-size="8.1" fill="var(--accent-foreground)">(예시·가짜 데이터 금지)</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+> **실전 프롬프트 설계 포인트 3가지**
+> 1. **재해석 금지**: 하위 에이전트에게 *"앞 단계 JSON 값을 그대로 쓰고 다시 분류·추론하지 말 것"*을 명시해야 일관성이 유지됩니다.
+> 2. **조건부 스킵 계약**: 모든 에이전트가 캘린더를 건드리지 않도록 `use_case` 불일치 시 **`"스킵"`** 한 단어만 출력하고 즉시 종료시킵니다.
+> 3. **중복 방지 날짜 조건**: 주기적 뉴스 리포팅 Automation은 *"지난 실행 시각 ~ 현재"* 범위를 파라미터로 넘겨 중복 결과를 제거합니다.
+
+---
+
+## 4. 배포 · 스케줄링 전 실전 체크리스트 (인터랙티브)
+
+노코드 도구는 *"만들기 쉽다"*는 장점만큼, **API 키 노출·무한 도구 호출·실제 데이터 오수정** 실수도 일어나기 쉽습니다. 배포 버튼을 누르기 전 아래 6가지 항목을 점검해 보세요.
+
+<HtmlBlock
+  title="노코드 AI 에이전트 배포 전 6대 체크리스트"
+  caption="각 항목을 클릭해 점검 완료 여부를 체크할 수 있습니다."
+>
+  <div class="ncf-widget" id="ncf-deploy-checklist">
+    <div class="ncf-progress-bar">
+      <span>배포 준비 점검 현황</span>
+      <span class="ncf-progress-badge" id="ncf-progress-text">0 / 6 완료</span>
+    </div>
+    <div class="ncf-checklist">
+      <label class="ncf-check-item">
+        <input type="checkbox" />
+        <span><strong>1. API 키 · 계정 분리</strong> — LLM/검색/DB 키는 환경변수·시크릿 저장소로 분리하고, 화면 캡처나 공유 플로우 파일에 포함되지 않도록 점검했습니다.</span>
+      </label>
+      <label class="ncf-check-item">
+        <input type="checkbox" />
+        <span><strong>2. 임베딩 모델 · 차원 일치</strong> — Vector DB 적재 시와 검색 시 동일한 임베딩 모델·벡터 차원·컬렉션명을 사용합니다.</span>
+      </label>
+      <label class="ncf-check-item">
+        <input type="checkbox" />
+        <span><strong>3. 조건부 스킵 · JSON 계약</strong> — 에이전트 간 전달 형식을 JSON으로 고정하고, 불일치 시 즉시 종료("스킵")하도록 지침을 명시했습니다.</span>
+      </label>
+      <label class="ncf-check-item">
+        <input type="checkbox" />
+        <span><strong>4. 중복 실행 방지(스케줄링)</strong> — 정기 실행 시 <em>지난 실행 시각 ~ 현재</em> 날짜 필터를 적용해 같은 뉴스·일정이 중복 등록되지 않게 했습니다.</span>
+      </label>
+      <label class="ncf-check-item">
+        <input type="checkbox" />
+        <span><strong>5. 쓰기 작업 안전장치</strong> — 삭제·수정·발송 전에는 전용 테스트 대상(예: 별도 테스트 캘린더)에서 검증하고 최소 권한만 부여했습니다.</span>
+      </label>
+      <label class="ncf-check-item">
+        <input type="checkbox" />
+        <span><strong>6. 로그 · 비용 한도 설정</strong> — 중간 검색 결과·토큰 사용량·에러 로그를 확인하고 API 월 예산 상한(Rate Limit)을 설정했습니다.</span>
+      </label>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    var root = document.getElementById('ncf-deploy-checklist');
+    if (!root || root.dataset.ncfBound === 'true') return;
+    root.dataset.ncfBound = 'true';
+    var boxes = root.querySelectorAll('input[type="checkbox"]');
+    var badge = document.getElementById('ncf-progress-text');
+    function update() {
+      var done = 0;
+      boxes.forEach(function (box) {
+        var label = box.closest('.ncf-check-item');
+        if (box.checked) {
+          done += 1;
+          if (label) label.classList.add('is-done');
+        } else {
+          if (label) label.classList.remove('is-done');
+        }
+      });
+      if (badge) badge.textContent = done + ' / ' + boxes.length + ' 완료';
+    }
+    boxes.forEach(function (box) {
+      box.addEventListener('change', update);
+    });
+    update();
+  })();
+`} />
+
+---
+
+## 시리즈 4 마무리 및 다음 안내
+
+여기까지 **1편(Vector RAG·LLM Wiki·GraphRAG 3중 결합) → 2편(워크플로우·Tool Calling·Context Engineering) → 3편(MCP·SKILL·A2A·AG-UI 프로토콜 스택) → 4편(LangFlow·CrewAI Studio 노코드 실전)**으로 총 4개 시리즈(16편)의 핵심 기술 가이드를 완결했습니다.
+
+이제 마지막 **2편(`practice-notes`)**만 남았습니다:
+- **`#17`**: 의료 AI 개발자 실무 도구와 커리어 Q&amp;A (환경 선정 · Docker · AI 페어프로그래밍)
+- **`#18`**: 의료 IT·규제·AI 실무 용어집 &amp; 핵심 기관 레퍼런스 (**독립형 검색 HTML 앱**)
+
+> **기준 및 출처 안내**: 본 글은 2025년 말 작성한 LangFlow · CrewAI Studio 실습 교안과 공식 문서(*langflow.org*, *crewai.com*)를 바탕으로 재구성했습니다. 실습 자료에 포함되었던 개인 계정·API 키·특정 기업 URL은 모두 제외하고 범용 아키텍처와 설정 흐름만 정리했습니다.

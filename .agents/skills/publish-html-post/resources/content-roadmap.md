@@ -130,7 +130,7 @@
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 팀교육/MCP_Model_Context_Protocol_20250512.pptx`, `reference/강의자료/사내 강의/2026년 학습조직/학습조직_AI Application_2_20261123.pptx` (S18~S19, S25)
   - **계획 그래픽**: ① MCP Host-Client-Server 구조 및 초기화 시퀀스 SVG ② MCP Context 3요소(Tools·Resources·Prompts) 인터랙티브 카드 ③ MCP vs SKILL 폴더 구조 비교 ④ 에이전트 프로토콜 스택 레이어(MCP · A2A · AG-UI)
 
-- [ ] **#16 (`seriesOrder: 4`)** · `nocode-ai-agent-langflow-crewai`
+- [x] **#16 (`seriesOrder: 4`)** · `nocode-ai-agent-langflow-crewai`
   - **제목**: 노코드 AI 에이전트 개발 실전: LangFlow(RAG·MCP)와 CrewAI Studio(멀티 에이전트)
   - **분류**: `llm-agents` / `agent-protocols` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 담당교육 1/02_AI_Agent_Dev_Framework_LangFlow_20251126.pptx`, `03_AI_Agent_Dev_Framework_CrewAIStudio_20251126.pptx`
