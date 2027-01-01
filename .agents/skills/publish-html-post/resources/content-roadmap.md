@@ -73,7 +73,7 @@
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 고수의 특강/20250628_메스를 든 인공지능_3_1_의료AI 현황 및 사례.pptx`, `reference/강의자료/사외 강의/KHF2026_오픈세미나_의료AI트렌드 및 병원AX사례 (최종).pdf` (P03~P08), `reference/강의자료/사내 강의/2026년 의료사업 노하우/2권_의료기기·의료기술과_의료AI.docx` (2장)
   - **계획 그래픽**: ① 의료 AI 발전 6단계 타임라인(규칙형→ML→DL→GAN→특화 LLM→에이전트/AX) ② 분야별 상용화 사례 매트릭스 ③ 국내 주요 상장사 매출·영업이익 구조 비교 시각화(SVG 막대) ④ 수가 진입·구독형 수익화 인사이트
 
-- [ ] **#09 (`seriesOrder: 4`)** · `hospital-ax-medical-os-and-agents`
+- [x] **#09 (`seriesOrder: 4`)** · `hospital-ax-medical-os-and-agents`
   - **제목**: 진단 AI에서 병원 AX로: 메디컬 OS, 글로벌 플랫폼(Claude·GPT), KOSTOM RAG & FHIR MCP
   - **분류**: `medical-ai` / `hospital-ax` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사외 강의/KHF2026_오픈세미나_의료AI트렌드 및 병원AX사례 (최종).pdf` (P09~P15), `reference/강의자료/사내 강의/2026년 의료사업 노하우/5권_고객니즈와_KT사업기회.docx` (1장 위주, 일반화)
