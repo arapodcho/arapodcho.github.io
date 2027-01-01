@@ -4,23 +4,34 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Standalone HTML Page Title</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
     <style>
+      /* Canonical Research & Editorial Palette (matches blog theme.css) */
       :root {
-        --bg: #ffffff;
-        --surface: #f8fafc;
-        --text: #0f172a;
-        --muted: #475569;
-        --accent: #006cac;
-        --border: #e2e8f0;
+        --bg: #faf9f5;
+        --surface: #ffffff;
+        --surface-subtle: #f2f0e8;
+        --text: #18181b;
+        --muted: #52525b;
+        --accent: #0f766e;
+        --accent-foreground: #ffffff;
+        --accent-soft: rgba(15, 118, 110, 0.12);
+        --border: #e4e2d8;
       }
 
       html[data-theme="dark"] {
-        --bg: #171c28;
-        --surface: #212737;
-        --text: #eaedf3;
-        --muted: #afb9ca;
-        --accent: #ff6b01;
-        --border: #334155;
+        --bg: #0f1419;
+        --surface: #161d24;
+        --surface-subtle: #1d2630;
+        --text: #eef2f6;
+        --muted: #94a3b8;
+        --accent: #2dd4bf;
+        --accent-foreground: #082f2c;
+        --accent-soft: rgba(45, 212, 191, 0.14);
+        --border: #26323f;
       }
 
       * {
@@ -31,10 +42,14 @@
         margin: 0;
         padding: 24px;
         font-family:
-          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont,
+          "Segoe UI", "Noto Sans KR", sans-serif;
         background: var(--bg);
         color: var(--text);
-        line-height: 1.6;
+        line-height: 1.65;
+        transition:
+          background-color 0.2s ease,
+          color 0.2s ease;
       }
 
       .card {
@@ -45,16 +60,29 @@
         border-radius: 14px;
         background: var(--surface);
       }
+
+      /* Always pair --accent background with --accent-foreground for contrast */
+      .btn-primary {
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-radius: 8px;
+        padding: 8px 14px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body>
     <main class="card">
       <h1>Standalone HTML Title</h1>
       <p>Replace this template with your complete HTML/CSS/JS content.</p>
+      <button type="button" class="btn-primary">Action</button>
     </main>
 
     <script>
-      // Listen for optional theme updates when embedded inside HtmlFrame
+      // Sync theme with parent blog when embedded inside HtmlFrame
       window.addEventListener("message", event => {
         if (event.data?.type === "astro-blog-theme") {
           document.documentElement.setAttribute("data-theme", event.data.theme);

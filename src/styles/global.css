@@ -58,3 +58,9 @@
   isolation: isolate;
   container-type: inline-size;
 }
+
+/* Prevent MDX-wrapped <p> inside buttons/links from overriding button text color or padding */
+.html-sandbox :is(button, a) > p {
+  margin: 0;
+  color: inherit;
+}

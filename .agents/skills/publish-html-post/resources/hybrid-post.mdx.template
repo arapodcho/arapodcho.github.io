@@ -23,21 +23,21 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
       .widget-sample {
         display: grid;
         gap: 0.75rem;
+        color: var(--foreground);
       }
       .widget-sample button {
         background: var(--accent);
         color: var(--accent-foreground);
-        border: 0;
+        border: 1px solid var(--accent);
         border-radius: 0.5rem;
         padding: 0.5rem 1rem;
+        font-size: 0.875rem;
         font-weight: 600;
         cursor: pointer;
       }
     `}</style>
-    <p>이 영역은 AstroPaper의 타이포그래피와 격리되어 렌더링됩니다.</p>
-    <button type="button" onclick="this.nextElementSibling.textContent = '클릭됨!'">
-      동작 확인
-    </button>
+    <p>이 영역은 블로그 타이포그래피와 격리되며 라이트·다크 모드 토큰을 공유합니다.</p>
+    <button type="button" onclick="this.nextElementSibling.textContent = '클릭됨!'">동작 확인</button>
     <span aria-live="polite">대기 중</span>
   </div>
 </HtmlBlock>

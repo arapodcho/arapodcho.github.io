@@ -49,9 +49,16 @@ hideToc: false                                # optional (boolean)
 - **No global CSS leaks in MDX**: Inside `.mdx` posts, never add unscoped `body`, `html`, `*`, `h1`-`h6`, or `a` selectors. Wrap widgets in `<HtmlBlock>` and scope any `<style>` block to a unique root class or ID (e.g. `.widget-<slug>`).
 - **MDX JSX-safe `<style>` and `<script>`**: MDX parses `{...}` inside tags as JavaScript expressions. Always wrap inline CSS in `<style>{`...`}</style>` and inline JS in `<script is:inline data-astro-rerun set:html={`...`} />` (or move complex interactive widgets to a standalone `public/html/<slug>/index.html` page or an `.astro` component).
 - **Safe against AstroPaper scripts**: `<HtmlBlock>` applies `.not-prose` and `.html-sandbox`, which disables Tailwind Typography overrides and stops AstroPaper's heading-anchor, code-copy, and image-lightbox scripts from mutating widget DOM.
-- **Dark mode compatibility**:
-  - In `<HtmlBlock>` (MDX), prefer AstroPaper CSS variables (`var(--background)`, `var(--foreground)`, `var(--accent)`, `var(--muted)`, `var(--border)`) or Tailwind dark utilities (`dark:...`).
-  - In `public/html/<slug>/index.html`, style dark mode via `html[data-theme="dark"]` (and optional `@media (prefers-color-scheme: dark)` fallback). `<HtmlFrame>` automatically syncs `data-theme` and sends `window.postMessage({ type: "astro-blog-theme", theme }, "*")`.
+- **Dark mode & Design System consistency (Research & Editorial)**:
+  - All pages, `<HtmlBlock>` widgets, and `public/html/<slug>/index.html` standalone pages MUST share the blog's canonical **Research & Editorial** palette and Pretendard typography:
+    - **Light (`:root` / `[data-theme="light"]`)**: `--background: #faf9f5`, `--surface: #ffffff`, `--surface-subtle: #f2f0e8`, `--foreground: #18181b`, `--muted-foreground: #52525b`, `--accent: #0f766e`, `--accent-foreground: #ffffff`, `--border: #e4e2d8`.
+    - **Dark (`html[data-theme="dark"]`)**: `--background: #0f1419`, `--surface: #161d24`, `--surface-subtle: #1d2630`, `--foreground: #eef2f6`, `--muted-foreground: #94a3b8`, `--accent: #2dd4bf`, `--accent-foreground: #082f2c`, `--border: #26323f`.
+  - In `<HtmlBlock>` (MDX), always use these CSS variables (`var(--background)`, `var(--surface)`, `var(--surface-subtle)`, `var(--foreground)`, `var(--accent)`, `var(--accent-foreground)`, `var(--muted-foreground)`, `var(--border)`).
+  - In `public/html/<slug>/index.html`, define the same light/dark tokens via `:root` and `html[data-theme="dark"]` and listen to `window.postMessage({ type: "astro-blog-theme", theme }, "*")` (copy from `.agents/skills/publish-html-post/resources/standalone-page.html.template`).
+- **Mandatory Color Contrast Rule (WCAG AA >= 4.5:1)**:
+  - **Dark/saturated backgrounds MUST use light text** (`#ffffff`, `#eef2f6`, or `var(--accent-foreground)`). Never leave dark `--foreground` / `--text` inherited on a dark or accent-colored button, tab, badge, header, or card.
+  - Specifically, whenever a CSS rule sets `background: var(--accent)` (or `background-color: var(--accent)`), it MUST pair `color: var(--accent-foreground)` in the same rule block.
+  - Inside `.mdx`, keep interactive labels inside `<button>` / `<a>` on a single line (e.g. `<button ...>Label</button>`) so MDX does not wrap the label in an extra `<p>` tag.
 - **GitHub Pages subpath safety**: Inside `public/html/<slug>/index.html`, always reference sibling assets with **relative paths** (`./style.css`, `./app.js`, `./data.json`), never root-absolute paths (`/html/...`), so project repositories (`https://<user>.github.io/<repo>/`) work without broken links.
 - **Responsive width**: Keep inline widgets fluid (`max-width: 100%`) and wrap wide tables/canvases in horizontally scrollable containers.
 

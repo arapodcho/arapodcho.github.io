@@ -46,6 +46,38 @@ function parseFrontmatter(content) {
   return data;
 }
 
+function checkCssContrast(relPath, content) {
+  const styleBlocks = [];
+  const styleRegex = /<style[^>]*>([\s\S]*?)<\/style>/gi;
+  let match;
+  while ((match = styleRegex.exec(content)) !== null) {
+    styleBlocks.push(match[1]);
+  }
+
+  for (const css of styleBlocks) {
+    const ruleRegex = /([^{}]+)\{([^{}]+)\}/g;
+    let rule;
+    while ((rule = ruleRegex.exec(css)) !== null) {
+      const selector = rule[1].trim();
+      const body = rule[2];
+
+      // If a rule sets an accent background, it must explicitly set a contrasting text color
+      if (/background(?:-color)?\s*:\s*var\(--accent\)/i.test(body)) {
+        const colorMatch = body.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+        if (!colorMatch) {
+          errors.push(
+            `${relPath}: CSS rule \`${selector}\` uses \`background: var(--accent)\` without an explicit \`color: var(--accent-foreground)\` (causes low-contrast dark text on dark accent fill).`
+          );
+        } else if (/var\(--(?:foreground|text)\)/i.test(colorMatch[1])) {
+          errors.push(
+            `${relPath}: CSS rule \`${selector}\` pairs \`background: var(--accent)\` with dark text token \`${colorMatch[1].trim()}\`. Use \`color: var(--accent-foreground)\` instead.`
+          );
+        }
+      }
+    }
+  }
+}
+
 // 1. Guard against wrong legacy directory `src/content/blog`
 if (fs.existsSync(WRONG_BLOG_DIR)) {
   errors.push(
@@ -90,6 +122,10 @@ for (const filePath of postFiles) {
       );
     }
   }
+
+  if (/\.mdx$/i.test(filePath)) {
+    checkCssContrast(relPath, raw);
+  }
 }
 
 // 3. Validate standalone HTML pages in `public/html/`
@@ -98,6 +134,14 @@ const htmlFiles = walkFiles(PUBLIC_HTML_DIR, name => /\.html?$/i.test(name));
 for (const htmlFile of htmlFiles) {
   const relPath = path.relative(ROOT, htmlFile).replace(/\\/g, "/");
   const content = fs.readFileSync(htmlFile, "utf8");
+
+  checkCssContrast(relPath, content);
+
+  if (!/html\[data-theme=["']dark["']\]/i.test(content)) {
+    warnings.push(
+      `${relPath}: Missing \`html[data-theme="dark"]\` theme styling for consistent dark-mode sync.`
+    );
+  }
 
   if (!/<!doctype\s+html>/i.test(content)) {
     warnings.push(`${relPath}: Missing \`<!doctype html>\` declaration.`);

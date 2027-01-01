@@ -36,12 +36,18 @@ Ensure:
 2. `title`, `description`, `tags`, and `contentType` are set accurately.
 3. For `html-standalone`, `htmlPage` is set to `"html/<slug>/index.html"` (no leading slash).
 
-## Step 3: Enforce HTML Isolation & Subpath Safety
+## Step 3: Enforce HTML Isolation, Contrast & Design Consistency
 
 Before verifying, check the generated HTML:
 
 - **Relative assets only**: Inside `public/html/<slug>/index.html`, reference local files with `./...` (never `/...` and never `file://`).
-- **Dark mode**: Support `html[data-theme="dark"]` (standalone) or AstroPaper CSS tokens (`--background`, `--foreground`, `--accent`, `--muted`, `--border`) inside `<HtmlBlock>`.
+- **Unified Research & Editorial palette**:
+  - Light: `--bg: #faf9f5`, `--surface: #ffffff`, `--surface-subtle: #f2f0e8`, `--text: #18181b`, `--muted: #52525b`, `--accent: #0f766e`, `--accent-foreground: #ffffff`, `--border: #e4e2d8`.
+  - Dark (`html[data-theme="dark"]`): `--bg: #0f1419`, `--surface: #161d24`, `--surface-subtle: #1d2630`, `--text: #eef2f6`, `--muted: #94a3b8`, `--accent: #2dd4bf`, `--accent-foreground: #082f2c`, `--border: #26323f`.
+  - In `<HtmlBlock>` (MDX), use the blog's CSS variables directly (`--background`, `--surface`, `--surface-subtle`, `--foreground`, `--accent`, `--accent-foreground`, `--muted-foreground`, `--border`).
+- **Strict text-background contrast (WCAG AA >= 4.5:1)**:
+  - Whenever an element (button, active tab, badge, banner, dark card) has a dark or `var(--accent)` background, **always** set `color: var(--accent-foreground)` (or `#ffffff` / `#eef2f6` on dark surfaces) in the same CSS rule. Never render dark/black text on a dark or teal background.
+  - Keep `<button>` and `<a>` labels single-line in `.mdx` so MDX does not inject `<p>` tags inside buttons.
 - **No global CSS leaks**: In `.mdx`, scope `<style>` rules to a unique wrapper class (e.g. `.demo-<slug>`) and always wrap HTML in `<HtmlBlock>`.
 - **MDX syntax safety**: Inside `.mdx`, wrap inline `<style>` body in `{`...`}` and inline `<script>` body via `<script is:inline data-astro-rerun set:html={`...`} />` so MDX's JSX parser does not fail on curly braces.
 - **Mobile safe**: Include `<meta name="viewport" content="width=device-width, initial-scale=1" />` in standalone HTML and avoid fixed horizontal overflow.
