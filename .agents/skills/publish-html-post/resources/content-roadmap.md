@@ -124,7 +124,7 @@
   - **계획 그래픽**: ① 자율 멀티 에이전트(프로토타입) vs 단계형 워크플로우(실서비스) 비교 매트릭스 ② 4단계·8노드 근거 기반 리포트 생성 파이프라인 SVG ③ Prompt Engineering → Context Engineering 전환 도식 ④ 실서비스 필수 조건(권한·승인·관측·평가) 체크리스트
   - **정제 포인트**: 내부 기업명·실제 계정계획 데이터는 일반 리서치/B2B 제안 자동화 예시로 일반화
 
-- [ ] **#15 (`seriesOrder: 3`)** · `agent-protocol-stack-mcp-skill-a2a`
+- [x] **#15 (`seriesOrder: 3`)** · `agent-protocol-stack-mcp-skill-a2a`
   - **제목**: AI 에이전트 표준 프로토콜 스택: MCP('AI의 USB-C')·SKILL·A2A·AG-UI 완벽 정리
   - **분류**: `llm-agents` / `agent-protocols` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 팀교육/MCP_Model_Context_Protocol_20250512.pptx`, `reference/강의자료/사내 강의/2026년 학습조직/학습조직_AI Application_2_20261123.pptx` (S18~S19, S25)

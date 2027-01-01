@@ -1,0 +1,452 @@
+---
+title: "AI 에이전트 표준 프로토콜 스택: MCP('AI의 USB-C')·SKILL·A2A·AG-UI 완벽 정리"
+pubDatetime: 2027-01-01T17:30:00+09:00
+description: "개별 API 연동(N×M)을 N+M 표준으로 바꾼 MCP의 Host·Client·Server 구조와 3요소(Tools·Resources·Prompts), 업무 절차를 패키지화하는 SKILL(Progressive Disclosure), 그리고 에이전트 협업(A2A)과 화면 연동(AG-UI)까지 전체 프로토콜 스택을 정리합니다."
+tags:
+  - llm
+  - mcp
+  - a2a
+  - ag-ui
+  - agent-skills
+  - ai-agent
+  - series
+category: "llm-agents"
+subcategory: "agent-protocols"
+summary:
+  - "MCP(Model Context Protocol)는 앱마다 API를 따로 붙이던 N×M 개별 연동을 N+M 표준으로 줄여 주는 개방형 규격('AI의 USB-C')입니다."
+  - "MCP Context는 ① Tools(모델 제어 실행), ② Resources(앱 제어 읽기 데이터), ③ Prompts(사용자 제어 재사용 템플릿) 3요소로 구성되며 stdio·HTTP 기반으로 연결됩니다."
+  - "MCP가 '무엇을 할 수 있나(도구 연결)'라면 SKILL은 '어떻게 일해야 하나(업무 절차)'를 SKILL.md + 참조·스크립트로 묶어 단계적 로드(Progressive Disclosure)합니다."
+  - "에이전트 생태계는 도구 연결(MCP), 에이전트 간 협업(A2A), 사용자 화면 연동(AG-UI)의 3축 표준 스택으로 정렬되고 있습니다."
+audience: "AI 에이전트 개발자, 플랫폼·인프라 아키텍트 및 기획자"
+readingTime: "10분"
+series: "enterprise-agent-guide"
+seriesTitle: "엔터프라이즈 RAG와 실전 AI 에이전트 구축"
+seriesOrder: 3
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/agent-protocol-stack-mcp-skill-a2a/${name}`);
+
+2편에서는 AI 에이전트의 **Agent Loop, 워크플로우 설계, Tool Calling, Context Engineering**을 살펴보았습니다.
+이번 **3편**에서는 에이전트를 외부 도구·업무 절차·다른 에이전트·사용자 화면과 표준 규격으로 연결하는 **4대 핵심 요소 — `MCP` · `SKILL` · `A2A` · `AG-UI`** — 를 한눈에 정리합니다.
+
+---
+
+## 1. 왜 MCP가 'AI의 USB-C'라 불리는가? (`N×M → N+M`)
+
+기존에는 Claude, ChatGPT, 사내 앱(`N`개)에 Slack, Drive, DB, 외부 API(`M`개)를 붙이려면 **인증·요청 형식이 제각각이라 `N×M`개의 개별 연동 코드**를 짜야 했습니다. **MCP(Model Context Protocol)**는 2024년 11월 Anthropic이 오픈소스로 공개한 뒤 Cursor·OpenAI 등 주요 생태계가 채택하며, **한 번 만든 MCP 서버를 여러 AI 앱에서 재사용(`N+M`)**하는 표준 규격으로 자리 잡았습니다.
+
+<HtmlBlock
+  title="개별 API 연동('제각각 열쇠') vs MCP 표준 연동('AI의 USB-C')"
+  caption="MCP는 도구마다 다른 인증·호출 구조를 하나의 규격으로 감싸 개발·유지보수 비용을 크게 줄입니다."
+>
+  <div class="aps-grid-2">
+    <style>{`
+      .aps-svg-wrap {
+        overflow-x: auto;
+        padding: 0.25rem 0;
+      }
+      .aps-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 660px;
+        height: auto;
+      }
+      .aps-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .aps-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+      }
+      .aps-figure {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .aps-figure .aps-img-box {
+        background: #faf7f2;
+        padding: 0.65rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+      }
+      .aps-figure .aps-img-box.is-white {
+        background: #ffffff;
+      }
+      .aps-figure img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        border-radius: 0.35rem;
+      }
+      .aps-figure figcaption {
+        padding: 0.68rem 0.85rem;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        color: var(--muted-foreground);
+      }
+      .aps-figure figcaption strong {
+        color: var(--foreground);
+      }
+      .aps-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.92rem 1rem;
+      }
+      .aps-card.is-accent {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+      .aps-card h4 {
+        margin: 0 0 0.42rem;
+        font-size: 0.94rem;
+        color: var(--foreground);
+      }
+      .aps-card p,
+      .aps-card ul {
+        margin: 0;
+        font-size: 0.84rem;
+        line-height: 1.56;
+        color: var(--muted-foreground);
+      }
+      .aps-card ul {
+        padding-left: 1.1rem;
+      }
+      .aps-card li + li {
+        margin-top: 0.24rem;
+      }
+      .aps-tag {
+        display: inline-block;
+        padding: 0.14rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        margin-bottom: 0.42rem;
+      }
+      .aps-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.85rem;
+      }
+      .aps-tab-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--foreground);
+        border-radius: 999px;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .aps-tab-btn:hover {
+        border-color: var(--accent);
+      }
+      .aps-tab-btn[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .aps-tab-panel {
+        display: none;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        padding: 0.95rem;
+      }
+      .aps-tab-panel.is-active {
+        display: block;
+      }
+      .aps-code {
+        margin: 0.5rem 0 0;
+        padding: 0.8rem 0.9rem;
+        border-radius: 0.6rem;
+        background: var(--surface-subtle);
+        border: 1px solid var(--border);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        line-height: 1.52;
+        overflow-x: auto;
+        color: var(--foreground);
+        white-space: pre;
+      }
+    `}</style>
+    <figure class="aps-figure">
+      <div class="aps-img-box">
+        <img src={img("apis-own-keys.png")} alt="서비스마다 서로 다른 열쇠가 필요한 기존 API 연동 비유" loading="lazy" />
+      </div>
+      <figcaption><strong>Before (N×M 개별 연동)</strong> — 서비스마다 인증·스키마·응답 형식이 달라 앱 수 × 도구 수만큼 커넥터를 중복 개발해야 합니다.</figcaption>
+    </figure>
+    <figure class="aps-figure">
+      <div class="aps-img-box">
+        <img src={img("mcp-usb-architecture.png")} alt="USB-C 허브처럼 AI 앱과 여러 도구를 연결하는 MCP 구조" loading="lazy" />
+      </div>
+      <figcaption><strong>After (N+M MCP 표준)</strong> — Host(Claude·ChatGPT·IDE)가 공통 규격으로 원격·로컬 MCP Server를 꽂기만 하면 즉시 동작합니다.</figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. MCP Host · Client · Server 구조 &amp; Context 3요소
+
+MCP는 **JSON-RPC** 기반이며, 같은 기기에서 로컬 프로세스로 띄우는 **`stdio`** 방식과 원격 서버에 연결하는 **`HTTP(SSE / Streamable HTTP)`** 방식을 지원합니다.
+
+<HtmlBlock
+  title="MCP 기본 구조 &amp; 초기화 · 실행 6단계 흐름"
+  caption="MCP Client는 연결 직후 Server에서 도구 목록(tools/list)을 자동 수집하므로, 도구가 추가돼도 Host 앱 코드를 고칠 필요가 없습니다."
+>
+  <div class="aps-svg-wrap">
+    <svg viewBox="0 0 820 182" role="img" aria-label="MCP Host Client Server 구조와 초기화 실행 흐름">
+      <rect x="18" y="20" width="212" height="106" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="124" y="42" text-anchor="middle" font-size="11" font-weight="800" fill="var(--accent)">MCP Host</text>
+      <text x="124" y="61" text-anchor="middle" font-size="10.2" font-weight="600" fill="var(--foreground)">Claude · IDE · 자체 Agent 앱</text>
+      <rect x="38" y="74" width="172" height="36" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="124" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="var(--foreground)">MCP Client (1:1 연결 관리)</text>
+
+      <line x1="230" y1="73" x2="318" y2="73" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="320,73 312,68 312,78" fill="var(--accent)" />
+      <polygon points="230,73 238,68 238,78" fill="var(--accent)" />
+      <text x="275" y="63" text-anchor="middle" font-size="8.8" font-weight="700" fill="var(--accent)">JSON-RPC</text>
+      <text x="275" y="88" text-anchor="middle" font-size="8.3" fill="var(--muted-foreground)">stdio / HTTP</text>
+
+      <rect x="322" y="14" width="222" height="118" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="433" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">MCP Server (독립 패키지)</text>
+      <rect x="338" y="48" width="190" height="22" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="433" y="63" text-anchor="middle" font-size="9.2" font-weight="600" fill="var(--foreground)">Tools (실행 함수 · API)</text>
+      <rect x="338" y="74" width="190" height="22" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="433" y="89" text-anchor="middle" font-size="9.2" font-weight="600" fill="var(--foreground)">Resources (파일 · DB 레코드)</text>
+      <rect x="338" y="100" width="190" height="22" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="433" y="115" text-anchor="middle" font-size="9.2" font-weight="600" fill="var(--foreground)">Prompts (재사용 템플릿)</text>
+
+      <line x1="544" y1="73" x2="584" y2="73" stroke="var(--muted-foreground)" stroke-width="1.8" />
+      <polygon points="586,73 579,68 579,78" fill="var(--muted-foreground)" />
+
+      <rect x="588" y="20" width="214" height="106" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="695" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">외부 시스템 · 데이터</text>
+      <text x="695" y="68" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Slack · GitHub · Google Drive</text>
+      <text x="695" y="85" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">PostgreSQL · 사내 API</text>
+      <text x="695" y="102" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">FHIR EMR · 공시·조달 API</text>
+
+      <rect x="18" y="142" width="784" height="28" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="410" y="160" text-anchor="middle" font-size="9.3" font-weight="600" fill="var(--foreground)">초기화: ① Initialize → ② Discovery (capabilities 목록) → ③ Context 준비  |  실행: ④ Execution (tools/call) → ⑤ Response → ⑥ Completion</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="MCP Context 3요소 (Tools · Resources · Prompts)"
+  caption="제어 주체(모델 / 애플리케이션 / 사용자)에 따라 역할을 명확히 나눕니다."
+>
+  <figure class="aps-figure" style="margin-bottom:0.8rem;">
+    <div class="aps-img-box is-white">
+      <img src={img("mcp-context-primitives.png")} alt="MCP Tools, Resources, Prompts 3가지 기본 요소" loading="lazy" />
+    </div>
+    <figcaption>
+      <strong>실무 팁</strong> — LLM은 MCP 서버의 <code>description</code>(무엇을 하는지)과 <code>inputSchema</code>(인자 설명)만 보고 도구를 선택합니다. 도구 설명을 명확히 쓰는 것이 호출 정확도를 결정합니다.
+    </figcaption>
+  </figure>
+  <div class="aps-grid-3">
+    <div class="aps-card is-accent">
+      <span class="aps-tag">Model-controlled</span>
+      <h4>🔧 Tools</h4>
+      <p>LLM이 스스로 필요성을 판단해 호출하는 실행 함수(검색, API 조회, DB 변경 등).</p>
+    </div>
+    <div class="aps-card">
+      <span class="aps-tag">App-controlled</span>
+      <h4>📄 Resources</h4>
+      <p>애플리케이션이나 사용자가 선택해 컨텍스트에 첨부하는 읽기용 파일·레코드·응답.</p>
+    </div>
+    <div class="aps-card">
+      <span class="aps-tag">User-controlled</span>
+      <h4>💬 Prompts</h4>
+      <p>슬래시(<code>/</code>) 명령처럼 사용자가 골라 쓰는 사전 정의 프롬프트 템플릿.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+| 비교 단계 | 직접 Tool Calling | MCP 기반 연동 |
+| :--- | :--- | :--- |
+| **Tool 목록 등록** | 앱 코드마다 JSON Schema 수동 작성 | Client가 Server의 **`tools/list`**로 자동 수집 |
+| **도구 선택** | LLM이 `name` · `description` 보고 결정 | 동일 (표준 스키마 기반 자동 선택) |
+| **실행·결과 반환** | 앱이 API 직접 호출·응답 가공 | Client가 **`tools/call`** 요청 → Server 표준 응답 |
+| **새 도구 추가** | 사용하는 앱마다 코드 수정·재배포 | **MCP Server 1개 연결 추가**로 여러 Host 재사용 |
+
+---
+
+## 3. MCP vs SKILL: 도구 연결과 업무 절차의 분리
+
+2025년 말 공개된 **Agent Skills(`SKILL.md`, agentskills.io)** 규격은 MCP를 대체하는 것이 아니라 **보완**합니다. **MCP가 "무엇을 할 수 있나(도구)"**를 정의한다면, **SKILL은 "어떻게 일해야 하나(업무 절차·노하우)"**를 Markdown 문서와 스크립트로 묶습니다.
+
+<HtmlBlock
+  title="SKILL 폴더 구조 &amp; 단계적 로드(Progressive Disclosure)"
+  caption="탭을 전환해 SKILL 폴더 예시와 컨텍스트 토큰을 아끼는 3단계 로드 방식을 확인하세요."
+>
+  <div class="aps-widget" id="aps-skill-widget">
+    <div class="aps-tabs" role="tablist" aria-label="SKILL 구조 및 로드">
+      <button type="button" class="aps-tab-btn" role="tab" aria-selected="true" data-tab="folder">폴더 구조 예시</button>
+      <button type="button" class="aps-tab-btn" role="tab" aria-selected="false" data-tab="prog">Progressive Disclosure (3단계)</button>
+      <button type="button" class="aps-tab-btn" role="tab" aria-selected="false" data-tab="cmp">MCP vs SKILL 한눈에 비교</button>
+    </div>
+
+    <div class="aps-tab-panel is-active" role="tabpanel" data-panel="folder">
+      <pre class="aps-code">report-writer/
+├─ SKILL.md               # 이름·설명(YAML) + 핵심 작업 절차
+├─ references/            # 필요할 때만 읽는 세부 규칙·표
+│  ├─ sector_rules.md
+│  └─ value_chain.csv
+├─ scripts/               # 실행 결과만 컨텍스트에 반영
+│  ├─ fetch_data.py
+│  └─ xml_to_md.py
+└─ assets/
+   └─ output_schema.json  # 출력 JSON 스키마</pre>
+    </div>
+
+    <div class="aps-tab-panel" role="tabpanel" data-panel="prog">
+      <div class="aps-grid-3">
+        <div class="aps-card">
+          <span class="aps-tag">1. Discovery</span>
+          <h4>수십 토큰만 상시 로드</h4>
+          <p>시작 시 각 SKILL의 <code>name</code>과 <code>description</code>만 읽어 <strong>수백 개를 등록해도 부담 없음</strong>.</p>
+        </div>
+        <div class="aps-card is-accent">
+          <span class="aps-tag">2. Activation</span>
+          <h4>요청 매칭 시 본문 로드</h4>
+          <p>질문이 설명과 맞을 때만 <code>SKILL.md</code> 본문(권장 500줄 이내)을 컨텍스트에 불러옴.</p>
+        </div>
+        <div class="aps-card">
+          <span class="aps-tag">3. Execution</span>
+          <h4>참조·스크립트 지연 실행</h4>
+          <p>필요한 <code>references/</code> 파일만 읽고, 스크립트 실행 <strong>결과만</strong> 모델에 전달해 토큰 절약.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="aps-tab-panel" role="tabpanel" data-panel="cmp">
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>구분</th><th>MCP</th><th>SKILL</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>역할</strong></td><td>외부 시스템 연결 (도구)</td><td>업무 절차 · 노하우 (지침)</td></tr>
+            <tr><td><strong>형태</strong></td><td>서버 프로그램 (JSON-RPC)</td><td>폴더 + <code>SKILL.md</code> (Markdown)</td></tr>
+            <tr><td><strong>컨텍스트 로드</strong></td><td>도구 정의 상시 로드</td><td><strong>필요 시 단계적 로드</strong></td></tr>
+            <tr><td><strong>한 줄 요약</strong></td><td>"무엇을 할 수 있나"</td><td>"어떻게 해야 하나"</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 4. 전체 프로토콜 스택: MCP · A2A · AG-UI
+
+도구 연결(**MCP**)이 자리 잡은 뒤, 생태계는 **에이전트 간 협업(`A2A`)**과 **사용자 화면 연동(`AG-UI`)**까지 세 방향의 표준으로 정리되고 있습니다.
+
+<HtmlBlock
+  title="에이전트를 둘러싼 3축 표준 프로토콜 스택"
+  caption="MCP와 A2A는 Linux Foundation 산하 Agentic AI Foundation(AAIF)에서 함께 관리되는 흐름으로 통합되고 있습니다(2026년 공개 동향 기준)."
+>
+  <div class="aps-svg-wrap" style="margin-bottom:0.85rem;">
+    <svg viewBox="0 0 760 225" role="img" aria-label="MCP A2A AG-UI 3축 프로토콜 스택">
+      <rect x="240" y="10" width="280" height="44" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="380" y="29" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">사용자 · 화면 (채팅 · 대시보드 · 승인 버튼)</text>
+      <text x="380" y="45" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">스트리밍 · Human-in-the-loop 승인 UI</text>
+
+      <line x1="380" y1="54" x2="380" y2="88" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="380,88 375,80 385,80" fill="var(--accent)" />
+      <polygon points="380,54 375,62 385,62" fill="var(--accent)" />
+      <rect x="394" y="61" width="66" height="20" rx="10" fill="var(--accent)" />
+      <text x="427" y="75" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-foreground)">AG-UI</text>
+
+      <rect x="260" y="90" width="240" height="54" rx="12" fill="var(--accent)" />
+      <text x="380" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="var(--accent-foreground)">우리 AI Agent</text>
+      <text x="380" y="132" text-anchor="middle" font-size="9.5" fill="var(--accent-foreground)">LLM + Workflow + SKILL</text>
+
+      <line x1="500" y1="117" x2="554" y2="117" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="556,117 548,112 548,122" fill="var(--accent)" />
+      <polygon points="500,117 508,112 508,122" fill="var(--accent)" />
+      <rect x="506" y="92" width="44" height="19" rx="9" fill="var(--accent)" />
+      <text x="528" y="105" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-foreground)">A2A</text>
+
+      <rect x="558" y="88" width="184" height="58" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="650" y="111" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--foreground)">다른 AI Agent</text>
+      <text x="650" y="128" text-anchor="middle" font-size="8.8" fill="var(--muted-foreground)">Agent Card · 작업 위임</text>
+
+      <line x1="380" y1="144" x2="380" y2="174" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="380,174 375,166 385,166" fill="var(--accent)" />
+      <polygon points="380,144 375,152 385,152" fill="var(--accent)" />
+      <rect x="394" y="149" width="54" height="20" rx="10" fill="var(--accent)" />
+      <text x="421" y="163" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-foreground)">MCP</text>
+
+      <rect x="200" y="176" width="360" height="40" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="380" y="200" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">외부 도구 · DB · API (공시 · 조달 · EMR FHIR · 사내 DB)</text>
+    </svg>
+  </div>
+  <figure class="aps-figure">
+    <div class="aps-img-box is-white">
+      <img src={img("mcp-a2a-agentic-app.png")} alt="Agentic Application에서 MCP와 A2A의 병행 활용 구조" loading="lazy" />
+    </div>
+    <figcaption>
+      <strong>실전 권장 조합</strong> — 에이전트 내부와 도구 연결에는 <strong>MCP</strong>, 서로 다른 조직·블랙박스 에이전트 간 협업(Agent Card 기반)에는 <strong>A2A</strong>를 함께 사용합니다.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+| 프로토콜 | 연결 방향 | 해결하는 문제 | 대표 활용 |
+| :--- | :--- | :--- | :--- |
+| **Function Calling** | 모델 → 앱 코드 | 단일 모델의 API 인자 구조화 | 단순 실시간 조회·프로토타입 |
+| **MCP** | 에이전트 ↔ 도구·데이터 | `N×M` 도구 연동 표준화 | GitHub, Slack, DB, FHIR 서버 |
+| **A2A** | 에이전트 ↔ 에이전트 | 능력 공개(Agent Card)·작업 위임·상태 추적 | 타 팀·협력사 분석 에이전트 연동 |
+| **AG-UI** | 에이전트 ↔ 사용자 화면 | 진행 스트리밍·승인 요청·UI 컴포넌트 규격화 | 대시보드·HITL 승인 워크플로우 |
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    document.querySelectorAll('.aps-widget').forEach(function (root) {
+      if (root.dataset.apsBound === 'true') return;
+      root.dataset.apsBound = 'true';
+      var buttons = root.querySelectorAll('.aps-tab-btn');
+      var panels = root.querySelectorAll('.aps-tab-panel');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('is-active', p.getAttribute('data-panel') === target);
+          });
+        });
+      });
+    });
+  })();
+`} />
+
+---
+
+## 다음 편 안내
+
+이번 편에서는 **MCP('AI의 USB-C'), SKILL(Progressive Disclosure), A2A, AG-UI**로 이어지는 에이전트 표준 프로토콜 스택을 정리했습니다.
+
+시리즈 4의 마지막인 **4편(`#16 노코드 AI 에이전트 개발 실전`)**에서는 코드를 직접 짜지 않고도 RAG·Tool·MCP·멀티 에이전트를 조립하는 **LangFlow**와 **CrewAI Studio** 실습 흐름과 선택 기준을 정리합니다.
+
+> **기준 및 출처 안내**: 본 글은 공식 사양과 공개 자료(*modelcontextprotocol.io*, *agentskills.io*, *a2a-protocol.org*, *Agentic AI Foundation 2026년 업데이트*, *Berkeley Gorilla Function Calling Leaderboard*) 및 자체 학습 교안을 바탕으로 재구성했습니다. 특정 사내 정보·개인 계정은 포함하지 않았습니다.
