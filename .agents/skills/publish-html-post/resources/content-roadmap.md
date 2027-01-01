@@ -92,7 +92,7 @@
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 팀교육/02_LLM Model-1 Language Model and Transformer.pptx`, `03_LLM Model-2 GPTx.pptx`, `reference/강의자료/사내 강의/2025년 담당교육 1/00_LLM 개요_20250319.pptx`
   - **계획 그래픽**: ① 언어 모델 진화 타임라인 SVG(Word2Vec→RNN/LSTM→Seq2Seq+Attention→Transformer) ② Embedding & Masked Multi-Head Self-Attention 직관 도식 ③ Encoder-only vs Decoder-only vs Encoder-Decoder 비교 & GPT-1~3.5 핵심 변화 탭
 
-- [ ] **#11 (`seriesOrder: 2`)** · `llm-training-alignment-and-optimization`
+- [x] **#11 (`seriesOrder: 2`)** · `llm-training-alignment-and-optimization`
   - **제목**: LLM 학습과 최적화: Pre-training·SFT·RLHF/DPO부터 MoE·MQA·양자화까지
   - **분류**: `llm-agents` / `llm-foundations` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 담당교육 1/01_LLM 기술_20250415.pdf` (P06~P11), `reference/강의자료/사내 강의/2025년 팀교육/04_LLM Model-3 GPT4x and latest research.pptx`

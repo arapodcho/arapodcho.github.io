@@ -1,0 +1,570 @@
+---
+title: "LLM 학습과 최적화: Pre-training·SFT·RLHF/DPO부터 MoE·MQA·양자화까지"
+pubDatetime: 2027-01-01T15:30:00+09:00
+description: "LLM의 3단계 학습(CLM Pre-training·SFT·RLHF/DPO/RBRM)과 실서비스 성능·비용을 혁신하는 핵심 최적화 기법(MoE·MQA/GQA·Speculative Decoding·Knowledge Distillation·FP16/BF16/INT8 양자화)을 실제 다이어그램으로 정리합니다."
+tags:
+  - llm
+  - fine-tuning
+  - rlhf
+  - dpo
+  - moe
+  - quantization
+  - optimization
+  - series
+category: "llm-agents"
+subcategory: "llm-foundations"
+summary:
+  - "LLM 학습은 Unsupervised Pre-training(CLM 다음 토큰 예측) → SFT(피상적인 정렬 가설 기반 형식 정렬) → Preference Tuning(RLHF·DPO·RBRM)의 3단계로 진행됩니다."
+  - "DPO는 별도의 Reward Model과 불안정한 강화학습(PPO) 없이 선호·비선호 데이터만으로 LLM을 직접 정렬해 비용과 안정성을 개선합니다."
+  - "MoE(일부 Expert만 활성화), MQA/GQA(KV 헤드 공유로 메모리·속도 개선), Speculative Decoding(Draft 초안 + Target 병렬 검증)이 최신 LLM의 속도·성능 비결입니다."
+  - "실서비스 경량화의 양대 축은 Knowledge Distillation(큰 Teacher → 작은 Student 압축)과 Quantization(FP32→BF16/FP16/INT8, PTQ vs QAT)입니다."
+audience: "LLM 엔지니어, AI 인프라·서비스 아키텍트 및 기획자"
+readingTime: "11분"
+series: "llm-foundations-guide"
+seriesTitle: "LLM 아키텍처와 추론 모델 완전 정복"
+seriesOrder: 2
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/llm-training-alignment-and-optimization/${name}`);
+
+1편에서는 Word2Vec·RNN에서 Transformer와 Decoder-Only GPT-1–3.5로 이어지는 **구조의 진화**를 살펴보았습니다.
+이번 **2편**에서는 실제로 LLM을 *"똑똑하고 안전하며, 빠르고 저렴하게"* 만드는 **학습 파이프라인(Pre-training · SFT · RLHF/DPO)**과 **핵심 최적화 기술(MoE · MQA/GQA · Speculative Decoding · Knowledge Distillation · 양자화)**을 도식과 실제 실험 차트로 정리합니다.
+
+---
+
+## 1. LLM 학습 3단계: Pre-training → SFT → Preference Tuning
+
+LLM은 단번에 완성되지 않습니다. **도서관 전체를 읽히고(사전학습) → 대화 예절을 가르친 뒤(SFT) → 사람이 좋아하는 답변으로 다듬는(선호도 정렬)** 3단계 과정을 거칩니다.
+
+<HtmlBlock
+  title="LLM 학습(Pre-training & Post-training) 3단계 파이프라인"
+  caption="지식의 대부분은 1단계 Pre-training에서 습득하며, 2·3단계 Post-training은 모델이 가진 능력을 사용자 의도에 맞게 꺼내 쓰도록 정렬합니다."
+>
+  <div class="lto-svg-wrap">
+    <style>{`
+      .lto-svg-wrap {
+        overflow-x: auto;
+        padding: 0.25rem 0;
+      }
+      .lto-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 660px;
+        height: auto;
+      }
+      .lto-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .lto-three-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+        gap: 0.75rem;
+      }
+      .lto-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.05rem;
+      }
+      .lto-card.is-accent {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+      .lto-card h4 {
+        margin: 0 0 0.45rem;
+        font-size: 0.95rem;
+        color: var(--foreground);
+      }
+      .lto-card p,
+      .lto-card ul {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.58;
+        color: var(--muted-foreground);
+      }
+      .lto-card ul {
+        padding-left: 1.1rem;
+      }
+      .lto-card li + li {
+        margin-top: 0.25rem;
+      }
+      .lto-figure {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .lto-figure .lto-img-box {
+        background: #ffffff;
+        padding: 0.7rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+      }
+      .lto-figure img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        border-radius: 0.3rem;
+      }
+      .lto-figure figcaption {
+        padding: 0.68rem 0.85rem;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        color: var(--muted-foreground);
+      }
+      .lto-figure figcaption strong {
+        color: var(--foreground);
+      }
+      .lto-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0.8rem;
+      }
+      .lto-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.85rem;
+      }
+      .lto-tab-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--foreground);
+        border-radius: 999px;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .lto-tab-btn:hover {
+        border-color: var(--accent);
+      }
+      .lto-tab-btn[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .lto-tab-panel {
+        display: none;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        padding: 0.95rem;
+      }
+      .lto-tab-panel.is-active {
+        display: block;
+      }
+      .lto-badge {
+        display: inline-block;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        margin-bottom: 0.45rem;
+      }
+      .lto-bit-row {
+        display: grid;
+        gap: 0.7rem;
+        margin-bottom: 0.75rem;
+      }
+      .lto-bit-card {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: #ffffff;
+        padding: 0.6rem 0.7rem;
+        text-align: center;
+      }
+      .lto-bit-card img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+      }
+    `}</style>
+    <svg viewBox="0 0 820 148" role="img" aria-label="LLM 3단계 학습 파이프라인">
+      <rect x="14" y="20" width="242" height="106" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="135" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">1. Pre-training (CLM)</text>
+      <text x="135" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">비지도 사전학습</text>
+      <text x="135" y="83" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">다음 토큰 확률 예측 + Cross-Entropy</text>
+      <text x="135" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">웹·책·위키 등 수천억–수조 토큰</text>
+      <text x="135" y="114" text-anchor="middle" font-size="9" font-weight="600" fill="var(--muted-foreground)">→ Base LLM (지식 축적)</text>
+
+      <line x1="256" y1="73" x2="286" y2="73" stroke="var(--accent)" stroke-width="2.2" />
+      <polygon points="286,73 278,68 278,78" fill="var(--accent)" />
+
+      <rect x="290" y="20" width="240" height="106" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="410" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2. Post-training · SFT</text>
+      <text x="410" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">지도 미세조정 (Instruction)</text>
+      <text x="410" y="83" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">질문–정답 쌍 데이터(소량 고품질)</text>
+      <text x="410" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Q&amp;A · 요약 · 객관식 등 다양화</text>
+      <text x="410" y="114" text-anchor="middle" font-size="9" font-weight="600" fill="var(--muted-foreground)">→ Instruct LLM (형식 정렬)</text>
+
+      <line x1="530" y1="73" x2="560" y2="73" stroke="var(--accent)" stroke-width="2.2" />
+      <polygon points="560,73 552,68 552,78" fill="var(--accent)" />
+
+      <rect x="564" y="20" width="242" height="106" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="685" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">3. Preference Tuning</text>
+      <text x="685" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">RLHF · DPO · RBRM</text>
+      <text x="685" y="83" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">선호 답변↑ · 비선호/유해 답변↓</text>
+      <text x="685" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">안전성(Safe)·유용성(Useful) 확보</text>
+      <text x="685" y="114" text-anchor="middle" font-size="9" font-weight="700" fill="var(--accent)">→ 실서비스 Chat 모델</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+### 1단계 · Pre-training: CLM과 Cross-Entropy Loss
+
+**CLM(Causal Language Modeling)**은 이전 토큰을 받아 Softmax로 어휘 전체에 대한 확률 분포를 계산하고, 실제 정답 토큰(`True token`)에 낮은 확률을 줄수록 큰 벌점(**Cross-Entropy Loss**)을 주는 학습법입니다. 이 과정을 수천억–수조 토큰에 반복합니다.
+
+| GPT-3 사전학습 데이터셋 | 토큰 수 | 학습 믹스 비중 | 300B 토큰 학습 시 Epoch |
+| :--- | ---: | ---: | ---: |
+| **Common Crawl (filtered)** | 410B | 60% | 0.44 |
+| **WebText2** | 19B | 22% | 2.9 |
+| **Books1** | 12B | 8% | 1.9 |
+| **Books2** | 55B | 8% | 0.43 |
+| **Wikipedia** | 3B | 3% | 3.4 |
+
+> **핵심 원리 — 피상적인 정렬 가설(Superficial Alignment Hypothesis)**: Base 모델(예: `Llama-3.2-3B`)에 *"대한민국의 수도는?"*이라고 물으면 이어지는 객관식 보기를 만들어 버릴 수 있습니다. SFT는 새로운 지식을 주입한다기보다 **사전학습에서 이미 배운 지식을 질문–답변 형식으로 정렬(Alignment)**해 주는 과정이므로, **소량의 고품질·다형태 Instruction 데이터**(Simple Q&A, Summary, Multiple Choice 등)만으로도 만족도가 크게 높아집니다.
+
+---
+
+## 2. Preference Tuning: RLHF vs DPO vs RBRM
+
+SFT를 마쳐도 모델은 여전히 유해하거나 장황한 답변을 내놓을 수 있습니다. **Preference Tuning**은 같은 질문에 대한 좋은 답변(Positive)과 나쁜 답변(Negative)의 차이를 학습해 인간 선호도에 정렬하는 단계입니다.
+
+<HtmlBlock
+  title="RLHF vs DPO 정렬 기법 비교"
+  caption="RLHF(PPO)는 보상 모델을 별도로 학습해 불안정하고 비싸며, DPO는 수학적 단순화를 통해 선호 데이터만으로 직접 LLM을 최적화합니다."
+>
+  <div class="lto-two-col">
+    <div class="lto-card">
+      <h4>⚖️ RLHF (Reinforcement Learning from Human Feedback)</h4>
+      <ul>
+        <li><strong>절차</strong>: ① 답변 쌍 평가 데이터 구축 → ② <strong>Reward Model</strong> 별도 학습 → ③ PPO 강화학습으로 점수 최대화</li>
+        <li><strong>장점</strong>: ChatGPT·GPT-4 등 상용 모델에서 입증된 강력한 정렬 성능</li>
+        <li><strong>한계</strong>: 보상 모델·참조 모델 동시 메모리 점유, 하이퍼파라미터 민감, <strong>학습 불안정·고비용</strong></li>
+      </ul>
+    </div>
+    <div class="lto-card is-accent">
+      <h4>🎯 DPO (Direct Preference Optimization)</h4>
+      <ul>
+        <li><strong>절차</strong>: 별도 Reward Model 없이 <strong>Preference Dataset으로 LLM을 직접 학습</strong></li>
+        <li><strong>핵심 손실함수</strong>: Positive 답변 확률은 높이고, Negative 답변 확률은 낮추도록 파라미터 직접 업데이트</li>
+        <li><strong>장점</strong>: 구현 단순, VRAM 절감, <strong>안정적 수렴</strong>으로 오픈소스 파인튜닝의 표준으로 확산</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="안전성·유용성 동시 확보: Rule-Based Reward Model (RBRM)"
+  caption="출처: GPT-4 Technical Report 인용 자료(강의 교안 수록). 정책이 바뀔 때마다 사람 평가 데이터를 다시 모아야 하는 RLHF의 한계를 규칙 기반 보상으로 보완했습니다."
+>
+  <div class="lto-two-col" style="align-items:center;">
+    <figure class="lto-figure">
+      <div class="lto-img-box">
+        <img src={img("rbrm-safe-useful.png")} alt="RBR과 HUMANRM+RBR의 SAFE 대 USEFUL 성능 분포" loading="lazy" />
+      </div>
+      <figcaption><strong>SAFE vs USEFUL 평가</strong> — <code>RBR</code> 단독으로도 인간 보상 모델과 유사한 성능을 보이며, <code>HUMANRM + RBR</code> 결합 시 우상단(안전·유용 동시 달성)으로 이동합니다.</figcaption>
+    </figure>
+    <div class="lto-card">
+      <h4>왜 RBRM이 실무에서 중요한가?</h4>
+      <ul>
+        <li><strong>데이터 수집 병목 해소</strong>: 정책 변경 시마다 수만 건의 인간 선호도 라벨을 재수집할 필요가 없습니다.</li>
+        <li><strong>안전 경계 정밀 제어</strong>: 위험 요청은 정확히 거부(<code>SAFE</code>↑)하면서, 정상 질문은 과도한 거부 없이 답변(<code>USEFUL</code>↑)합니다.</li>
+        <li><strong>의료·규제 도메인 시사점</strong>: 병원 AX에서도 금지 안내·개인정보 보호 정책을 규칙 기반 평가기로 결합하는 패턴이 유효합니다.</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 3. 성능과 속도를 동시에 잡는 구조: MoE · MQA/GQA · Speculative Decoding
+
+파라미터만 무작정 키우면 응답 속도가 느려지고 GPU 비용이 폭증합니다. 현대 대형 LLM은 아래 **3가지 아키텍처 트릭**으로 *"큰 모델의 지능"*과 *"작은 모델의 속도"*를 동시에 노립니다.
+
+### ① MoE (Mixture of Experts): 필요한 전문가만 깨운다
+
+기존 Dense Transformer는 모든 토큰이 거대한 FFN 전체를 통과합니다. **MoE**는 FFN을 여러 개의 **Expert(전문가 네트워크)**로 나누고, **Router**가 입력 토큰마다 확률이 높은 상위 **k개(보통 1–2개)** Expert만 활성화합니다.
+
+<HtmlBlock
+  title="Mixtral 8×7B MoE 레이어 동작 구조"
+  caption="8개 Expert가 모두 메모리에 올라가지만, 토큰마다 Router가 Softmax 확률로 상위 Expert만 선택해 연산하므로 추론 속도가 빨라집니다."
+>
+  <figure class="lto-figure">
+    <div class="lto-img-box">
+      <img src={img("moe-mixtral-layer.png")} alt="Mixtral 8x7B MoE Layer 및 Router 선택 구조" loading="lazy" />
+    </div>
+    <figcaption>
+      <strong>핵심 포인트</strong> — Expert는 <em>"심리학"</em> 같은 도메인이 아니라 <strong>구두점·동사·숫자·접속사 등 구문적 패턴</strong>을 분담 학습합니다. 학습 시 특정 Expert에만 쏠리지 않도록 Router에 노이즈를 추가하는 <strong>Load Balancer</strong>가 필수입니다. <em>(참고: 외부 분석에 따르면 GPT-4 역시 16개 Expert 중 k=2를 활성화하는 MoE 구조로 추정되나 공식 확인된 수치는 아닙니다.)</em>
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+### ② MQA & GQA: 도서관 색인을 공유해 추론 병목을 줄인다
+
+Auto-regressive 추론에서는 이전 토큰의 **Key(K)·Value(V)**를 KV Cache에 저장해 재사용합니다. 모든 헤드가 각자 K·V를 갖는 MHA는 캐시 메모리가 너무 큽니다. 비유하자면 **질문(Query)은 8명(`h`)이 하되, 도서관 색인(K·V)은 몇 개를 둘 것인가**의 문제입니다.
+
+<HtmlBlock
+  title="Attention 변형 비교: Multi-Head vs Grouped-Query vs Multi-Query"
+  caption="GQA(LLaMA 계열 채택)는 MQA의 속도 이점과 MHA의 품질 이점을 절충한 현대 LLM의 기본 설계입니다."
+>
+  <figure class="lto-figure" style="margin-bottom:0.75rem;">
+    <div class="lto-img-box">
+      <img src={img("mha-gqa-mqa-arch.png")} alt="Multi-head, Grouped-query, Multi-query Attention 비교 구조" loading="lazy" />
+    </div>
+    <figcaption><strong>좌 → 우</strong>: MHA(Q·K·V 모두 h개) → <strong>GQA(Q는 h개, K·V는 g개 그룹 공유)</strong> → MQA(K·V를 단 1개로 통합 공유).</figcaption>
+  </figure>
+  <div class="lto-media-grid">
+    <figure class="lto-figure">
+      <div class="lto-img-box">
+        <img src={img("mha-gqa-mqa-perf.png")} alt="MHA GQA MQA 성능 대비 추론 시간 산점도" loading="lazy" />
+      </div>
+      <figcaption><strong>성능 vs 속도</strong>: GQA-XXL은 MHA-XXL에 근접한 품질을 유지하면서 샘플당 지연 시간을 크게 줄입니다.</figcaption>
+    </figure>
+    <figure class="lto-figure">
+      <div class="lto-img-box">
+        <img src={img("gqa-groups-latency.png")} alt="GQA 그룹 수에 따른 추론 지연 시간" loading="lazy" />
+      </div>
+      <figcaption><strong>그룹 수 효과</strong>: GQA 그룹을 4–8개로 설정하면 MQA 수준의 빠른 응답 속도를 거의 그대로 확보할 수 있습니다.</figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+### ③ Speculative Decoding: 작은 모델이 초안을 쓰고 큰 모델이 병렬 검수
+
+기존 LLM은 한 번에 한 토큰씩 순차 생성합니다. **Speculative Decoding**은 쉬운 단어 예측은 **작은 Draft 모델**이 빠르게 초안을 뽑고, **큰 Target 모델**이 여러 초안 토큰을 **한 번의 병렬 연산으로 검수·수정**해 전체 출력 품질을 100% 유지하면서 속도를 끌어올립니다.
+
+<HtmlBlock
+  title="Speculative Decoding 동작 원리"
+  caption="출처: TitanML 자료(강의 교안 수록). 작은 모델의 초안('ate the dog')을 큰 모델이 병렬 검증해 틀린 부분만('my') 교정합니다."
+>
+  <figure class="lto-figure">
+    <div class="lto-img-box">
+      <img src={img("speculative-decoding.png")} alt="Speculative Decoding: 작은 모델 초안 생성과 큰 LLM 병렬 검증" loading="lazy" />
+    </div>
+    <figcaption>
+      Draft 모델은 <code>"ate"</code>를 채택하고 잘못 예측한 뒤쪽 토큰만 Target 모델 확률로 교체합니다. 문장의 의미가 바뀌지 않으면서도 <strong>큰 모델 호출 횟수를 대폭 절감</strong>할 수 있습니다.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+---
+
+## 4. 경량화의 두 축: Knowledge Distillation & 양자화
+
+### Knowledge Distillation (지식 증류)
+
+거대한 **Teacher 모델**의 출력 확률 분포(Soft Label)를 작은 **Student 모델**이 따라 학습하도록 압축하는 기법입니다. Teacher의 내부 가중치를 몰라도 입출력 조합만으로 구현할 수 있는 **Black-box KD**는 추론 모델의 역량을 경량 오픈 모델에 이식할 때 핵심 수단으로 쓰입니다.
+
+<HtmlBlock
+  title="Knowledge Distillation 손실 함수 구조"
+  caption="실제 정답(Cross-Entropy Loss)뿐 아니라 Teacher의 확률 분포(Distillation Loss)까지 함께 모방하도록 학습합니다."
+>
+  <figure class="lto-figure">
+    <div class="lto-img-box">
+      <img src={img("knowledge-distillation.png")} alt="Teacher Student 지식 증류 Loss 구조" loading="lazy" />
+    </div>
+    <figcaption>
+      <strong>Total Loss = Distillation Loss + Cross-Entropy Loss</strong>. "고양이"가 정답일 때 <em>호랑이·개에는 얼마만큼의 유사 확률을 주는지</em> 같은 <strong>암묵적 지식</strong>까지 작은 모델로 전달합니다.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+### 양자화 (Quantization): 비트 수 조절과 PTQ vs QAT
+
+파라미터 숫자를 32비트(`FP32`) 대신 16비트(`FP16`/`BF16`), 8비트(`INT8`) 등으로 줄여 저장·연산하면 **VRAM 요구량과 추론 비용을 크게 절감**할 수 있습니다. 아래 탭에서 비트 구조, 양자화 전략, 그리고 실서비스 단가 효과를 확인하세요.
+
+<HtmlBlock
+  title="LLM 양자화 & 비용 최적화 인터랙티브 가이드"
+  caption="탭을 클릭해 FP32/FP16/BF16 비트 표현, PTQ vs QAT 절차, VRAM 흐름과 토큰 단가 예시를 비교하세요."
+>
+  <div class="lto-widget" id="lto-quant-widget">
+    <div class="lto-tabs" role="tablist" aria-label="양자화 가이드 탭">
+      <button type="button" class="lto-tab-btn" role="tab" aria-selected="true" data-tab="bits">1. FP32 · FP16 · BF16</button>
+      <button type="button" class="lto-tab-btn" role="tab" aria-selected="false" data-tab="method">2. PTQ vs QAT</button>
+      <button type="button" class="lto-tab-btn" role="tab" aria-selected="false" data-tab="cost">3. VRAM 흐름 &amp; 비용 효과</button>
+    </div>
+
+    <div class="lto-tab-panel is-active" role="tabpanel" data-panel="bits">
+      <span class="lto-badge">부동소수점 비트 구조</span>
+      <div class="lto-bit-row">
+        <div class="lto-bit-card">
+          <img src={img("float32-bits.png")} alt="Float32 비트 구조 (Exponent 8bit, Mantissa 23bit)" loading="lazy" />
+        </div>
+        <div class="lto-bit-card">
+          <img src={img("float16-bits.png")} alt="Float16 비트 구조 (Exponent 5bit, Mantissa 10bit)" loading="lazy" />
+        </div>
+        <div class="lto-bit-card">
+          <img src={img("bfloat16-bits.png")} alt="Brain Float16 비트 구조 (Exponent 8bit, Mantissa 7bit)" loading="lazy" />
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>자료형</th>
+              <th>Exponent / Mantissa</th>
+              <th>표현 범위</th>
+              <th>LLM 실무 특징</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>FP32</strong></td>
+              <td>8 bit / 23 bit</td>
+              <td>약 1e-38 – 3e38</td>
+              <td>정밀도 최고, 메모리·연산 비용 부담</td>
+            </tr>
+            <tr>
+              <td><strong>FP16</strong></td>
+              <td>5 bit / 10 bit</td>
+              <td>약 5.96e-8 – 65,504</td>
+              <td>크기는 절반이나 오버플로우 위험 존재</td>
+            </tr>
+            <tr>
+              <td><strong>BF16</strong></td>
+              <td>8 bit / 7 bit</td>
+              <td>약 1e-38 – 3e38</td>
+              <td><strong>FP32와 동일 지수 범위</strong>로 LLM 학습 표준</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="lto-tab-panel" role="tabpanel" data-panel="method">
+      <span class="lto-badge">양자화 적용 방식</span>
+      <div class="lto-two-col">
+        <div class="lto-card">
+          <h4>⚡ PTQ (Post-Training Quantization)</h4>
+          <ul>
+            <li><strong>절차</strong>: 사전학습 완료 모델에 소량의 <strong>Calibration 데이터</strong>를 통과시켜 오차가 최소가 되도록 양자화</li>
+            <li><strong>장점</strong>: 매우 빠르고 전체 재학습 비용 불필요</li>
+            <li><strong>주의</strong>: 극단적 비트 축소 시 <strong>성능 저하 가능</strong></li>
+          </ul>
+        </div>
+        <div class="lto-card is-accent">
+          <h4>🛡️ QAT (Quantization-Aware Training)</h4>
+          <ul>
+            <li><strong>절차</strong>: 양자화 시뮬레이션을 넣은 채 <strong>전체 학습 데이터로 Fine-tuning 재수행</strong></li>
+            <li><strong>장점</strong>: 모델이 양자화 오차에 적응해 <strong>성능 저하 최소화</strong></li>
+            <li><strong>주의</strong>: 학습 시간과 GPU 자원이 크게 소요</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="lto-tab-panel" role="tabpanel" data-panel="cost">
+      <span class="lto-badge">메모리 병목 &amp; API 단가 비교</span>
+      <div class="lto-svg-wrap" style="margin-bottom:0.75rem;">
+        <svg viewBox="0 0 680 112" role="img" aria-label="LLM 파라미터 이동 경로: DISK, RAM, VRAM, CORE">
+          <rect x="20" y="28" width="120" height="54" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="80" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">DISK</text>
+          <text x="80" y="69" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">모델 가중치 저장</text>
+
+          <line x1="140" y1="55" x2="188" y2="55" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="188,55 180,50 180,60" fill="var(--accent)" />
+
+          <rect x="192" y="28" width="120" height="54" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="252" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">RAM</text>
+          <text x="252" y="69" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">호스트 메모리 로드</text>
+
+          <line x1="312" y1="55" x2="360" y2="55" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="360,55 352,50 352,60" fill="var(--accent)" />
+
+          <rect x="364" y="22" width="132" height="66" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+          <text x="430" y="49" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent)">GPU VRAM</text>
+          <text x="430" y="66" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">핵심 병목 구간!</text>
+          <text x="430" y="80" text-anchor="middle" font-size="8.5" fill="var(--muted-foreground)">양자화로 용량 절감</text>
+
+          <line x1="496" y1="55" x2="544" y2="55" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="544,55 536,50 536,60" fill="var(--accent)" />
+
+          <rect x="548" y="28" width="112" height="54" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="604" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">GPU CORE</text>
+          <text x="604" y="69" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">행렬 연산 수행</text>
+        </svg>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>모델 (2025년 초 교안 기준 API 단가)</th>
+              <th>입력 100만 토큰</th>
+              <th>출력 100만 토큰</th>
+              <th>비고</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>GPT-4 Turbo</strong></td>
+              <td>&#36;10</td>
+              <td>&#36;30</td>
+              <td>기존 대형 기준</td>
+            </tr>
+            <tr>
+              <td><strong>GPT-4o</strong></td>
+              <td>&#36;5</td>
+              <td>&#36;15</td>
+              <td>속도 2배·가격 절반 (<code>o200k_base</code> 20만 어휘)</td>
+            </tr>
+            <tr>
+              <td><strong>GPT-4o mini</strong></td>
+              <td>&#36;0.15</td>
+              <td>&#36;0.60</td>
+              <td>최적화·증류·양자화 기반 경량화</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    document.querySelectorAll('.lto-widget').forEach(function (root) {
+      if (root.dataset.ltoBound === 'true') return;
+      root.dataset.ltoBound = 'true';
+      var buttons = root.querySelectorAll('.lto-tab-btn');
+      var panels = root.querySelectorAll('.lto-tab-panel');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('is-active', p.getAttribute('data-panel') === target);
+          });
+        });
+      });
+    });
+  })();
+`} />
+
+---
+
+## 다음 편 안내
+
+여기까지 **LLM이 지식을 쌓고(Pre-training), 말귀를 알아듣고(SFT·RLHF/DPO/RBRM), 빠르고 가볍게 도는(MoE·MQA/GQA·Speculative Decoding·KD·양자화)** 원리를 살펴보았습니다.
+
+시리즈 3의 마지막인 **3편(`#12 추론 모델과 DeepSeek-R1`)**에서는 *"학습 시간에 돈을 쏟는 시대"*에서 **"추론 시간(Test-Time Compute)에 생각하는 시대"**로 넘어온 **Reasoning LLM 패러다임과 DeepSeek-R1 5단계 학습 해부**를 다룹니다.
+
+> **기준 및 출처 안내**: 본 글은 2025년 작성한 LLM 기술 강의 교안과 공개 기술 자료(*GPT-3*, *GPT-4 Technical Report*, *Mixtral 8×7B*, *DPO*, *GQA*, *TitanML Speculative Decoding*)를 바탕으로 재구성했습니다. GPT-4 MoE 파라미터 수 등은 외부 분석 추정치이며, API 단가는 2025년 초 교안 기준 수치입니다.
