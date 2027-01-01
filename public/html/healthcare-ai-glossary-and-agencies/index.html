@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>의료 IT·규제·AI 실무 용어집 &amp; 핵심 기관 레퍼런스</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+    <style>
+      :root {
+        --bg: #faf9f5;
+        --surface: #ffffff;
+        --surface-subtle: #f2f0e8;
+        --text: #18181b;
+        --muted: #52525b;
+        --accent: #0f766e;
+        --accent-foreground: #ffffff;
+        --accent-soft: rgba(15, 118, 110, 0.11);
+        --border: #e4e2d8;
+      }
+
+      html[data-theme="dark"] {
+        --bg: #0f1419;
+        --surface: #161d24;
+        --surface-subtle: #1d2630;
+        --text: #eef2f6;
+        --muted: #94a3b8;
+        --accent: #2dd4bf;
+        --accent-foreground: #082f2c;
+        --accent-soft: rgba(45, 212, 191, 0.14);
+        --border: #26323f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family:
+          "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont,
+          "Segoe UI", "Noto Sans KR", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        transition:
+          background-color 0.2s ease,
+          color 0.2s ease;
+      }
+
+      .app {
+        max-width: 1020px;
+        margin: 0 auto;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 20px 22px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface);
+        margin-bottom: 16px;
+      }
+
+      .topbar h1 {
+        margin: 0 0 6px;
+        font-size: 1.35rem;
+        line-height: 1.3;
+        letter-spacing: -0.02em;
+      }
+
+      .topbar p {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pill-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 7px 14px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease;
+      }
+
+      .pill-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .pill-btn[aria-selected="true"],
+      .pill-btn.is-active {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+
+      .view-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .controls {
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        margin-bottom: 16px;
+      }
+
+      .search-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .search-input {
+        flex: 1 1 240px;
+        min-width: 0;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.92rem;
+        font-family: inherit;
+      }
+
+      .search-input:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+        border-color: var(--accent);
+      }
+
+      .count-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.8rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 12px;
+      }
+
+      .term-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        padding: 15px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .term-card:hover {
+        border-color: var(--accent);
+      }
+
+      .term-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .term-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.35;
+      }
+
+      .term-cat {
+        flex-shrink: 0;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        background: var(--accent-soft);
+        color: var(--accent);
+        white-space: nowrap;
+      }
+
+      .term-en {
+        font-size: 0.78rem;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .term-desc {
+        margin: 2px 0 0;
+        font-size: 0.86rem;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      .term-foot {
+        margin-top: auto;
+        padding-top: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      .ref-pill {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .agency-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        padding: 15px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .agency-card a {
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.82rem;
+        font-weight: 600;
+        word-break: break-all;
+      }
+
+      .agency-card a:hover {
+        text-decoration: underline;
+      }
+
+      .panel {
+        display: none;
+      }
+
+      .panel.is-active {
+        display: block;
+      }
+
+      .empty {
+        grid-column: 1 / -1;
+        padding: 36px 20px;
+        text-align: center;
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--muted);
+      }
+
+      .footnote {
+        margin-top: 18px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div>
+          <h1>의료 IT · 규제 · AI 실무 용어집 &amp; 핵심 기관 레퍼런스</h1>
+          <p>
+            4개 시리즈(17편)에서 다룬 핵심 약어·용어 <strong>72선</strong>과
+            국내외 주요 기관·표준 정보원 <strong>18곳</strong>을 실시간 검색·필터링합니다.
+          </p>
+        </div>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="pill-btn"
+            id="theme-toggle"
+            aria-label="테마 전환"
+          >
+            🌙 다크 모드
+          </button>
+        </div>
+      </header>
+
+      <div class="view-tabs" role="tablist" aria-label="레퍼런스 보기 선택">
+        <button
+          type="button"
+          class="pill-btn"
+          role="tab"
+          aria-selected="true"
+          data-view="glossary"
+        >
+          📖 실무 용어집 (72)
+        </button>
+        <button
+          type="button"
+          class="pill-btn"
+          role="tab"
+          aria-selected="false"
+          data-view="agencies"
+        >
+          🏛️ 주요 기관 · 정보원 (18)
+        </button>
+      </div>
+
+      <section class="panel is-active" id="panel-glossary" role="tabpanel">
+        <div class="controls">
+          <div class="search-row">
+            <input
+              type="search"
+              id="glossary-search"
+              class="search-input"
+              placeholder="용어·약어·영문·설명 검색 (예: FHIR, SaMD, DPO, MCP, 수가)..."
+              aria-label="용어 검색"
+            />
+            <button type="button" class="pill-btn" id="glossary-reset">
+              초기화
+            </button>
+            <span class="count-badge" id="glossary-count">72 / 72</span>
+          </div>
+          <div class="filter-row" id="glossary-filters"></div>
+        </div>
+        <div class="grid" id="glossary-grid"></div>
+      </section>
+
+      <section class="panel" id="panel-agencies" role="tabpanel">
+        <div class="controls">
+          <div class="search-row">
+            <input
+              type="search"
+              id="agency-search"
+              class="search-input"
+              placeholder="기관명·도메인·활용 분야 검색 (예: 식약처, 심평원, FHIR, MONAI)..."
+              aria-label="기관 검색"
+            />
+            <span class="count-badge" id="agency-count">18 / 18</span>
+          </div>
+          <div class="filter-row" id="agency-filters"></div>
+        </div>
+        <div class="grid" id="agency-grid"></div>
+      </section>
+
+      <footer class="footnote">
+        기준 안내: 국내 제도·기관 정보는 2026년 공개 자료 기준으로 정리했습니다.
+        법령·수가·URL은 변경될 수 있으므로 대외 인용 시 각 기관의 최신 원문을 확인해 주세요.
+      </footer>
+    </main>
+
+    <script>
+      const GLOSSARY_CATS = [
+        "전체",
+        "의료산업",
+        "병원IT",
+        "데이터표준",
+        "규제·수가·보안",
+        "의료AI",
+        "LLM·에이전트",
+      ];
+
+      const TERMS = [
+        // 의료산업 (10)
+        { term: "상급종합병원", en: "Tertiary Hospital", cat: "의료산업", ref: "시리즈1 · 1편", desc: "중증질환 진료·교육·연구를 담당하는 3차 의료기관으로, 보건복지부가 3년마다 평가·지정합니다." },
+        { term: "진료협력병원 · 의뢰·회송", en: "Referral & Return System", cat: "의료산업", ref: "시리즈1 · 1편", desc: "상급종합병원과 협력해 환자를 보내고(의뢰) 급성기 치료 후 다시 돌려보내는(회송) 전달체계입니다." },
+        { term: "KOL", en: "Key Opinion Leader", cat: "의료산업", ref: "시리즈1 · 1편", desc: "학회·임상 연구 등에서 영향력을 가진 핵심 의료진으로 의료 B2B 도입 의사결정에 큰 역할을 합니다." },
+        { term: "PA 간호사", en: "Physician Assistant Nurse", cat: "의료산업", ref: "시리즈1 · 1편", desc: "의사의 지도·감독 아래 진료 지원 업무의 일부를 수행하는 진료지원 간호사입니다." },
+        { term: "수가", en: "Medical Fee Schedule", cat: "의료산업", ref: "시리즈1 · 5편", desc: "건강보험이 의료행위에 대해 지불하는 가격으로 상대가치점수 × 환산지수로 산정합니다." },
+        { term: "급여 / 비급여", en: "Covered / Non-covered", cat: "의료산업", ref: "시리즈1 · 5편", desc: "급여는 건강보험 적용 항목(정부 고시 가격), 비급여는 미적용 항목(병원이 가격 결정)입니다." },
+        { term: "건정심", en: "Health Insurance Policy Deliberation Committee", cat: "의료산업", ref: "시리즈1 · 5편", desc: "건강보험정책심의위원회. 보험료율·수가·급여 기준 등 주요 건강보험 정책을 의결합니다." },
+        { term: "DUR", en: "Drug Utilization Review", cat: "의료산업", ref: "시리즈1 · 3편", desc: "의약품 안전사용 서비스. 처방·조제 시 병용금기·연령금기·중복처방을 실시간 점검합니다." },
+        { term: "SOAP", en: "Subjective·Objective·Assessment·Plan", cat: "의료산업", ref: "시리즈1 · 3편", desc: "표준 진료기록 작성 형식으로 주관적 증상(S), 객관적 소견(O), 평가(A), 계획(P)으로 구성합니다." },
+        { term: "AX", en: "AI Transformation", cat: "의료산업", ref: "시리즈2 · 4편", desc: "단일 AI 도구 도입을 넘어 업무 프로세스·조직 운영 전반을 AI 중심으로 전환하는 전략입니다." },
+
+        // 병원IT (11)
+        { term: "HIS", en: "Hospital Information System", cat: "병원IT", ref: "시리즈1 · 3편", desc: "EMR·OCS·원무·행정·PACS 등 병원 내 정보시스템 전체를 아우르는 총칭입니다." },
+        { term: "OCS", en: "Order Communication System", cat: "병원IT", ref: "시리즈1 · 3편", desc: "처방전달시스템. 의사의 검사·약·수술 처방을 각 부서(약국·영상·검사실)로 전자 전달합니다." },
+        { term: "EMR / EHR", en: "Electronic Medical / Health Record", cat: "병원IT", ref: "시리즈1 · 3편", desc: "EMR은 단일 기관 전자의무기록, EHR은 의료기관 간 공유·연계 개념까지 확장한 전자건강기록입니다." },
+        { term: "PACS", en: "Picture Archiving and Communication System", cat: "병원IT", ref: "시리즈1 · 3편", desc: "X-ray·CT·MRI 등 DICOM 의료영상을 저장·전송·판독하는 영상정보시스템입니다." },
+        { term: "RIS / LIS / NIS", en: "Radiology / Lab / Nursing IS", cat: "병원IT", ref: "시리즈1 · 3편", desc: "각각 영상의학과(RIS), 진단검사의학과(LIS), 간호부(NIS)의 전문 업무 정보시스템입니다." },
+        { term: "CDW", en: "Clinical Data Warehouse", cat: "병원IT", ref: "시리즈1 · 3편", desc: "EMR·검사·처방 등 임상 데이터를 비식별·통합 적재해 연구·경영 분석에 활용하는 저장소입니다." },
+        { term: "CDSS", en: "Clinical Decision Support System", cat: "병원IT", ref: "시리즈1 · 3편", desc: "임상 데이터와 지식을 결합해 진단·처방·위험 예측 등 의료진 의사결정을 지원하는 시스템입니다." },
+        { term: "PHR", en: "Personal Health Record", cat: "병원IT", ref: "시리즈1 · 3편", desc: "개인건강기록. 환자가 직접 자신의 진료·복약·라이프로그를 관리(예: 나의 건강기록 앱)합니다." },
+        { term: "EAI", en: "Enterprise Application Integration", cat: "병원IT", ref: "시리즈1 · 4편", desc: "병원 내 여러 시스템 간 메시지(HL7 v2 등)를 변환·라우팅하는 중계 인터페이스 엔진입니다." },
+        { term: "진료정보교류", en: "Health Information Exchange (HIE)", cat: "병원IT", ref: "시리즈1 · 4편", desc: "환자 동의하에 의료기관 간 진료기록과 영상을 전자적으로 안전하게 주고받는 국가 사업입니다." },
+        { term: "건강정보 고속도로", en: "My Healthway", cat: "병원IT", ref: "시리즈1 · 4편", desc: "여러 병원에 흩어진 본인 진료기록을 표준 규격(FHIR)으로 조회·전송하는 의료 마이데이터 플랫폼입니다." },
+
+        // 데이터표준 (14)
+        { term: "DICOM", en: "Digital Imaging and Communications in Medicine", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "의료영상 파일 포맷과 네트워크 전송 프로토콜을 정의한 국제 표준입니다." },
+        { term: "DICOM 태그", en: "DICOM Tag (Group, Element)", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "(0010,0020) 환자 ID처럼 (그룹, 요소) 번호로 영상 메타데이터 항목을 식별합니다." },
+        { term: "Study / Series / Instance", en: "DICOM Information Hierarchy", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "DICOM 3계층 구조: 검사(Study) > 시리즈(Series) > 개별 영상 1장(Instance)." },
+        { term: "DICOMweb", en: "QIDO-RS · WADO-RS · STOW-RS", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "DICOM을 HTTP REST API로 제공하는 웹 표준. 검색(QIDO), 조회(WADO), 저장(STOW)으로 구성됩니다." },
+        { term: "MWL", en: "Modality Worklist", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "RIS가 영상촬영 장비(CT·MRI 등)에 촬영 대상 환자 목록을 자동으로 내려주는 DICOM 기능입니다." },
+        { term: "DICOM SR / SEG", en: "Structured Report / Segmentation", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "AI 분석 결과(구조화 보고서·분할 마스크)를 표준 형식으로 PACS에 저장할 때 사용합니다." },
+        { term: "HL7 v2 (ORM / ORU)", en: "Health Level Seven v2", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "병원 내부에서 널리 쓰는 파이프(|) 구분 메시지 표준. ORM은 처방, ORU는 검사 결과 메시지입니다." },
+        { term: "FHIR", en: "Fast Healthcare Interoperability Resources", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "JSON/XML과 REST API를 사용하는 HL7의 차세대 웹 기반 의료데이터 교환 표준('레고 블록')입니다." },
+        { term: "FHIR 리소스", en: "Patient · Encounter · Observation 등", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "FHIR의 최소 데이터 단위. Reference(참조)로 환자·내원·관찰·진단·처방 관계를 그래프처럼 연결합니다." },
+        { term: "KR CDI / KR Core", en: "Korea Core Data / Implementation Guide", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "한국 핵심교류데이터(14분류·80항목)와 이를 FHIR R4로 구현하는 국내 표준 프로파일입니다." },
+        { term: "USCDI / US Core", en: "US Core Data for Interoperability", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "미국의 핵심 교류 데이터 항목 정의(USCDI)와 FHIR 기반 구현 가이드(US Core)입니다." },
+        { term: "SMART on FHIR", en: "OAuth 2.0 App Integration on FHIR", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "OAuth 2.0 기반으로 외부 서드파티 앱이 EMR의 FHIR 데이터에 안전하게 접근하는 인증 규격입니다." },
+        { term: "Bulk Data ($export)", en: "FHIR Bulk Data Access", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "연구·AI 학습·인구집단 분석을 위해 FHIR 리소스를 대량으로 비동기 추출하는 규격입니다." },
+        { term: "SNOMED CT · LOINC · KOSTOM", en: "Clinical Terminology Standards", cat: "데이터표준", ref: "시리즈1 · 4편", desc: "임상 용어 국제 표준(SNOMED CT), 검사 항목 코드(LOINC), 국내 보건의료용어표준(KOSTOM)입니다." },
+
+        // 규제·수가·보안 (10)
+        { term: "SaMD", en: "Software as a Medical Device", cat: "규제·수가·보안", ref: "시리즈1 · 2편", desc: "하드웨어 없이 독립적으로 질병 진단·예측·치료를 수행하는 소프트웨어 의료기기입니다." },
+        { term: "DTx", en: "Digital Therapeutics", cat: "규제·수가·보안", ref: "시리즈1 · 2편", desc: "디지털치료기기. 임상 근거를 바탕으로 질환을 예방·관리·치료하는 처방형 소프트웨어입니다." },
+        { term: "IVD / POCT", en: "In Vitro Diagnostics / Point of Care", cat: "규제·수가·보안", ref: "시리즈1 · 2편", desc: "체외진단(혈액·검체 분석)과 환자 곁에서 즉시 결과를 얻는 현장진단(POCT)입니다." },
+        { term: "신의료기술평가", en: "New Health Technology Assessment", cat: "규제·수가·보안", ref: "시리즈1 · 5편", desc: "한국보건의료연구원(NECA)이 새로운 의료행위의 안전성과 유효성을 평가하는 절차입니다." },
+        { term: "혁신의료기기 · 혁신의료기술", en: "Innovative Medical Device / Tech", cat: "규제·수가·보안", ref: "시리즈1 · 5편", desc: "첨단기술 적용 기기 지정 제도 및 잠재가치를 인정해 임상현장 선진입을 허용하는 트랙입니다." },
+        { term: "시장 즉시진입 의료기술", en: "Immediate Market Entry Pathway", cat: "규제·수가·보안", ref: "시리즈1 · 5편", desc: "국제수준 임상평가를 거친 의료기기에 신의료기술평가를 유예해 허가 후 빠르게 사용하는 제도(2026.1.26 시행)." },
+        { term: "디지털의료제품법", en: "Digital Medical Products Act", cat: "규제·수가·보안", ref: "시리즈1 · 5편", desc: "AI·소프트웨어·디지털융합 의료기기의 특성을 반영한 국내 맞춤형 인허가·사후관리 법령입니다." },
+        { term: "IRB", en: "Institutional Review Board", cat: "규제·수가·보안", ref: "시리즈1 · 5편", desc: "기관생명윤리위원회. 의료데이터 2차 활용·임상연구의 윤리성과 개인정보 보호를 심의합니다." },
+        { term: "가명정보", en: "Pseudonymized Information", cat: "규제·수가·보안", ref: "시리즈1 · 5편", desc: "추가 정보 없이는 특정 개인을 알아볼 수 없게 처리한 정보로, 통계·과학 연구 등에 활용됩니다." },
+        { term: "CSAP / N2SF", en: "Cloud Security Assurance / National Network Security", cat: "규제·수가·보안", ref: "시리즈1 · 5편", desc: "공공 클라우드 보안인증(CSAP)과 데이터 등급 기반 국가 망 보안체계(N2SF)입니다." },
+
+        // 의료AI (8)
+        { term: "CNN / ViT", en: "Convolutional NN / Vision Transformer", cat: "의료AI", ref: "시리즈2 · 1편", desc: "CNN은 인접 픽셀의 국소 특징을, ViT는 이미지 패치 간 전역 관계를 학습하는 대표 비전 구조입니다." },
+        { term: "Segmentation / Dice", en: "Semantic Segmentation & Dice Coefficient", cat: "의료AI", ref: "시리즈2 · 1편", desc: "픽셀 단위로 병변·장기 영역을 분할하는 태스크와 예측·정답 겹침도를 측정하는 대표 지표입니다." },
+        { term: "GAN / CycleGAN", en: "Generative Adversarial Network", cat: "의료AI", ref: "시리즈2 · 1편", desc: "생성기와 판별기의 경쟁 학습으로 저화질 영상 개선·스타일 변환·데이터 합성에 쓰입니다." },
+        { term: "SAM / SAM2", en: "Segment Anything Model", cat: "의료AI", ref: "시리즈2 · 1편", desc: "점·박스 프롬프트만으로 영역을 즉시 분할하는 파운데이션 모델로 의료 라벨링 효율을 크게 높입니다." },
+        { term: "On-Device / On-Premise / Cloud", en: "AI Inference Deployment Tiers", cat: "의료AI", ref: "시리즈2 · 2편", desc: "보안·지연시간·비용·모델 크기에 따라 기기 내장, 병원 서버, 클라우드 API 중 선택합니다." },
+        { term: "TensorRT / OpenVINO / ONNX", en: "Inference Optimization Engines", cat: "의료AI", ref: "시리즈2 · 2편", desc: "각각 NVIDIA GPU, Intel CPU, 프레임워크 호환 추론을 가속화하는 대표 최적화 런타임입니다." },
+        { term: "연합학습", en: "Federated Learning", cat: "의료AI", ref: "시리즈2 · 4편", desc: "환자 데이터를 병원 밖으로 옮기지 않고 각 기관에서 모델만 학습한 뒤 가중치를 결합하는 방식입니다." },
+        { term: "앰비언트 AI (AI 스크라이브)", en: "Ambient Clinical Documentation", cat: "의료AI", ref: "시리즈2 · 4편", desc: "진료실 대화를 음성인식·LLM으로 분석해 의무기록 초안을 자동 작성하는 대표 병원 AX 기능입니다." },
+
+        // LLM·에이전트 (19)
+        { term: "Transformer / Self-Attention", en: "Attention Is All You Need (2017)", cat: "LLM·에이전트", ref: "시리즈3 · 1편", desc: "RNN을 제거하고 Q·K·V 내적과 Multi-Head 병렬 연산으로 장거리 문맥을 한 번에 처리하는 아키텍처입니다." },
+        { term: "Tokenizer", en: "Subword Tokenization (BPE 등)", cat: "LLM·에이전트", ref: "시리즈3 · 1편", desc: "문장을 LLM이 처리하는 숫자 단위(토큰)로 분할하며 한국어 효율이 API 비용·속도에 직결됩니다." },
+        { term: "CLM", en: "Causal Language Modeling", cat: "LLM·에이전트", ref: "시리즈3 · 2편", desc: "이전 토큰을 보고 다음 토큰을 예측하도록 Cross-Entropy Loss로 사전학습하는 방식입니다." },
+        { term: "SFT", en: "Supervised Fine-Tuning", cat: "LLM·에이전트", ref: "시리즈3 · 2편", desc: "질문-정답 Instruction 데이터셋으로 사전학습 모델이 지시 형식을 따르도록 미세조정합니다." },
+        { term: "RLHF / DPO / RBRM", en: "Preference Alignment Methods", cat: "LLM·에이전트", ref: "시리즈3 · 2편", desc: "인간 피드백 강화학습(RLHF), 보상 모델 없는 직접 정렬(DPO), 규칙 기반 보상 모델(RBRM)입니다." },
+        { term: "MoE", en: "Mixture of Experts", cat: "LLM·에이전트", ref: "시리즈3 · 2편", desc: "Router가 토큰마다 상위 k개 Expert FFN만 활성화해 큰 모델 성능과 빠른 추론을 동시에 얻습니다." },
+        { term: "MQA / GQA", en: "Multi-Query / Grouped-Query Attention", cat: "LLM·에이전트", ref: "시리즈3 · 2편", desc: "KV 헤드를 공유해 KV Cache 메모리와 추론 지연시간을 줄이는 현대 LLM 핵심 구조입니다." },
+        { term: "Speculative Decoding", en: "Draft + Target Verification", cat: "LLM·에이전트", ref: "시리즈3 · 2편", desc: "작은 Draft 모델이 초안을 빠르게 생성하고 큰 Target 모델이 병렬 검수해 품질 손실 없이 가속합니다." },
+        { term: "Knowledge Distillation", en: "Teacher → Student Compression", cat: "LLM·에이전트", ref: "시리즈3 · 2편", desc: "큰 Teacher 모델의 출력 확률 분포(Soft Label)를 작은 Student 모델에 이식해 압축합니다." },
+        { term: "Quantization (PTQ / QAT)", en: "FP32 → BF16 / FP16 / INT8 / Dynamic", cat: "LLM·에이전트", ref: "시리즈3 · 2편", desc: "가중치 비트 수를 줄여 VRAM과 비용을 낮추는 기법. 사후 보정(PTQ)과 재학습(QAT)이 있습니다." },
+        { term: "Test-Time Compute (o1 · R1)", en: "Reasoning LLM Paradigm", cat: "LLM·에이전트", ref: "시리즈3 · 3편", desc: "답변 생성 시점에 더 많은 사고 토큰(CoT)을 투입해 수학·코딩·논리 정밀도를 높이는 방식입니다." },
+        { term: "Vector RAG (pgvector)", en: "Retrieval-Augmented Generation", cat: "LLM·에이전트", ref: "시리즈4 · 1편", desc: "문서 청크를 임베딩 벡터로 저장하고 질문과 유사한 근거를 찾아 LLM에 제공하는 오픈북 패턴입니다." },
+        { term: "LLM Wiki", en: "Pre-compiled Markdown Wiki", cat: "LLM·에이전트", ref: "시리즈4 · 1편", desc: "수집 시점에 LLM이 주제별 요약 위키를 작성하고 출처 파일명을 달아 사람과 함께 관리하는 패턴입니다." },
+        { term: "GraphRAG (Neo4j)", en: "Knowledge Graph + Text2Cypher", cat: "LLM·에이전트", ref: "시리즈4 · 1편", desc: "엔티티·관계를 고정 스키마 그래프에 저장하고 Cypher 질의로 관계·비교·집계 질문을 해결합니다." },
+        { term: "Context Engineering", en: "Write · Select · Compress · Isolate", cat: "LLM·에이전트", ref: "시리즈4 · 2편", desc: "매 단계 LLM에 무엇을 보여주고 무엇을 덜어낼지 설계하는 실전 에이전트 품질 전략입니다." },
+        { term: "Tool Calling", en: "Function Calling", cat: "LLM·에이전트", ref: "시리즈4 · 2편", desc: "LLM이 JSON Schema 기반으로 호출할 도구·인자를 결정하고, 앱이 실제 실행 결과를 반환하는 규약입니다." },
+        { term: "MCP", en: "Model Context Protocol ('AI의 USB-C')", cat: "LLM·에이전트", ref: "시리즈4 · 3편", desc: "Tools·Resources·Prompts를 JSON-RPC(stdio/HTTP)로 표준화해 N×M 연동을 N+M으로 줄이는 규격입니다." },
+        { term: "SKILL (SKILL.md)", en: "Agent Skills · Progressive Disclosure", cat: "LLM·에이전트", ref: "시리즈4 · 3편", desc: "업무 절차·참조·스크립트를 폴더로 묶어 필요 시 단계적으로 로드하는 경량 지침 패키지입니다." },
+        { term: "A2A / AG-UI", en: "Agent-to-Agent / Agent-User UI", cat: "LLM·에이전트", ref: "시리즈4 · 3편", desc: "에이전트 간 협업(Agent Card·작업 위임)을 위한 A2A와 사용자 화면·승인 연동을 위한 AG-UI 규격입니다." },
+      ];
+
+      const AGENCY_CATS = ["전체", "국내 정부·공공", "국내 전문 매체", "국제 표준 · AI 오픈 생태계"];
+
+      const AGENCIES = [
+        { name: "보건복지부", en: "MOHW", cat: "국내 정부·공공", url: "https://www.mohw.go.kr", desc: "보건의료 정책, 의료 전달체계 개편, 디지털의료·시범사업 공고" },
+        { name: "식품의약품안전처 의료기기전자민원창구", en: "MFDS eMEDI", cat: "국내 정부·공공", url: "https://emedi.mfds.go.kr", desc: "의료기기·SaMD 허가·인증 현황, 디지털의료제품법 가이드라인" },
+        { name: "건강보험심사평가원", en: "HIRA · 보건의료빅데이터개방시스템", cat: "국내 정부·공공", url: "https://www.hira.or.kr", desc: "요양기관 현황, 진료비 통계, 급여·수가 기준 조회" },
+        { name: "국민건강보험공단", en: "NHIS", cat: "국내 정부·공공", url: "https://www.nhis.or.kr", desc: "건강보험 주요 통계, 건강검진 및 자격·급여 정보" },
+        { name: "한국보건의료연구원", en: "NECA", cat: "국내 정부·공공", url: "https://www.neca.re.kr", desc: "신의료기술평가, 혁신의료기술·시장 즉시진입 평가 결과" },
+        { name: "한국보건의료정보원", en: "KHIS", cat: "국내 정부·공공", url: "https://www.k-his.or.kr", desc: "EMR 인증제, 진료정보교류, 건강정보 고속도로, KR CDI·KR Core" },
+        { name: "한국보건산업진흥원", en: "KHIDI", cat: "국내 정부·공공", url: "https://www.khidi.or.kr", desc: "보건산업 통계, 의료 AI·디지털헬스 R&D 및 지원사업 공고" },
+        { name: "NIA / NIPA", en: "한국지능정보사회진흥원 · 정보통신산업진흥원", cat: "국내 정부·공공", url: "https://www.nia.or.kr", desc: "공공 클라우드·AI 데이터(AI Hub)·디지털 전환 지원사업 공모" },
+        { name: "나라장터", en: "KONEPS (G2B)", cat: "국내 정부·공공", url: "https://www.g2b.go.kr", desc: "공공 의료기관·국립대병원 IT·AI 입찰 공고 및 사전규격 조회" },
+        { name: "국내 의료 전문 매체 모음", en: "메디칼타임즈·메디게이트뉴스·청년의사·데일리메디·의학신문", cat: "국내 전문 매체", url: "https://www.medicaltimes.com", desc: "병원 현장 동향, 수가·정책 변화, 의료 AI 도입 기사 모니터링" },
+        { name: "HL7 FHIR 공식 사양", en: "HL7 FHIR R4 / R5", cat: "국제 표준 · AI 오픈 생태계", url: "https://hl7.org/fhir/", desc: "FHIR 리소스 정의, RESTful API 규격, 구현 가이드(IG) 원문" },
+        { name: "DICOM Standard", en: "NEMA / DICOM", cat: "국제 표준 · AI 오픈 생태계", url: "https://www.dicomstandard.org", desc: "의료영상 포맷, 태그 사전, DICOMweb(QIDO/WADO/STOW) 표준 문서" },
+        { name: "SNOMED CT · LOINC", en: "SNOMED International · Regenstrief", cat: "국제 표준 · AI 오픈 생태계", url: "https://www.snomed.org", desc: "임상 용어 체계 및 진단검사 코드 국제 표준 레퍼런스" },
+        { name: "Project MONAI", en: "Medical Open Network for AI", cat: "국제 표준 · AI 오픈 생태계", url: "https://github.com/Project-MONAI", desc: "PyTorch 기반 의료영상 3D 분할·전처리·학습 오픈소스 프레임워크" },
+        { name: "Hugging Face", en: "Open Models & Datasets", cat: "국제 표준 · AI 오픈 생태계", url: "https://huggingface.co", desc: "오픈 웨이트 LLM·비전 모델(transformers, timm) 및 공개 데이터셋 저장소" },
+        { name: "Artificial Analysis", en: "LLM Benchmarks & Pricing", cat: "국제 표준 · AI 오픈 생태계", url: "https://artificialanalysis.ai", desc: "모델별 지능 지수, 출력 속도(tok/s), 입력·출력 토큰 단가 비교" },
+        { name: "Model Context Protocol (MCP)", en: "Official Spec & Servers", cat: "국제 표준 · AI 오픈 생태계", url: "https://modelcontextprotocol.io", desc: "MCP 공식 아키텍처 사양, SDK 및 오픈소스 서버 레지스트리" },
+        { name: "Agent Skills · A2A", en: "agentskills.io · a2a-protocol.org", cat: "국제 표준 · AI 오픈 생태계", url: "https://agentskills.io", desc: "SKILL.md 오픈 스펙 및 에이전트 간 협업(A2A) 프로토콜 표준" },
+      ];
+
+      let activeGlossaryCat = "전체";
+      let activeAgencyCat = "전체";
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderFilterPills(containerId, cats, activeCat, onPick) {
+        const el = document.getElementById(containerId);
+        el.innerHTML = "";
+        cats.forEach(cat => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pill-btn" + (cat === activeCat ? " is-active" : "");
+          btn.textContent = cat;
+          btn.addEventListener("click", () => onPick(cat));
+          el.appendChild(btn);
+        });
+      }
+
+      function renderGlossary() {
+        const q = document
+          .getElementById("glossary-search")
+          .value.trim()
+          .toLowerCase();
+        const filtered = TERMS.filter(item => {
+          const matchCat =
+            activeGlossaryCat === "전체" || item.cat === activeGlossaryCat;
+          const hay = (
+            item.term +
+            " " +
+            item.en +
+            " " +
+            item.desc +
+            " " +
+            item.cat
+          ).toLowerCase();
+          return matchCat && (!q || hay.includes(q));
+        });
+        document.getElementById("glossary-count").textContent =
+          `${filtered.length} / ${TERMS.length}`;
+        const grid = document.getElementById("glossary-grid");
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="empty">검색 조건에 맞는 용어가 없습니다. 다른 키워드나 카테고리를 선택해 보세요.</div>`;
+          return;
+        }
+        grid.innerHTML = filtered
+          .map(
+            t => `
+          <article class="term-card">
+            <div class="term-head">
+              <h2 class="term-title">${esc(t.term)}</h2>
+              <span class="term-cat">${esc(t.cat)}</span>
+            </div>
+            <div class="term-en">${esc(t.en)}</div>
+            <p class="term-desc">${esc(t.desc)}</p>
+            <div class="term-foot">
+              <span class="ref-pill">${esc(t.ref)}</span>
+            </div>
+          </article>
+        `
+          )
+          .join("");
+      }
+
+      function renderAgencies() {
+        const q = document
+          .getElementById("agency-search")
+          .value.trim()
+          .toLowerCase();
+        const filtered = AGENCIES.filter(item => {
+          const matchCat =
+            activeAgencyCat === "전체" || item.cat === activeAgencyCat;
+          const hay = (
+            item.name +
+            " " +
+            item.en +
+            " " +
+            item.desc +
+            " " +
+            item.url
+          ).toLowerCase();
+          return matchCat && (!q || hay.includes(q));
+        });
+        document.getElementById("agency-count").textContent =
+          `${filtered.length} / ${AGENCIES.length}`;
+        const grid = document.getElementById("agency-grid");
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="empty">일치하는 기관·정보원이 없습니다.</div>`;
+          return;
+        }
+        grid.innerHTML = filtered
+          .map(
+            a => `
+          <article class="agency-card">
+            <div class="term-head">
+              <h2 class="term-title">${esc(a.name)}</h2>
+              <span class="term-cat">${esc(a.cat)}</span>
+            </div>
+            <div class="term-en">${esc(a.en)}</div>
+            <p class="term-desc">${esc(a.desc)}</p>
+            <a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.url)} ↗</a>
+          </article>
+        `
+          )
+          .join("");
+      }
+
+      // View tab switch
+      document.querySelectorAll(".view-tabs [data-view]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const view = btn.getAttribute("data-view");
+          document.querySelectorAll(".view-tabs [data-view]").forEach(b => {
+            b.setAttribute("aria-selected", b === btn ? "true" : "false");
+          });
+          document
+            .getElementById("panel-glossary")
+            .classList.toggle("is-active", view === "glossary");
+          document
+            .getElementById("panel-agencies")
+            .classList.toggle("is-active", view === "agencies");
+        });
+      });
+
+      document
+        .getElementById("glossary-search")
+        .addEventListener("input", renderGlossary);
+      document
+        .getElementById("glossary-reset")
+        .addEventListener("click", () => {
+          document.getElementById("glossary-search").value = "";
+          activeGlossaryCat = "전체";
+          renderFilterPills(
+            "glossary-filters",
+            GLOSSARY_CATS,
+            activeGlossaryCat,
+            pickGlossaryCat
+          );
+          renderGlossary();
+        });
+      document
+        .getElementById("agency-search")
+        .addEventListener("input", renderAgencies);
+
+      function pickGlossaryCat(cat) {
+        activeGlossaryCat = cat;
+        renderFilterPills(
+          "glossary-filters",
+          GLOSSARY_CATS,
+          activeGlossaryCat,
+          pickGlossaryCat
+        );
+        renderGlossary();
+      }
+
+      function pickAgencyCat(cat) {
+        activeAgencyCat = cat;
+        renderFilterPills(
+          "agency-filters",
+          AGENCY_CATS,
+          activeAgencyCat,
+          pickAgencyCat
+        );
+        renderAgencies();
+      }
+
+      // Theme sync (parent blog postMessage + standalone toggle)
+      const themeBtn = document.getElementById("theme-toggle");
+      function applyTheme(theme) {
+        const next = theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", next);
+        themeBtn.textContent = next === "dark" ? "☀️ 라이트 모드" : "🌙 다크 모드";
+      }
+
+      themeBtn.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      window.addEventListener("message", event => {
+        if (event.data?.type === "astro-blog-theme") {
+          applyTheme(event.data.theme);
+        }
+      });
+
+      // Init
+      renderFilterPills(
+        "glossary-filters",
+        GLOSSARY_CATS,
+        activeGlossaryCat,
+        pickGlossaryCat
+      );
+      renderFilterPills(
+        "agency-filters",
+        AGENCY_CATS,
+        activeAgencyCat,
+        pickAgencyCat
+      );
+      renderGlossary();
+      renderAgencies();
+    </script>
+  </body>
+</html>

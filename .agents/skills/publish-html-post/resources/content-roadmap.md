@@ -150,7 +150,7 @@
   - **계획 그래픽**: ① On-device vs On-premise vs Cloud 결정 트리 SVG ② 모델 성능 vs 속도·데이터 확보 전략 비교표 ③ Docker·Git·AI 페어프로그래밍 실무 스택 카드 ④ 커리어·미래 준비 Q&A 아코디언 위젯
   - **정제 포인트**: 원자료의 보조 개인 이메일 및 실명/소속 노출 금지 (`arapodcho@gmail.com`만 허용)
 
-- [ ] **#18** · `healthcare-ai-glossary-and-agencies`
+- [x] **#18** · `healthcare-ai-glossary-and-agencies`
   - **제목**: 의료 IT·규제·AI 실무 용어집 & 핵심 기관 레퍼런스
   - **분류**: `practice-notes` / `glossary-refs` · **모드**: `html-standalone` (`public/html/healthcare-ai-glossary-and-agencies/index.html` + wrapper `.md`)
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 의료사업 노하우/부록_용어집·주요기관.docx`, `1~5권` 핵심 용어·출처 기관 정리
