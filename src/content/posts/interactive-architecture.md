@@ -6,6 +6,8 @@ tags:
   - html
   - standalone
   - architecture
+category: "ai"
+subcategory: "llm-agents"
 contentType: "html-standalone"
 htmlPage: "html/interactive-architecture/index.html"
 htmlHeight: "auto"

@@ -1,0 +1,142 @@
+---
+import type { GetStaticPaths } from "astro";
+import { getCollection } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Main from "@/components/Main.astro";
+import Card from "@/components/Card.astro";
+import {
+  TAXONOMY,
+  type CategoryDef,
+  type SubcategoryDef,
+} from "@/data/taxonomy";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import config from "@/config";
+
+export const getStaticPaths = (() => {
+  return TAXONOMY.flatMap(category =>
+    category.subcategories.map(subcategory => ({
+      params: { category: category.id, subcategory: subcategory.id },
+      props: { category, subcategory },
+    }))
+  );
+}) satisfies GetStaticPaths;
+
+type Props = {
+  category: CategoryDef;
+  subcategory: SubcategoryDef;
+};
+
+const { category, subcategory } = Astro.props;
+const locale = Astro.currentLocale ?? config.site.lang;
+
+const allPosts = getSortedPosts(await getCollection("posts"));
+const categoryPosts = allPosts.filter(
+  p => (p.data.category ?? "etc") === category.id
+);
+const subPosts = categoryPosts.filter(
+  p => p.data.subcategory === subcategory.id
+);
+---
+
+<Layout
+  title={`${subcategory.label} · ${category.shortLabel} | ${config.site.title}`}
+  description={subcategory.description}
+>
+  <Header />
+  <Main
+    pageTitle={`${category.shortLabel} / ${subcategory.label}`}
+    pageDesc={subcategory.description}
+  >
+    <!-- Hierarchy Breadcrumb -->
+    <nav
+      aria-label="경로"
+      class="text-muted-foreground mb-5 flex flex-wrap items-center gap-1.5 font-mono text-xs"
+    >
+      <a
+        href={getRelativeLocaleUrl(locale, "topics")}
+        class="hover:text-accent no-underline transition-colors"
+      >
+        하이라키
+      </a>
+      <span>/</span>
+      <a
+        href={getRelativeLocaleUrl(locale, `categories/${category.id}`)}
+        class="hover:text-accent no-underline transition-colors"
+      >
+        {category.label}
+      </a>
+      <span>/</span>
+      <span class="text-foreground font-semibold">{subcategory.label}</span>
+    </nav>
+
+    <!-- Subcategory Switcher -->
+    <div
+      class="border-border/80 bg-surface-subtle/50 mb-8 flex flex-wrap items-center gap-2 rounded-xl border p-3"
+    >
+      <a
+        href={getRelativeLocaleUrl(locale, `categories/${category.id}`)}
+        class="border-border bg-surface text-foreground hover:border-accent hover:text-accent inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium no-underline transition-colors"
+      >
+        전체 ({categoryPosts.length})
+      </a>
+      {
+        category.subcategories.map(sub => {
+          const count = categoryPosts.filter(
+            p => p.data.subcategory === sub.id
+          ).length;
+          const isCurrent = sub.id === subcategory.id;
+          return (
+            <a
+              href={getRelativeLocaleUrl(
+                locale,
+                `categories/${category.id}/${sub.id}`
+              )}
+              class:list={[
+                "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs no-underline transition-colors",
+                isCurrent
+                  ? "border-accent bg-accent text-accent-foreground font-semibold"
+                  : "border-border bg-surface text-foreground hover:border-accent hover:text-accent font-medium",
+              ]}
+            >
+              <span>{sub.label}</span>
+              <span class="font-mono text-[11px] opacity-80">({count})</span>
+            </a>
+          );
+        })
+      }
+    </div>
+
+    <!-- Chronological Post List -->
+    {
+      subPosts.length === 0 ? (
+        <div class="border-border/80 bg-surface rounded-xl border p-8 text-center">
+          <p class="text-foreground font-medium">
+            아직 &ldquo;{subcategory.label}&rdquo; 세부 분야에 등록된 글이
+            없습니다.
+          </p>
+          <p class="text-muted-foreground mt-1.5 text-sm">
+            글 Frontmatter에{" "}
+            <code class="bg-surface-subtle rounded px-1.5 py-0.5 font-mono text-xs">
+              category: &quot;{category.id}&quot;
+            </code>{" "}
+            와{" "}
+            <code class="bg-surface-subtle rounded px-1.5 py-0.5 font-mono text-xs">
+              subcategory: &quot;{subcategory.id}&quot;
+            </code>
+            를 지정하면 이곳에 표시됩니다.
+          </p>
+        </div>
+      ) : (
+        <ul>
+          {subPosts.map(post => (
+            <Card {...post} />
+          ))}
+        </ul>
+      )
+    }
+  </Main>
+  <Footer />
+</Layout>

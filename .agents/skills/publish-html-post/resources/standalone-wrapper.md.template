@@ -5,6 +5,8 @@ description: "이 독립형 HTML 페이지가 무엇을 보여주는지 간략�
 tags:
   - html
   - standalone
+category: "ai"
+subcategory: "llm-agents"
 contentType: "html-standalone"
 htmlPage: "html/<slug>/index.html"
 htmlHeight: "auto"

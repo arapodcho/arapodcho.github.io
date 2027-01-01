@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Breadcrumb from "@/components/Breadcrumb.astro";
@@ -8,6 +9,7 @@ import Main from "@/components/Main.astro";
 import Card from "@/components/Card.astro";
 import Footer from "@/components/Footer.astro";
 import Pagination from "@/components/Pagination.astro";
+import { TAXONOMY } from "@/data/taxonomy";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
@@ -29,6 +31,34 @@ const t = useTranslations(locale);
   <Breadcrumb />
 
   <Main pageTitle={t.pages.postsTitle} pageDesc={t.pages.postsDesc}>
+    <nav
+      aria-label="분야별 바로가기"
+      class="mb-6 flex flex-wrap items-center gap-2"
+    >
+      <span
+        class="border-accent bg-accent text-accent-foreground inline-flex items-center rounded-lg border px-3 py-1.5 text-xs font-semibold"
+      >
+        전체 (시간순)
+      </span>
+      {
+        TAXONOMY.map(cat => (
+          <a
+            href={getRelativeLocaleUrl(locale, `categories/${cat.id}`)}
+            class="border-border bg-surface text-foreground hover:border-accent hover:text-accent inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium no-underline transition-colors"
+          >
+            <span class="text-accent font-mono text-[10px]">{cat.index}</span>
+            <span>{cat.shortLabel}</span>
+          </a>
+        ))
+      }
+      <a
+        href={getRelativeLocaleUrl(locale, "topics")}
+        class="border-border bg-surface-subtle text-muted-foreground hover:border-accent hover:text-accent ms-auto rounded-lg border px-3 py-1.5 font-mono text-xs no-underline transition-colors"
+      >
+        하이라키 지도 &rarr;
+      </a>
+    </nav>
+
     <ul>
       {page.data.map(data => <Card {...data} />)}
     </ul>

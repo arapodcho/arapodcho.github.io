@@ -1,0 +1,287 @@
+---
+import { getCollection } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Main from "@/components/Main.astro";
+import Datetime from "@/components/Datetime.astro";
+import { TAXONOMY } from "@/data/taxonomy";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import config from "@/config";
+
+const locale = Astro.currentLocale ?? config.site.lang;
+const allPosts = getSortedPosts(await getCollection("posts"));
+
+const domainTree = TAXONOMY.map(cat => {
+  const catPosts = allPosts.filter(p => (p.data.category ?? "etc") === cat.id);
+  const subGroups = cat.subcategories.map(sub => ({
+    ...sub,
+    posts: catPosts.filter(p => p.data.subcategory === sub.id),
+  }));
+  const validSubIds = new Set(cat.subcategories.map(s => s.id));
+  const generalPosts = catPosts.filter(
+    p => !p.data.subcategory || !validSubIds.has(p.data.subcategory)
+  );
+  return {
+    ...cat,
+    totalCount: catPosts.length,
+    subGroups,
+    generalPosts,
+  };
+});
+---
+
+<Layout
+  title={`하이라키 탐색 | ${config.site.title}`}
+  description="의료기술, AI, 소프트웨어 아키텍처, 기술 자문·교육, 인사이트 5대 분야의 전체 글 하이라키 지도입니다."
+>
+  <Header />
+  <Main
+    pageTitle="하이라키 탐색"
+    pageDesc="5대 전문 분야와 세부 주제 트리 구조로 전체 아티클과 HTML 리포트를 한눈에 찾아봅니다."
+  >
+    <!-- Quick Domain Jump & Filter Controls -->
+    <div
+      class="border-border/80 bg-surface mb-8 flex flex-col gap-4 rounded-xl border p-4 sm:p-5"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span
+          class="text-accent font-mono text-[11px] font-semibold tracking-wider uppercase"
+        >
+          Knowledge Hierarchy &middot; {allPosts.length} Posts
+        </span>
+        <button
+          id="toggle-empty-nodes"
+          type="button"
+          data-hide-empty="false"
+          class="border-border bg-background text-muted-foreground hover:border-accent hover:text-accent rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors"
+        >
+          글이 있는 항목만 보기
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        {
+          domainTree.map(cat => (
+            <a
+              href={`#domain-${cat.id}`}
+              class="border-border bg-background hover:border-accent hover:text-accent inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium no-underline transition-colors"
+            >
+              <span class="text-accent font-mono text-[10px]">{cat.index}</span>
+              <span>{cat.shortLabel}</span>
+              <span class="bg-surface-subtle text-muted-foreground rounded-full px-1.5 py-0.5 font-mono text-[10px]">
+                {cat.totalCount}
+              </span>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+
+    <!-- 2-Level Hierarchy Tree -->
+    <div class="space-y-6" id="hierarchy-tree">
+      {
+        domainTree.map(cat => (
+          <section
+            id={`domain-${cat.id}`}
+            data-has-posts={cat.totalCount > 0 ? "true" : "false"}
+            class="border-border/90 bg-surface scroll-mt-24 overflow-hidden rounded-xl border"
+          >
+            <div class="border-border/80 bg-surface-subtle/50 flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-accent font-mono text-xs font-semibold tracking-wider">
+                    {cat.index} / {cat.en}
+                  </span>
+                  <span class="bg-background border-border text-muted-foreground rounded-full border px-2 py-0.5 font-mono text-[11px]">
+                    {cat.totalCount}건
+                  </span>
+                </div>
+                <h2 class="text-foreground mt-1 text-xl font-bold tracking-tight">
+                  {cat.label}
+                </h2>
+                <p class="text-muted-foreground mt-1 text-xs leading-relaxed sm:text-sm">
+                  {cat.description}
+                </p>
+              </div>
+              <a
+                href={getRelativeLocaleUrl(locale, `categories/${cat.id}`)}
+                class="border-border bg-surface text-foreground hover:border-accent hover:text-accent shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium no-underline transition-colors"
+              >
+                시간순 전체 보기 &rarr;
+              </a>
+            </div>
+
+            <div class="divide-border/70 divide-y px-5 py-2">
+              {cat.subGroups.map(sub => (
+                <details
+                  open={sub.posts.length > 0}
+                  data-has-posts={sub.posts.length > 0 ? "true" : "false"}
+                  class="group py-3.5"
+                >
+                  <summary class="flex cursor-pointer list-none items-center justify-between gap-3 select-none">
+                    <div class="flex min-w-0 items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        class="text-accent font-mono text-xs transition-transform group-open:rotate-90"
+                      >
+                        &#9656;
+                      </span>
+                      <div class="min-w-0">
+                        <span class="text-foreground group-hover:text-accent font-semibold transition-colors">
+                          {sub.label}
+                        </span>
+                        <span class="text-muted-foreground ms-2 hidden text-xs sm:inline">
+                          {sub.description}
+                        </span>
+                      </div>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                      <span class="bg-surface-subtle text-muted-foreground rounded-full px-2 py-0.5 font-mono text-[11px]">
+                        {sub.posts.length}
+                      </span>
+                      <a
+                        href={getRelativeLocaleUrl(
+                          locale,
+                          `categories/${cat.id}/${sub.id}`
+                        )}
+                        class="text-muted-foreground hover:text-accent font-mono text-[11px] no-underline transition-colors"
+                      >
+                        목록 &rarr;
+                      </a>
+                    </div>
+                  </summary>
+
+                  <div class="border-border/80 mt-3 ms-2 border-s-2 ps-4">
+                    {sub.posts.length === 0 ? (
+                      <p class="text-muted-foreground/75 py-1 text-xs">
+                        아직 이 세부 분야에 등록된 글이 없습니다.
+                      </p>
+                    ) : (
+                      <ul class="space-y-2.5">
+                        {sub.posts.map(post => {
+                          const href = getPostUrl(
+                            post.id,
+                            post.filePath,
+                            locale
+                          );
+                          const isStandalone =
+                            post.data.contentType === "html-standalone" ||
+                            Boolean(post.data.htmlPage);
+                          const isHybrid =
+                            post.data.contentType === "html-hybrid";
+
+                          return (
+                            <li class="flex flex-col justify-between gap-1 py-1 sm:flex-row sm:items-center sm:gap-4">
+                              <div class="flex min-w-0 flex-wrap items-center gap-2">
+                                <a
+                                  href={href}
+                                  class="text-foreground hover:text-accent truncate text-sm font-medium no-underline transition-colors"
+                                >
+                                  {post.data.title}
+                                </a>
+                                {isStandalone && (
+                                  <span class="border-accent/30 bg-accent/10 text-accent rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium">
+                                    Standalone HTML
+                                  </span>
+                                )}
+                                {!isStandalone && isHybrid && (
+                                  <span class="border-border bg-surface-subtle text-foreground/80 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium">
+                                    HTML Hybrid
+                                  </span>
+                                )}
+                              </div>
+                              <div class="text-muted-foreground shrink-0 font-mono text-xs">
+                                <Datetime
+                                  pubDatetime={post.data.pubDatetime}
+                                  modDatetime={post.data.modDatetime}
+                                  timezone={post.data.timezone}
+                                  size="sm"
+                                />
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                </details>
+              ))}
+
+              {cat.generalPosts.length > 0 && (
+                <details open class="group py-3.5" data-has-posts="true">
+                  <summary class="flex cursor-pointer list-none items-center justify-between gap-3 select-none">
+                    <div class="flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        class="text-accent font-mono text-xs transition-transform group-open:rotate-90"
+                      >
+                        &#9656;
+                      </span>
+                      <span class="text-foreground font-semibold">
+                        일반 · 미분류
+                      </span>
+                    </div>
+                    <span class="bg-surface-subtle text-muted-foreground rounded-full px-2 py-0.5 font-mono text-[11px]">
+                      {cat.generalPosts.length}
+                    </span>
+                  </summary>
+                  <div class="border-border/80 mt-3 ms-2 border-s-2 ps-4">
+                    <ul class="space-y-2.5">
+                      {cat.generalPosts.map(post => (
+                        <li class="flex flex-col justify-between gap-1 py-1 sm:flex-row sm:items-center sm:gap-4">
+                          <a
+                            href={getPostUrl(post.id, post.filePath, locale)}
+                            class="text-foreground hover:text-accent truncate text-sm font-medium no-underline transition-colors"
+                          >
+                            {post.data.title}
+                          </a>
+                          <div class="text-muted-foreground shrink-0 font-mono text-xs">
+                            <Datetime
+                              pubDatetime={post.data.pubDatetime}
+                              modDatetime={post.data.modDatetime}
+                              timezone={post.data.timezone}
+                              size="sm"
+                            />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              )}
+            </div>
+          </section>
+        ))
+      }
+    </div>
+  </Main>
+  <Footer />
+</Layout>
+
+<script>
+  function initHierarchyFilter() {
+    const btn = document.getElementById("toggle-empty-nodes");
+    const tree = document.getElementById("hierarchy-tree");
+    if (!btn || !tree) return;
+
+    btn.addEventListener("click", () => {
+      const nextHide = btn.dataset.hideEmpty !== "true";
+      btn.dataset.hideEmpty = String(nextHide);
+      btn.textContent = nextHide
+        ? "전체 하이라키 보기"
+        : "글이 있는 항목만 보기";
+
+      tree
+        .querySelectorAll<HTMLElement>("[data-has-posts='false']")
+        .forEach(el => {
+          el.classList.toggle("hidden", nextHide);
+        });
+    });
+  }
+
+  initHierarchyFilter();
+  document.addEventListener("astro:after-swap", initHierarchyFilter);
+</script>

@@ -9,6 +9,7 @@ import Footer from "@/components/Footer.astro";
 import Socials from "@/components/Socials.astro";
 import Card from "@/components/Card.astro";
 import LinkButton from "@/components/LinkButton.astro";
+import { TAXONOMY } from "@/data/taxonomy";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
@@ -24,32 +25,10 @@ const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
 const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 const homePath = getRelativeLocaleUrl(locale, "");
 
-const focusAreas = [
-  {
-    index: "01",
-    en: "MEDTECH",
-    title: "의료기술",
-    desc: "디지털 헬스, 의료 SW 및 임상 현장 기술 분석",
-  },
-  {
-    index: "02",
-    en: "AI",
-    title: "인공지능",
-    desc: "LLM·에이전트 아키텍처와 실무 AI 적용 사례",
-  },
-  {
-    index: "03",
-    en: "ENGINEERING",
-    title: "소프트웨어 개발",
-    desc: "시스템 설계, 인터랙티브 웹 및 개발 생산성",
-  },
-  {
-    index: "04",
-    en: "ADVISORY",
-    title: "기술 컨설팅",
-    desc: "기술 전략 수립, 검증(PoC) 및 아키텍처 자문",
-  },
-];
+const domainsWithCounts = TAXONOMY.map(cat => ({
+  ...cat,
+  count: sortedPosts.filter(p => (p.data.category ?? "etc") === cat.id).length,
+}));
 ---
 
 <Layout>
@@ -91,25 +70,31 @@ const focusAreas = [
       >
         <strong class="text-foreground font-semibold">의료기술</strong>,{" "}
         <strong class="text-foreground font-semibold">AI</strong>,{" "}
-        <strong class="text-foreground font-semibold">소프트웨어 개발</strong>,{" "}
-        <strong class="text-foreground font-semibold">기술 컨설팅</strong>
+        <strong class="text-foreground font-semibold">소프트웨어 아키텍처</strong>,{" "}
+        <strong class="text-foreground font-semibold">기술 자문·교육</strong>
         현장의 인사이트를 깊이 있는 리서치 노트와 인터랙티브 HTML 리포트로
         기록합니다.
       </p>
 
       <div class="mt-6 flex flex-wrap items-center gap-3">
         <LinkButton
-          href={getRelativeLocaleUrl(locale, "posts")}
+          href={getRelativeLocaleUrl(locale, "topics")}
           class="bg-accent text-accent-foreground hover:bg-accent/90 inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium no-underline transition-colors"
         >
-          <span>아티클 읽기</span>
+          <span>하이라키 지도 탐색</span>
           <IconArrowRight class="size-4 rtl:-rotate-180" />
+        </LinkButton>
+        <LinkButton
+          href={getRelativeLocaleUrl(locale, "posts")}
+          class="border-border bg-surface text-foreground hover:border-accent hover:text-accent inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-sm font-medium no-underline transition-colors"
+        >
+          <span>최신순 전체 글</span>
         </LinkButton>
         <LinkButton
           href={getRelativeLocaleUrl(locale, "html")}
           class="border-border bg-surface text-foreground hover:border-accent hover:text-accent inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-sm font-medium no-underline transition-colors"
         >
-          <span>HTML Lab 리포트</span>
+          <span>HTML Lab</span>
         </LinkButton>
         {
           socials.length > 0 && (
@@ -120,21 +105,32 @@ const focusAreas = [
         }
       </div>
 
-      <div class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <!-- 5 Clickable Knowledge Domains -->
+      <div class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {
-          focusAreas.map(area => (
-            <div class="border-border/80 bg-surface/70 rounded-xl border p-4">
-              <div class="text-accent flex items-center justify-between font-mono text-[11px] font-medium tracking-wider">
-                <span>{area.en}</span>
-                <span class="text-muted-foreground/70">{area.index}</span>
+          domainsWithCounts.map(area => (
+            <a
+              href={getRelativeLocaleUrl(locale, `categories/${area.id}`)}
+              class="group border-border/80 bg-surface/80 hover:border-accent/60 hover:bg-surface flex flex-col justify-between rounded-xl border p-4 no-underline transition-all duration-200 hover:shadow-xs"
+            >
+              <div>
+                <div class="text-accent flex items-center justify-between font-mono text-[10px] font-semibold tracking-wider">
+                  <span>{area.en}</span>
+                  <span class="bg-surface-subtle text-muted-foreground rounded-full px-1.5 py-0.5 text-[10px]">
+                    {area.count}
+                  </span>
+                </div>
+                <h2 class="text-foreground group-hover:text-accent mt-1.5 text-sm font-semibold transition-colors">
+                  {area.shortLabel}
+                </h2>
+                <p class="text-muted-foreground mt-1 line-clamp-2 text-xs leading-relaxed">
+                  {area.description}
+                </p>
               </div>
-              <h2 class="text-foreground mt-1.5 text-sm font-semibold">
-                {area.title}
-              </h2>
-              <p class="text-muted-foreground mt-1 text-xs leading-relaxed">
-                {area.desc}
-              </p>
-            </div>
+              <span class="text-muted-foreground/80 group-hover:text-accent mt-2.5 font-mono text-[10px] transition-colors">
+                {area.subcategories.length}개 세부 주제 &rarr;
+              </span>
+            </a>
           ))
         }
       </div>
@@ -159,10 +155,10 @@ const focusAreas = [
               </h2>
             </div>
             <LinkButton
-              href={getRelativeLocaleUrl(locale, "html")}
+              href={getRelativeLocaleUrl(locale, "topics")}
               class="text-muted-foreground hover:text-accent text-xs font-medium no-underline transition-colors"
             >
-              HTML Lab 전체 보기 &rarr;
+              분야별 하이라키 보기 &rarr;
             </LinkButton>
           </div>
           <ul class="grid grid-cols-1 gap-5 sm:grid-cols-2">

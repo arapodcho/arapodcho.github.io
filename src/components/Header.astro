@@ -7,6 +7,7 @@ import IconSearch from "@/assets/icons/IconSearch.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
 import IconX from "@/assets/icons/IconX.svg";
 import LinkButton from "./LinkButton.astro";
+import { TAXONOMY } from "@/data/taxonomy";
 import { stripBase, stripLocale } from "@/utils/withBase";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
@@ -29,6 +30,8 @@ const isActive = (path: string) => {
   const pathArray = path.split("/").filter(p => p.trim());
   return currentPath === path || currentPathArray[0] === pathArray[0];
 };
+
+const isTopicsActive = isActive("/topics") || isActive("/categories");
 ---
 
 <a
@@ -73,7 +76,7 @@ const isActive = (path: string) => {
       </button>
       <ul
         id="menu-items"
-        class="[&>li>a]:hover:text-accent [&>li>a]:hover:bg-surface-subtle/80 mt-4 hidden w-48 grid-cols-2 place-content-center gap-1.5 sm:mt-0 sm:flex sm:w-auto sm:items-center sm:gap-x-1 sm:gap-y-0 [&>li>a]:block [&>li>a]:rounded-md [&>li>a]:px-3 [&>li>a]:py-2 [&>li>a]:text-center [&>li>a]:text-sm [&>li>a]:font-medium [&>li>a]:transition-colors sm:[&>li>a]:px-2.5 sm:[&>li>a]:py-1.5"
+        class="[&>li>a]:hover:text-accent [&>li>a]:hover:bg-surface-subtle/80 mt-4 hidden w-56 grid-cols-2 place-content-center gap-1.5 sm:mt-0 sm:flex sm:w-auto sm:items-center sm:gap-x-1 sm:gap-y-0 [&>li>a]:block [&>li>a]:rounded-md [&>li>a]:px-3 [&>li>a]:py-2 [&>li>a]:text-center [&>li>a]:text-sm [&>li>a]:font-medium [&>li>a]:transition-colors sm:[&>li>a]:px-2.5 sm:[&>li>a]:py-1.5"
       >
         <li class="col-span-2">
           <a
@@ -83,6 +86,73 @@ const isActive = (path: string) => {
             {t.nav.posts}
           </a>
         </li>
+
+        <!-- Domains / Hierarchy Dropdown -->
+        <li class="group/topics relative col-span-2">
+          <a
+            href={getRelativeLocaleUrl(locale, "topics")}
+            class:list={[
+              "inline-flex w-full items-center justify-center gap-1 sm:w-auto",
+              { "active-nav": isTopicsActive },
+            ]}
+          >
+            <span>분야</span>
+            <span
+              aria-hidden="true"
+              class="hidden text-[10px] opacity-70 transition-transform group-hover/topics:rotate-180 sm:inline"
+            >
+              &#9662;
+            </span>
+          </a>
+
+          <!-- Desktop Dropdown -->
+          <div
+            class="border-border bg-surface invisible absolute start-1/2 top-full z-50 hidden w-64 -translate-x-1/2 pt-2 opacity-0 transition-all duration-150 group-focus-within/topics:visible group-focus-within/topics:opacity-100 group-hover/topics:visible group-hover/topics:opacity-100 sm:block"
+          >
+            <div class="border-border bg-surface rounded-xl border p-2 shadow-lg">
+              <div class="mb-1 space-y-0.5">
+                {
+                  TAXONOMY.map(cat => (
+                    <a
+                      href={getRelativeLocaleUrl(locale, `categories/${cat.id}`)}
+                      class="hover:bg-surface-subtle hover:text-accent flex items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium no-underline transition-colors"
+                    >
+                      <span class="flex items-center gap-2">
+                        <span class="text-accent font-mono text-[10px]">
+                          {cat.index}
+                        </span>
+                        <span class="text-foreground">{cat.label}</span>
+                      </span>
+                    </a>
+                  ))
+                }
+              </div>
+              <div class="border-border/80 border-t pt-1.5">
+                <a
+                  href={getRelativeLocaleUrl(locale, "topics")}
+                  class="text-accent hover:bg-accent/10 block rounded-lg px-3 py-2 text-center font-mono text-xs font-semibold no-underline transition-colors"
+                >
+                  전체 하이라키 지도 보기 &rarr;
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mobile Sub-links -->
+          <div class="mt-1 flex flex-wrap justify-center gap-1 sm:hidden">
+            {
+              TAXONOMY.map(cat => (
+                <a
+                  href={getRelativeLocaleUrl(locale, `categories/${cat.id}`)}
+                  class="border-border bg-surface-subtle/70 text-muted-foreground hover:text-accent rounded-md border px-2 py-0.5 text-[11px] no-underline"
+                >
+                  {cat.shortLabel}
+                </a>
+              ))
+            }
+          </div>
+        </li>
+
         <li class="col-span-2">
           <a
             href={getRelativeLocaleUrl(locale, "html")}

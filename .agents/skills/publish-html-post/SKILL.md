@@ -11,9 +11,17 @@ description: >-
 
 Follow these steps in order whenever publishing new content to this blog.
 
-## Step 1: Choose Mode & Slug
+## Step 1: Select Domain (`category`), Mode & Slug
 
-Pick a clean lowercase ASCII kebab-case slug (e.g. `ai-benchmark-report-2027`) and select the publishing mode:
+1. **Confirm Domain (`category`) before writing**:
+   If the user did not explicitly specify a domain, ask them to pick one from `src/data/taxonomy.ts`:
+   - `medtech` (의료기술 · 디지털 헬스): `digital-health`, `clinical-ai`, `medtech-trends`
+   - `ai` (AI & 지능형 에이전트): `llm-agents`, `applied-ai`, `ai-research`
+   - `engineering` (소프트웨어 아키텍처): `architecture`, `web-interactive`, `dev-productivity`
+   - `advisory` (기술 자문 & 교육): `tech-consulting`, `education`, `case-studies`
+   - `etc` (인사이트 & 노트): `essays`, `reading-notes`, `logs`
+
+2. **Pick a clean lowercase ASCII kebab-case slug** (e.g. `ai-benchmark-report-2027`) and select the publishing mode:
 
 - **`html-standalone`** (Preferred for complete AI-generated HTML files with their own `<head>`, `<style>`, CSS frameworks, Chart.js/D3/Three.js, or full-page layouts):
   - Standalone HTML: `public/html/<slug>/index.html`
@@ -23,7 +31,7 @@ Pick a clean lowercase ASCII kebab-case slug (e.g. `ai-benchmark-report-2027`) a
 - **`article`** (Standard text/code blog post):
   - Markdown post: `src/content/posts/<slug>.md`
 
-## Step 2: Scaffold Files From Templates
+## Step 2: Scaffold Files & Confirm Hierarchy Placement (`subcategory`)
 
 Use the templates in `./resources/` as the starting point:
 
@@ -33,8 +41,9 @@ Use the templates in `./resources/` as the starting point:
 
 Ensure:
 1. `pubDatetime` uses valid ISO 8601 format with KST offset (e.g. `2027-01-01T10:00:00+09:00`).
-2. `title`, `description`, `tags`, and `contentType` are set accurately.
+2. `title`, `description`, `category`, `subcategory`, `tags`, and `contentType` are set accurately.
 3. For `html-standalone`, `htmlPage` is set to `"html/<slug>/index.html"` (no leading slash).
+4. **After drafting the content**: Present the recommended `category` → `subcategory` placement in the knowledge hierarchy (or suggest adding a new subcategory to `src/data/taxonomy.ts` if needed) so the user can confirm or adjust where the post appears on `/topics/` and `/categories/<category>/`.
 
 ## Step 3: Enforce HTML Isolation, Contrast & Design Consistency
 

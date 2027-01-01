@@ -6,9 +6,33 @@ const POSTS_DIR = path.join(ROOT, "src", "content", "posts");
 const WRONG_BLOG_DIR = path.join(ROOT, "src", "content", "blog");
 const PUBLIC_DIR = path.join(ROOT, "public");
 const PUBLIC_HTML_DIR = path.join(PUBLIC_DIR, "html");
+const TAXONOMY_FILE = path.join(ROOT, "src", "data", "taxonomy.ts");
 
 const errors = [];
 const warnings = [];
+
+// Load valid category -> subcategory map directly from src/data/taxonomy.ts
+function loadTaxonomyMap() {
+  const map = new Map();
+  if (!fs.existsSync(TAXONOMY_FILE)) return map;
+  const src = fs.readFileSync(TAXONOMY_FILE, "utf8");
+  const catBlocks = src.split(/\{\s*id:\s*"([a-z0-9-]+)",\s*index:/g);
+  for (let i = 1; i < catBlocks.length; i += 2) {
+    const catId = catBlocks[i];
+    const block = catBlocks[i + 1] || "";
+    const subSection = block.split(/subcategories:\s*\[/)[1] || "";
+    const subIds = new Set();
+    const subRegex = /id:\s*"([a-z0-9-]+)"/g;
+    let m;
+    while ((m = subRegex.exec(subSection)) !== null) {
+      subIds.add(m[1]);
+    }
+    map.set(catId, subIds);
+  }
+  return map;
+}
+
+const taxonomyMap = loadTaxonomyMap();
 
 function walkFiles(dir, predicate, results = []) {
   if (!fs.existsSync(dir)) return results;
@@ -102,6 +126,25 @@ for (const filePath of postFiles) {
   for (const requiredKey of ["title", "pubDatetime", "description"]) {
     if (!fm[requiredKey]) {
       errors.push(`${relPath}: Missing required frontmatter field \`${requiredKey}\`.`);
+    }
+  }
+
+  if (taxonomyMap.size > 0) {
+    if (!fm.category) {
+      warnings.push(
+        `${relPath}: Missing \`category\` field (defaults to "etc"). Choose one of: ${[...taxonomyMap.keys()].join(", ")}.`
+      );
+    } else if (!taxonomyMap.has(fm.category)) {
+      errors.push(
+        `${relPath}: Invalid \`category: "${fm.category}"\`. Must be one of: ${[...taxonomyMap.keys()].join(", ")}.`
+      );
+    } else if (fm.subcategory) {
+      const validSubs = taxonomyMap.get(fm.category);
+      if (!validSubs.has(fm.subcategory)) {
+        errors.push(
+          `${relPath}: Invalid \`subcategory: "${fm.subcategory}"\` for category "${fm.category}". Valid options: ${[...validSubs].join(", ")} (or add it to src/data/taxonomy.ts).`
+        );
+      }
     }
   }
 

@@ -28,12 +28,30 @@ author: "Your Name"                           # optional (defaults to site.autho
 featured: false                               # optional (boolean)
 draft: false                                  # optional (boolean)
 tags: ["html", "interactive"]                 # optional (defaults to ["others"])
+category: "engineering"                       # required: "medtech" | "ai" | "engineering" | "advisory" | "etc"
+subcategory: "web-interactive"                # recommended: subcategory id from src/data/taxonomy.ts
 contentType: "html-hybrid"                    # optional: "article" | "html-hybrid" | "html-standalone"
 htmlPage: "html/my-demo/index.html"           # required when contentType is "html-standalone"
 htmlHeight: "auto"                            # optional: "auto" or CSS height like "640px"
 hideToc: false                                # optional (boolean)
 ---
 ```
+
+## 2.5. Canonical 2-Level Category & Hierarchy Workflow (`src/data/taxonomy.ts`)
+
+Every post belongs to one of **5 domains (`category`)** and an optional **subcategory (`subcategory`)** defined in `src/data/taxonomy.ts`:
+
+| `category` | 분야명 (Display Title) | `subcategory` IDs |
+| :--- | :--- | :--- |
+| `medtech` | 의료기술 · 디지털 헬스 (`MEDTECH`) | `digital-health`, `clinical-ai`, `medtech-trends` |
+| `ai` | AI & 지능형 에이전트 (`AI & AGENTS`) | `llm-agents`, `applied-ai`, `ai-research` |
+| `engineering` | 소프트웨어 아키텍처 (`ENGINEERING`) | `architecture`, `web-interactive`, `dev-productivity` |
+| `advisory` | 기술 자문 & 교육 (`ADVISORY & EDU`) | `tech-consulting`, `education`, `case-studies` |
+| `etc` | 인사이트 & 노트 (`INSIGHTS`) | `essays`, `reading-notes`, `logs` |
+
+- **Mandatory authoring step (Before & After writing)**:
+  1. **Before writing**: If the user has not already specified the domain, ask them to choose one of the 5 `category` values above.
+  2. **After drafting / before publishing**: Recommend the best-fitting `subcategory` from the table above (or offer to add a new subcategory to `src/data/taxonomy.ts` if none fits) and confirm final hierarchy placement with the user.
 
 ## 3. Choosing the Publishing Mode
 

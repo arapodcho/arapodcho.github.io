@@ -5,6 +5,8 @@ description: "포스트 요약 설명 (SEO 메타데이터 및 목록 미리보�
 tags:
   - html
   - interactive
+category: "engineering"
+subcategory: "web-interactive"
 contentType: "html-hybrid"
 featured: false
 draft: false

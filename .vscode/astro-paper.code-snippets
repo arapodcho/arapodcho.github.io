@@ -7,14 +7,16 @@
       "title: \"$1\"",
       "pubDatetime: $CURRENT_YEAR-$CURRENT_MONTH-${CURRENT_DATE}T$CURRENT_HOUR:$CURRENT_MINUTE:$CURRENT_SECOND+09:00",
       "description: \"$2\"",
-      "contentType: \"${3|article,html-hybrid,html-standalone|}\"",
-      "featured: ${4|false,true|}",
-      "draft: ${5|false,true|}",
+      "category: \"${3|medtech,ai,engineering,advisory,etc|}\"",
+      "subcategory: \"$4\"",
+      "contentType: \"${5|article,html-hybrid,html-standalone|}\"",
+      "featured: ${6|false,true|}",
+      "draft: ${7|false,true|}",
       "tags:",
-      "  - $6",
+      "  - $8",
       "---"
     ],
-    "description": "Adds frontmatter for an Astro HTML Blog post"
+    "description": "Adds frontmatter with category & hierarchy for an Astro HTML Blog post"
   },
   "Standalone HTML Wrapper": {
     "scope": "markdown",
@@ -24,19 +26,21 @@
       "title: \"$1\"",
       "pubDatetime: $CURRENT_YEAR-$CURRENT_MONTH-${CURRENT_DATE}T$CURRENT_HOUR:$CURRENT_MINUTE:$CURRENT_SECOND+09:00",
       "description: \"$2\"",
+      "category: \"${3|medtech,ai,engineering,advisory,etc|}\"",
+      "subcategory: \"$4\"",
       "contentType: \"html-standalone\"",
-      "htmlPage: \"html/$3/index.html\"",
+      "htmlPage: \"html/$5/index.html\"",
       "htmlHeight: \"auto\"",
-      "featured: ${4|false,true|}",
-      "draft: ${5|false,true|}",
+      "featured: ${6|false,true|}",
+      "draft: ${7|false,true|}",
       "tags:",
       "  - html",
-      "  - $6",
+      "  - $8",
       "---",
       "",
       "## 소개",
       "",
-      "$7"
+      "$9"
     ],
     "description": "Adds wrapper post frontmatter for a standalone HTML page"
   }
