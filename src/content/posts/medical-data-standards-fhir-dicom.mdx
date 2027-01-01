@@ -1,0 +1,727 @@
+---
+title: "의료 데이터 표준 가이드: FHIR·DICOM·SNOMED CT·LOINC와 국가 표준(KR Core)"
+pubDatetime: 2027-01-01T11:30:00+09:00
+description: "병원 간 소통이 어려운 이유를 '상자(전송 표준)와 이름표(용어 표준)' 비유로 풀고, HL7 FHIR·SMART on FHIR·DICOM/DICOMweb·SNOMED CT·LOINC·HL7 v2·KR CDI/KR Core와 국내 교류 현황까지 시각적으로 정리합니다."
+tags:
+  - healthcare
+  - fhir
+  - dicom
+  - snomed-ct
+  - loinc
+  - hospital-it
+  - series
+category: "healthcare"
+subcategory: "hospital-it-data"
+summary:
+  - "의료 데이터 표준은 택배 '상자'(전송 표준: HL7 v2·CDA·FHIR·DICOM)와 물건의 '이름표'(용어 표준: SNOMED CT·LOINC·KCD-9·EDI·KOSTOM) 두 층이 모두 맞아야 진짜 교류가 됩니다."
+  - "HL7 FHIR는 환자(Patient)와 방문(Encounter)을 축으로 진단·검사·처방 리소스를 Reference(subject·encounter·evidence 등)로 연결해 JSON REST API로 주고받는 국제 표준입니다."
+  - "의료영상 표준 DICOM은 4단계 계층(Patient→Study→Series→Instance)과 헤더+픽셀 구조로 정착되어 있으며, 클라우드·웹·AI 연동은 HTTP 기반 DICOMweb(QIDO/WADO/STOW-RS)으로 확장 중입니다."
+  - "한국은 KR CDI(80개 항목)·KR Core(27종 프로파일)로 체계를 갖췄으나 진료정보교류 실이용률은 17.9%(중복 CT·MRI 급여비 650억 원)로, 표준 변환·매핑과 API 게이트웨이가 핵심 기회입니다."
+audience: "병원 IT·의료 데이터·AI 연동 개발자 및 헬스케어 기획자"
+readingTime: "12분"
+series: "healthcare-it-guide"
+seriesTitle: "의료 산업·병원 IT·규제 완전 가이드"
+seriesOrder: 4
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/medical-data-standards-fhir-dicom/${name}`);
+
+앞선 3편에서 병원 안의 시스템(HIS·EMR·PACS)이 어떻게 움직이는지 살펴보았습니다.
+그렇다면 병원 밖이나 다른 AI 시스템과 데이터를 주고받을 때는 왜 매번 연동에 수개월씩 걸릴까요?
+병원 A는 *"AMI"*, 병원 B는 *"급성 심근경색증"*, 병원 C는 *"I21.9"*로 적기 때문에, **사람은 같다고 알아도 컴퓨터는 서로 다른 병으로 인식**하기 때문입니다.
+이번 4편에서는 이 문제를 해결하는 **전송·용어 표준 2계층 구조, FHIR·DICOM/DICOMweb·HL7 v2 해부, SNOMED CT·LOINC 코드 원리, 그리고 국내외 표준화 현황**을 안내문 형식으로 정리합니다.
+
+## 1. 표준은 두 층입니다: 상자(전송 표준)와 이름표(용어 표준)
+
+의료 데이터 표준을 이해하는 가장 쉬운 비유는 **택배**입니다.
+**상자(전송 표준)**만 맞으면 물건을 받아도 안에 무엇이 들었는지 모르고, **이름표(용어 표준)**만 맞으면 보낼 규격이 없어 주고받을 수 없습니다. **두 층이 모두 맞아야 진짜 '교류'**가 됩니다.
+
+<HtmlBlock
+  title="같은 병, 다른 말 → 2계층 표준 구조 (상자 × 이름표)"
+  caption="청구용 코드(KCD-9·EDI)는 모든 병원이 쓰지만, 임상 세부 내용까지 국제 표준(SNOMED CT·LOINC)으로 연결해야 AI·연구에 활용할 수 있습니다."
+>
+  <div class="mds-svg-wrap">
+    <style>{`
+      .mds-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .mds-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .mds-full-img img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        background: #ffffff;
+        border: 1px solid var(--border);
+      }
+    `}</style>
+    <svg viewBox="0 0 820 280" role="img" aria-label="같은 병 다른 표기를 SNOMED CT로 통일하고 전송 표준과 용어 표준 2계층을 비교하는 도식">
+      <defs>
+        <marker id="mds-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      <text x="16" y="24" font-size="11.5" font-weight="700" fill="var(--muted-foreground)">문제: 병원마다 다르게 적으면 컴퓨터는 서로 다른 병으로 인식</text>
+      <rect x="16" y="34" width="150" height="50" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="91" y="55" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">병원 A · "AMI"</text>
+      <text x="91" y="72" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">내부 코드 C-1023</text>
+
+      <rect x="178" y="34" width="174" height="50" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="265" y="55" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">병원 B · "급성 심근경색증"</text>
+      <text x="265" y="72" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">자유 서술 문장 기록</text>
+
+      <rect x="364" y="34" width="150" height="50" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="439" y="55" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">병원 C · "I21.9"</text>
+      <text x="439" y="72" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">청구용 코드 (KCD-9)</text>
+
+      <line x1="518" y1="59" x2="554" y2="59" stroke="var(--accent)" stroke-width="2" marker-end="url(#mds-arr)" />
+      <rect x="560" y="32" width="244" height="54" rx="10" fill="var(--accent)" />
+      <text x="682" y="54" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">SNOMED CT 57054005</text>
+      <text x="682" y="72" text-anchor="middle" font-size="11" fill="var(--accent-foreground)">Acute myocardial infarction → 하나로 인식</text>
+
+      <rect x="16" y="114" width="386" height="150" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="34" y="139" font-size="13" font-weight="800" fill="var(--accent)">층 1 · 전송 표준 = 택배 상자와 송장 양식</text>
+      <text x="34" y="158" font-size="11" fill="var(--muted-foreground)">데이터를 어떤 형식·통신 규격으로 보낼지 정의</text>
+      <text x="34" y="182" font-size="11.5" fill="var(--foreground)">• <tspan font-weight="700">HL7 v2</tspan>: 병원 안 시스템 간 메시지 (| 구분)</text>
+      <text x="34" y="201" font-size="11.5" fill="var(--foreground)">• <tspan font-weight="700">HL7 CDA</tspan>: 병원 간 진료의뢰서 등 문서 표준</text>
+      <text x="34" y="220" font-size="11.5" fill="var(--foreground)">• <tspan font-weight="700">HL7 FHIR</tspan>: 웹·앱·플랫폼용 JSON REST API</text>
+      <text x="34" y="239" font-size="11.5" fill="var(--foreground)">• <tspan font-weight="700">DICOM / IHE</tspan>: 영상 파일·전송 및 연동 지침</text>
+
+      <rect x="418" y="114" width="386" height="150" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.6" />
+      <text x="436" y="139" font-size="13" font-weight="800" fill="var(--foreground)">층 2 · 용어 표준 = 상자 안 물건의 이름표</text>
+      <text x="436" y="158" font-size="11" fill="var(--muted-foreground)">받은 데이터의 의미를 모두가 똑같이 이해하도록 정의</text>
+      <text x="436" y="182" font-size="11.5" fill="var(--foreground)">• <tspan font-weight="700">SNOMED CT</tspan>: 병명·증상·수술 등 국제 진료용어 사전</text>
+      <text x="436" y="201" font-size="11.5" fill="var(--foreground)">• <tspan font-weight="700">LOINC</tspan>: 혈액·활력징후 검사 이름 국제 번호</text>
+      <text x="436" y="220" font-size="11.5" fill="var(--foreground)">• <tspan font-weight="700">KCD-9 · EDI</tspan>: 국내 질병 분류 · 보험 청구 코드</text>
+      <text x="436" y="239" font-size="11.5" fill="var(--foreground)">• <tspan font-weight="700">KOSTOM</tspan>: 국내 보건의료 용어 표준 사전</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+### 환자의 말이 표준 데이터가 되는 순간 (가상 시나리오)
+
+| 진료실에서 일어난 일 | 적용 표준 | 코드 · 의미 |
+| :--- | :--- | :--- |
+| "가슴이 아파요" (증상) | **SNOMED CT** | `29857009` (가슴 통증 국제 공통 번호) |
+| 심장 손상 혈액검사 (트로포닌) | **LOINC** | `10839-9` (Troponin I.cardiac) |
+| 가슴 X-ray 촬영 | **DICOM** | `Modality = DX` (영상 + 촬영 메타데이터) |
+| 급성 심근경색 진단 | **SNOMED CT · KCD-9** | `57054005` (진료/연구용) · `I21.9` (보험 청구용) |
+| 혈전 예방약(아스피린) 처방 | **EDI · WHO ATC** | 국내 보험 약품 코드 · `B01AC06` (국제 약 분류) |
+| 다른 병원·앱으로 전송 | **HL7 FHIR** | `Bundle` 리소스 묶음 (웹 REST API) |
+
+---
+
+## 2. 전송 표준 해부: HL7 FHIR · DICOM/DICOMweb · HL7 v2
+
+현대 병원 IT와 AI가 실제로 데이터를 주고받을 때 가장 핵심이 되는 원리는 **FHIR의 '레고 블록 + 참조(Reference)' 구조**입니다.
+진료 데이터를 `Patient`(환자), `Encounter`(외래 방문), `Condition`(진단), `Observation`(검사 결과), `MedicationRequest`(처방)라는 독립 블록(리소스, R4 기준 **145종**)으로 나눈 뒤, **각 블록이 `subject`·`encounter`·`evidence`·`reasonReference` 같은 참조 필드로 서로의 ID를 가리켜** 하나의 진료 맥락을 조립합니다.
+
+<HtmlBlock
+  title="FHIR 리소스 관계도: 레고 블록은 Reference로 연결됩니다"
+  caption="출처: HL7 FHIR R4 명세(리소스 145종, 국내 KR Core는 R4 기반). 모든 임상 블록은 Patient(subject)와 Encounter(encounter)를 중심으로 연결되며, 근거(evidence)·사유(reasonReference)로 블록 간 관계까지 표현합니다."
+>
+  <div class="mds-fhir-rel">
+    <style>{`
+      .mds-fhir-rel {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .mds-fhir-rel svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .mds-rel-table {
+        width: 100%;
+        min-width: 580px;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+        background: var(--surface);
+        border-radius: 0.6rem;
+        overflow: hidden;
+      }
+      .mds-rel-table th,
+      .mds-rel-table td {
+        border: 1px solid var(--border);
+        padding: 0.5rem 0.65rem;
+        text-align: left;
+        line-height: 1.45;
+        color: var(--foreground);
+      }
+      .mds-rel-table th {
+        background: var(--surface-subtle);
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: var(--muted-foreground);
+      }
+      .mds-ref-chip {
+        display: inline-block;
+        padding: 0.08rem 0.42rem;
+        border-radius: 0.35rem;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+    `}</style>
+    <div class="mds-svg-wrap">
+      <svg viewBox="0 0 820 390" role="img" aria-label="FHIR 리소스 관계도: Patient 중심으로 Encounter, Condition, Observation, MedicationRequest가 subject, encounter, evidence, reasonReference로 연결되는 구조">
+        <defs>
+          <marker id="mds-f-subj" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+          </marker>
+          <marker id="mds-f-enc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--foreground)" />
+          </marker>
+          <marker id="mds-f-ev" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+          </marker>
+        </defs>
+
+        <rect x="16" y="12" width="788" height="34" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <line x1="34" y1="29" x2="72" y2="29" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#mds-f-subj)" />
+        <text x="80" y="33" font-size="11" font-weight="700" fill="var(--accent)">subject → Patient/123</text>
+        <line x1="252" y1="29" x2="290" y2="29" stroke="var(--foreground)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#mds-f-enc)" />
+        <text x="298" y="33" font-size="11" font-weight="600" fill="var(--foreground)">encounter → Encounter/456</text>
+        <line x1="510" y1="29" x2="548" y2="29" stroke="var(--muted-foreground)" stroke-width="1.6" stroke-dasharray="2 3" marker-end="url(#mds-f-ev)" />
+        <text x="556" y="33" font-size="11" fill="var(--muted-foreground)">evidence / reasonReference (임상 인과 연결)</text>
+
+        <rect x="30" y="70" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--foreground)" stroke-width="2" />
+        <text x="48" y="96" font-size="14" font-weight="800" fill="var(--foreground)">Encounter</text>
+        <rect x="172" y="81" width="74" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="209" y="95" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/456</text>
+        <text x="48" y="118" font-size="12" fill="var(--foreground)">외래 방문 (가슴 통증 내원)</text>
+        <text x="48" y="138" font-size="10.5" fill="var(--muted-foreground)">subject → Patient/123</text>
+
+        <rect x="558" y="70" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
+        <text x="576" y="96" font-size="14" font-weight="800" fill="var(--foreground)">Condition</text>
+        <rect x="700" y="81" width="74" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="737" y="95" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/789</text>
+        <text x="576" y="118" font-size="12" fill="var(--foreground)">진단: 심근경색 (I21.9)</text>
+        <text x="576" y="138" font-size="10.5" fill="var(--muted-foreground)">subject · encounter · evidence</text>
+
+        <rect x="292" y="182" width="236" height="86" rx="14" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+        <text x="410" y="210" text-anchor="middle" font-size="16" font-weight="800" fill="var(--accent-foreground)">Patient</text>
+        <text x="410" y="232" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent-foreground)">ID: Patient/123</text>
+        <text x="410" y="251" text-anchor="middle" font-size="11" fill="var(--accent-foreground)">환자 (홍길동 · 62세 · 중심 허브)</text>
+
+        <rect x="30" y="294" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
+        <text x="48" y="320" font-size="14" font-weight="800" fill="var(--foreground)">Observation</text>
+        <rect x="172" y="305" width="74" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="209" y="319" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/321</text>
+        <text x="48" y="342" font-size="12" fill="var(--foreground)">검사: 트로포닌 2.8 ng/mL (H)</text>
+        <text x="48" y="362" font-size="10.5" fill="var(--muted-foreground)">subject · encounter</text>
+
+        <rect x="558" y="294" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
+        <text x="576" y="320" font-size="14" font-weight="800" fill="var(--foreground)">MedicationRequest</text>
+        <rect x="708" y="305" width="66" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="741" y="319" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/654</text>
+        <text x="576" y="342" font-size="12" fill="var(--foreground)">처방: 아스피린 (혈전 예방)</text>
+        <text x="576" y="362" font-size="10.5" fill="var(--muted-foreground)">subject · encounter · reasonRef</text>
+
+        <path d="M 262 132 Q 290 156 308 180" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#mds-f-subj)" />
+        <rect x="262" y="138" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="288" y="150" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <path d="M 558 132 Q 530 156 512 180" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#mds-f-subj)" />
+        <rect x="506" y="138" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="532" y="150" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <path d="M 262 318 Q 290 294 308 270" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#mds-f-subj)" />
+        <rect x="262" y="294" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="288" y="306" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <path d="M 558 318 Q 530 294 512 270" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#mds-f-subj)" />
+        <rect x="506" y="294" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="532" y="306" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <line x1="558" y1="98" x2="266" y2="98" stroke="var(--foreground)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#mds-f-enc)" />
+        <rect x="372" y="88" width="76" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="410" y="101" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">encounter</text>
+
+        <line x1="100" y1="294" x2="100" y2="158" stroke="var(--foreground)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#mds-f-enc)" />
+        <rect x="62" y="216" width="76" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="100" y="229" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">encounter</text>
+
+        <path d="M 588 154 L 588 166 L 236 166 L 236 290" fill="none" stroke="var(--muted-foreground)" stroke-width="1.7" stroke-dasharray="3 3" marker-end="url(#mds-f-ev)" />
+        <rect x="364" y="156" width="92" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="410" y="169" text-anchor="middle" font-size="10" font-weight="600" fill="var(--muted-foreground)">evidence.detail</text>
+
+        <path d="M 588 294 L 588 282 L 194 282 L 194 158" fill="none" stroke="var(--foreground)" stroke-width="1.5" stroke-dasharray="5 3" opacity="0.85" marker-end="url(#mds-f-enc)" />
+        <rect x="372" y="272" width="76" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="410" y="285" text-anchor="middle" font-size="10" font-weight="700" fill="var(--foreground)">encounter</text>
+
+        <line x1="726" y1="294" x2="726" y2="158" stroke="var(--muted-foreground)" stroke-width="1.7" stroke-dasharray="3 3" marker-end="url(#mds-f-ev)" />
+        <rect x="676" y="216" width="100" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="726" y="229" text-anchor="middle" font-size="9.8" font-weight="600" fill="var(--muted-foreground)">reasonReference</text>
+      </svg>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="mds-rel-table">
+        <thead>
+          <tr>
+            <th>출발 리소스</th>
+            <th>참조 필드 (Reference)</th>
+            <th>가리키는 대상</th>
+            <th>임상·데이터 의미</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Encounter</strong> (방문)</td>
+            <td><span class="mds-ref-chip">subject</span></td>
+            <td><code>Patient/123</code></td>
+            <td>"누구의 외래 방문인가?" — 모든 방문 기록이 환자를 가리킵니다.</td>
+          </tr>
+          <tr>
+            <td><strong>Observation</strong> (검사)</td>
+            <td><span class="mds-ref-chip">subject</span> · <code>encounter</code></td>
+            <td><code>Patient/123</code> · <code>Encounter/456</code></td>
+            <td>"어느 환자의, 어느 방문에서 잰 검사 결과인가?"</td>
+          </tr>
+          <tr>
+            <td><strong>Condition</strong> (진단)</td>
+            <td><span class="mds-ref-chip">subject</span> · <code>encounter</code> · <em>evidence.detail</em></td>
+            <td><code>Patient/123</code> · <code>Encounter/456</code> · <code>Observation/321</code></td>
+            <td>"어느 환자에게, 어떤 방문에서, 어떤 검사 결과를 근거로 내린 진단인가?"</td>
+          </tr>
+          <tr>
+            <td><strong>MedicationRequest</strong> (처방)</td>
+            <td><span class="mds-ref-chip">subject</span> · <code>encounter</code> · <em>reasonReference</em></td>
+            <td><code>Patient/123</code> · <code>Encounter/456</code> · <code>Condition/789</code></td>
+            <td>"어느 환자의, 어떤 방문에서, 어떤 진단을 이유로 낸 처방인가?"</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</HtmlBlock>
+
+> **왜 이렇게 레퍼런스로 쪼갤까요?** 환자 기본정보가 한 곳(`Patient/123`)에만 있으므로 **중복 저장 없이 일관성을 유지**할 수 있고, *"이 환자의 모든 트로포닌 검사"*(`GET /Observation?patient=123&code=loinc|10839-9`)나 *"이 방문에서 발생한 진단·검사·처방 전체"*처럼 원하는 축으로 **자유롭게 조회·조립**할 수 있습니다. (일반 쇼핑몰의 `고객 ID` ↔ `주문 ID` ↔ `상품/결제` 관계와 같은 원리입니다.)
+
+이제 탭을 전환해 세 가지 핵심 전송 표준(**FHIR JSON & SMART on FHIR**, **DICOM & DICOMweb**, **HL7 v2**)의 실제 메시지 구조를 직접 확인해 보세요.
+
+<HtmlBlock
+  title="핵심 전송 표준 3종 인터랙티브 해부기 (FHIR · DICOM · HL7 v2)"
+  caption="예시 데이터·주소·UID는 모두 이해를 돕기 위해 만든 가상 값입니다."
+>
+  <div class="mds-tabs-wrap" id="mds-proto-tabs">
+    <style>{`
+      .mds-tabs-wrap {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .mds-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .mds-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mds-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .mds-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+        display: grid;
+        gap: 0.8rem;
+        overflow-x: auto;
+      }
+      .mds-panel[hidden] {
+        display: none;
+      }
+      .mds-code {
+        margin: 0;
+        padding: 0.85rem 1rem;
+        border-radius: 0.6rem;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        font-size: 0.78rem;
+        line-height: 1.55;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .mds-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.65rem;
+      }
+      .mds-box {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        padding: 0.75rem 0.9rem;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+      .mds-box strong {
+        display: block;
+        color: var(--accent);
+        margin-bottom: 0.2rem;
+      }
+      .mds-hl {
+        font-weight: 700;
+        color: var(--accent);
+      }
+    `}</style>
+
+    <div class="mds-tabs" role="tablist" aria-label="전송 표준 선택">
+      <button type="button" class="mds-tab" role="tab" aria-selected="true" data-mds-tab="fhir">1. HL7 FHIR (레고 블록 · JSON)</button>
+      <button type="button" class="mds-tab" role="tab" aria-selected="false" data-mds-tab="dicom">2. DICOM &amp; DICOMweb</button>
+      <button type="button" class="mds-tab" role="tab" aria-selected="false" data-mds-tab="hl7v2">3. HL7 v2 메시지 해부</button>
+    </div>
+
+    <div class="mds-panel" data-mds-panel="fhir">
+      <p style="margin:0;font-size:0.86rem;line-height:1.55;color:var(--foreground);">
+        <strong>HL7 FHIR</strong>(R4, 리소스 145종)는 환자(<code>Patient</code>)·내원(<code>Encounter</code>)·진단(<code>Condition</code>)·검사결과(<code>Observation</code>)·처방(<code>MedicationRequest</code>)·영상(<code>ImagingStudy</code>)을 <strong>레고 블록(리소스)</strong>처럼 나눠 웹 REST API(<code>GET/POST/PUT/DELETE</code>)로 주고받는 규격입니다.
+      </p>
+      <pre class="mds-code">{`{
+  "resourceType": "Observation",                // ① 검사결과 블록
+  "status": "final",
+  "code": {
+    "coding": [{
+      "system": "http://loinc.org",             // ② 국제 검사명 코드
+      "code": "10839-9",
+      "display": "Troponin I.cardiac [Mass/volume]"
+    }]
+  },
+  "subject": { "reference": "Patient/123" },      // ③ 환자 연결 (subject)
+  "encounter": { "reference": "Encounter/456" },  // ④ 외래 방문 연결 (encounter)
+  "effectiveDateTime": "2026-12-22T09:40:00+09:00", // ⑤ 검사 시각
+  "valueQuantity": {
+    "value": 2.8, "unit": "ng/mL",              // ⑥ 결과값 · UCUM 단위
+    "system": "http://unitsofmeasure.org"
+  },
+  "interpretation": [{ "coding": [{ "code": "H" }] }] // ⑦ 높음(High) 경고
+}`}</pre>
+      <div class="mds-two-col">
+        <div class="mds-box"><strong>대표 REST API 호출</strong><code>GET /Patient/123</code> (환자 조회)<br /><code>GET /Observation?patient=123&amp;code=loinc|10839-9</code><br /><code>GET /Condition?encounter=456</code> (방문별 진단)<br /><code>GET /Group/[id]/$export</code> (연구용 대량 추출)</div>
+        <div class="mds-box"><strong>SMART on FHIR (EMR 내 AI 앱 실행)</strong>스마트폰에 앱을 설치하듯 EMR 화면 안에서 외부 AI 앱을 여는 표준입니다. <strong>① EHR Launch</strong> → <strong>② OAuth 2.0/OIDC 인증</strong> → <strong>③ Scopes 권한 제한</strong> → <strong>④ Patient Context 자동 표시</strong> 순서로 동작합니다.</div>
+      </div>
+    </div>
+
+    <div class="mds-panel" data-mds-panel="dicom" hidden>
+      <p style="margin:0;font-size:0.86rem;line-height:1.55;color:var(--foreground);">
+        <strong>DICOM</strong>은 일반 사진과 달리 <em>"누구의·언제·어떤 검사인지"</em> 메타데이터(헤더)와 픽셀 영상이 한 파일에 묶여 있습니다. AI 분석 결과도 <code>DICOM SR</code>(구조화 보고서)·<code>DICOM SEG</code>(분할 마스크)로 PACS에 다시 저장할 수 있습니다.
+      </p>
+      <div class="mds-full-img">
+        <img src={img("dicom-structure.png")} alt="DICOM 4단계 정보 계층 Patient Study Series Instance, 메타데이터 태그 구조, DICOM 전용 통신과 DICOMweb REST API 비교" loading="lazy" />
+      </div>
+      <div class="mds-box"><strong>실무 선택 포인트</strong>병원 내부 장비 ↔ PACS 연동은 전통 <strong>DICOM 통신</strong>(<code>C-STORE</code>·<code>C-FIND</code>·<code>C-MOVE</code>·<code>MWL</code>)을, 웹 뷰어·클라우드·영상 AI 연동은 HTTP 기반 <strong>DICOMweb</strong>(<code>STOW-RS</code>·<code>QIDO-RS</code>·<code>WADO-RS</code>)을 사용합니다.</div>
+    </div>
+
+    <div class="mds-panel" data-mds-panel="hl7v2" hidden>
+      <p style="margin:0;font-size:0.86rem;line-height:1.55;color:var(--foreground);">
+        병원 내부에서 가장 오래, 가장 널리 쓰이는 파이프(<code>|</code>) 구분 메시지 형식입니다. 웹 API가 아니기 때문에 외부 서비스 연동 시에는 인터페이스 엔진(EAI)이 이를 받아 <strong>FHIR JSON으로 변환</strong>합니다.
+      </p>
+      <pre class="mds-code">{`MSH|^~\\&|LIS|HOSP|EMR|HOSP|202612220940||ORU^R01|MSG0001|P|2.5
+PID|1||12345678^^^HOSP||HONG^GILDONG||19640315|M
+OBR|1||LAB2026-001|10839-9^Troponin I^LN|||202612220915
+OBX|1|NM|10839-9^Troponin I.cardiac^LN||2.8|ng/mL|<0.04|H|||F`}</pre>
+      <div class="mds-two-col">
+        <div class="mds-box"><strong>MSH · PID (머리말 · 환자)</strong><span class="mds-hl">MSH</span>: 발신(LIS)·수신(EMR)·시각·유형(<code>ORU^R01</code> 결과 보고)<br /><span class="mds-hl">PID</span>: 환자 등록번호, 성명, 생년월일, 성별</div>
+        <div class="mds-box"><strong>OBR · OBX (오더 · 결과값)</strong><span class="mds-hl">OBR</span>: 주문한 검사(<code>10839-9</code> Troponin I, LOINC)<br /><span class="mds-hl">OBX</span>: 수치 <code>2.8 ng/mL</code>, 기준 <code>&lt;0.04</code>, 판정 <code>H</code>(높음), 최종(<code>F</code>)</div>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initMdsTabs() {
+    const root = document.getElementById("mds-proto-tabs");
+    if (!root) return;
+    const tabs = root.querySelectorAll("[data-mds-tab]");
+    const panels = root.querySelectorAll("[data-mds-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-mds-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-mds-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+---
+
+## 3. 용어 표준 깊이 보기: SNOMED CT · LOINC · 국내 코드
+
+단순 번호 목록이 아니라 **뜻과 관계(계층·부위·형태)**까지 담은 것이 **SNOMED CT**(35만+ 개념, 한국 2020.8 가입 · 무료)이고, **검사명을 6칸으로 쪼개** 같은 "혈당"도 혈청/전혈을 구분하는 것이 **LOINC**(10만+ 항목)입니다.
+
+<HtmlBlock
+  title="SNOMED CT 관계 구조 & LOINC 6칸 분해 예시"
+  caption="출처: SNOMED International, Regenstrief Institute(LOINC). 한국어 명칭은 이해를 돕기 위한 설명용 번역입니다."
+>
+  <div class="mds-term-grid">
+    <style>{`
+      .mds-term-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 0.85rem;
+      }
+      .mds-term-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.05rem;
+        display: grid;
+        gap: 0.55rem;
+      }
+      .mds-term-head {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .mds-tree {
+        margin: 0;
+        padding: 0.7rem 0.85rem;
+        border-radius: 0.55rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 0.79rem;
+        line-height: 1.6;
+        color: var(--foreground);
+      }
+      .mds-loinc-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.74rem;
+        background: var(--surface);
+        border-radius: 0.5rem;
+        overflow: hidden;
+      }
+      .mds-loinc-tbl th,
+      .mds-loinc-tbl td {
+        border: 1px solid var(--border);
+        padding: 0.38rem 0.42rem;
+        text-align: center;
+        color: var(--foreground);
+      }
+      .mds-loinc-tbl th {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-weight: 700;
+      }
+    `}</style>
+    <div class="mds-term-card">
+      <div class="mds-term-head">SNOMED CT: 개념과 관계 그래프 예시</div>
+      <div class="mds-tree">
+        <strong>138875005</strong> SNOMED CT 최상위<br />
+        └ <strong>404684003</strong> Clinical finding (발견된 상태)<br />
+        &nbsp;&nbsp;└ <strong>64572001</strong> Disease (질병)<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;└ <strong>22298006 Myocardial infarction (심근경색)</strong><br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├ 상위 세부: <code>57054005</code> 급성 / <code>1755008</code> 과거<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├ <em>Finding site</em> → 심장 근육 (<code>74281007</code>)<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└ <em>Morphology</em> → 경색/손상 (<code>55641003</code>)
+      </div>
+      <span style="font-size:0.78rem;color:var(--muted-foreground);">→ "심장에 생긴 병 모두 찾기" 같은 의미 기반 검색이 가능합니다.</span>
+    </div>
+    <div class="mds-term-card">
+      <div class="mds-term-head">LOINC: 검사명을 6칸으로 분해</div>
+      <div style="overflow-x:auto;">
+        <table class="mds-loinc-tbl">
+          <thead>
+            <tr>
+              <th>코드</th>
+              <th>성분</th>
+              <th>속성</th>
+              <th>시간</th>
+              <th>재료</th>
+              <th>척도</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>10839-9</strong></td>
+              <td>Troponin I</td>
+              <td>MCnc</td>
+              <td>Pt</td>
+              <td>Ser/Plas</td>
+              <td>Qn</td>
+            </tr>
+            <tr>
+              <td><strong>2345-7</strong></td>
+              <td>Glucose</td>
+              <td>MCnc</td>
+              <td>Pt</td>
+              <td>Ser/Plas</td>
+              <td>Qn</td>
+            </tr>
+            <tr>
+              <td><strong>2339-0</strong></td>
+              <td>Glucose</td>
+              <td>MCnc</td>
+              <td>Pt</td>
+              <td>Bld</td>
+              <td>Qn</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <span style="font-size:0.78rem;color:var(--muted-foreground);">→ 같은 "혈당"도 <strong>혈청(Ser/Plas)</strong>과 <strong>전혈(Bld)</strong>이 다른 번호를 가집니다. 6번째 칸은 <em>검사 방법(Method)</em>입니다.</span>
+    </div>
+  </div>
+</HtmlBlock>
+
+### 실무 과제 문서에 자주 나오는 대표 코드 요약
+
+| SNOMED CT (임상 개념) | 뜻 | LOINC (검사·측정) | 뜻 |
+| :--- | :--- | :--- | :--- |
+| `29857009` Chest pain | 가슴 통증 | `10839-9` Troponin I.cardiac | 심장 손상 검사(트로포닌) |
+| `38341003` Hypertensive disorder | 고혈압 | `4548-4` Hemoglobin A1c | 당화혈색소(2~3개월 평균) |
+| `44054006` Diabetes mellitus type 2 | 2형 당뇨병 | `2345-7` Glucose SerPl | 혈당 (혈청·혈장) |
+| `195967001` Asthma | 천식 | `2160-0` Creatinine SerPl | 크레아티닌 (신장 기능) |
+| `80146002` Appendectomy | 충수절제술 | `8480-6` / `8867-4` | 수축기 혈압 / 심박수 |
+
+*국내 공통 체계*: **KCD-9**(2026.1.1 시행, 질병 통계·보험 청구), **심평원 EDI**(행위·검사·약 청구), **KOSTOM**(보건의료 용어 표준 사전, 2023.9 고시 전면 개정), **OMOP CDM**(다기관 연구용 공통데이터모델).
+
+---
+
+## 4. 국가 표준(KR CDI · KR Core)과 API 연결 아키텍처
+
+한국은 **무엇을 보낼지(`KR CDI`, 14개 분류·80개 항목)**와 **어떻게 보낼지(`KR Core`, FHIR R4 기반 27종 프로파일)**를 고시로 확정했습니다. 반면 미국처럼 법령으로 FHIR API를 의무화한 구조와 달리, **국내 현장 확산은 아직 자발적 참여 중심**이라는 점이 큰 차이입니다.
+
+<HtmlBlock
+  title="한국 vs 미국 의료 데이터 표준 체계 비교"
+  caption="출처: 한국 핵심교류데이터(KR CDI) 고시 별표, KR Core IG(HL7 Korea), CMS-0057-F Fact Sheet, NIH 임상정보학 안내"
+>
+  <div class="mds-full-img">
+    <img src={img("kr-vs-us-standards.png")} alt="한국 KR Core/KR CDI와 미국 US Core/USCDI 및 법적 강제력 비교 표" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="FHIR & DICOMweb API 게이트웨이 연결 아키텍처"
+  caption="병원 내부 EMR(DB·HL7 v2)과 PACS(DICOM)는 변환 계층과 인증·동의 게이트웨이를 거쳐 외부 AI·앱·협력병원에 안전하게 열립니다."
+>
+  <div class="mds-full-img">
+    <img src={img("fhir-dicomweb-api-arch.png")} alt="API 게이트웨이(OAuth 2.0/SMART on FHIR)를 중심으로 FHIR 서버와 DICOMweb 서버가 EMR·PACS와 연결되는 아키텍처" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+---
+
+## 5. 국가가 깐 3개의 데이터 길과 현장의 현실
+
+정부는 **진료정보교류(병원→병원), 건강정보 고속도로(병원→내 앱), 의료 마이데이터(전송요구권)** 세 길을 깔았지만, **"길은 넓지만 다니는 차는 아직 부족한"** 과도기에 있습니다.
+
+<HtmlBlock
+  title="국가가 깐 3개의 데이터 길 & 중복 촬영 지표 (2025~2026 공개 기준)"
+  caption="출처: 보건복지부·한국보건의료정보원, 개인정보보호위원회(2026.3), 심평원 제출자료(2026.6·10)"
+>
+  <div class="mds-kpi-grid">
+    <style>{`
+      .mds-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 0.7rem;
+      }
+      .mds-kpi-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.85rem 0.95rem;
+      }
+      .mds-kpi-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--muted-foreground);
+      }
+      .mds-kpi-val {
+        margin-top: 0.25rem;
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .mds-kpi-sub {
+        margin-top: 0.25rem;
+        font-size: 0.75rem;
+        color: var(--foreground);
+        line-height: 1.4;
+      }
+    `}</style>
+    <div class="mds-kpi-card">
+      <div class="mds-kpi-label">진료정보교류 (CDA)</div>
+      <div class="mds-kpi-val">10,332곳</div>
+      <div class="mds-kpi-sub">병원→병원 참여 · 2025년 181만 건 공유 (영상 공유 ~600곳)</div>
+    </div>
+    <div class="mds-kpi-card">
+      <div class="mds-kpi-label">건강정보 고속도로 (FHIR)</div>
+      <div class="mds-kpi-val">47곳</div>
+      <div class="mds-kpi-sub">상급종합병원 전부 연계 · 12종 113개 항목 ('나의건강기록' 앱)</div>
+    </div>
+    <div class="mds-kpi-card">
+      <div class="mds-kpi-label">의료 마이데이터 의무기관</div>
+      <div class="mds-kpi-val">387곳</div>
+      <div class="mds-kpi-sub">2026.3 기준 · 종합병원 337곳 추가</div>
+    </div>
+    <div class="mds-kpi-card">
+      <div class="mds-kpi-label">타 병원 중복 CT·MRI 급여</div>
+      <div class="mds-kpi-val">650억 원</div>
+      <div class="mds-kpi-sub">2025년 기준 (CT 491억 + MRI 159억 · 30일 내 재촬영 CT 26.8%)</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="진료정보교류 사업 실이용률 (2025년, 기관 종별)"
+  caption="상급종합·종합병원과 달리 병·의원의 실제 송신 비율이 낮아 전체 실이용률은 17.9%에 머물러 있습니다."
+>
+  <div class="mds-full-img">
+    <img src={img("hie-utilization-2025.png")} alt="진료정보교류 사업 실이용률 막대 차트: 상급종합 93.6%, 종합 73.2%, 병원 17.2%, 의원 16.9%, 전체 17.9%" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+### 병원 밖으로 이어지는 의료 IT (데이터가 환자를 따라 이동)
+
+- **가정 — 원격 환자 모니터링(RPM)**: 미국 메디케어 RPM 이용자는 보험 적용 후 5.5만 → 약 100만 명(**18배**)으로 급증했습니다. 국내는 15개 건보 시범사업이 제각각 운영되어 수가 정비가 과제입니다.
+- **구급차 — 응급 AI 실증**: 심전도 AI 판독(예: 20초 내 원격 지도 의사 전송)과 음성 기록 요약·중증도 분류·이송 병원 추천 실증이 확대되고 있습니다.
+- **중환자실 — 원격 중환자실(e-ICU)**: 4개 권역 13개 기관에서 연간 6만 3,991건을 모니터링하며, 전원 결정 시간을 **175분 → 90분(48.6% 단축)**으로 줄였습니다(2025 기준).
+
+---
+
+## 정리 및 다음 편 안내
+
+병원 데이터를 실제로 연결하고 AI를 안착시키려면 **① 병원마다 다른 EMR을 KR Core/FHIR로 매핑·변환**하고, **② OAuth 2.0/SMART on FHIR 인증·동의·감사 로그가 있는 API 게이트웨이**로 통제하며, **③ AI 분석 결과를 DICOM SR/SEG·FHIR 리소스로 EMR/PACS 화면에 돌려주는 설계**가 필수입니다.
+
+시리즈 마지막인 **5편**에서는 이렇게 만든 의료기기·AI·데이터 서비스를 시장에 판매할 때 반드시 통과해야 하는 **규제·인허가·수가·보안(디지털의료제품법, 시장 즉시진입 80일, 수가 데스밸리, 중소병원 보안 양극화)**을 한눈에 정리합니다.
+
+> **기준 및 출처 안내**: 본 글은 **2025~2026년 공개 자료**(HL7 FHIR R4, SMART App Launch 2.2, DICOM NEMA PS3, SNOMED International, Regenstrief LOINC, 국가법령정보센터 KR CDI, HINS, CMS-0057-F, 보건복지부·심평원·개인정보위 발표)를 바탕으로 정리·일반화했습니다. 코드·고시 개정 여부를 공식 문서 작성 시 다시 확인해 주세요.

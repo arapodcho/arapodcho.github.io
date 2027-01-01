@@ -37,7 +37,7 @@
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 의료사업 워크샵/국내 의료 IT 시스템 이해_강의자료_v6.pptx` (S08~S26), `reference/강의자료/사내 강의/2026년 의료사업 노하우/3권_병원IT시스템과_의료데이터표준.docx` (1~2장, 4~5장)
   - **계획 그래픽**: ① 병원 IT = 사람 몸 비유 SVG 전체 구성도 ② 외래 환자 7단계 데이터 흐름 인터랙티브 스텝퍼 ③ EMR vs EHR vs PHR 비교표 ④ PACS·디지털병리(WSI)·클라우드 전환·HIMSS 개정 타임라인
 
-- [ ] **#04 (`seriesOrder: 4`)** · `medical-data-standards-fhir-dicom`
+- [x] **#04 (`seriesOrder: 4`)** · `medical-data-standards-fhir-dicom`
   - **제목**: 의료 데이터 표준 가이드: FHIR·DICOM·SNOMED CT·LOINC와 국가 표준(KR Core)
   - **분류**: `healthcare` / `hospital-it-data` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 의료사업 워크샵/국내 의료 IT 시스템 이해_강의자료_v6.pptx` (S27~S45), `reference/강의자료/사내 강의/2026년 의료사업 노하우/3권_병원IT시스템과_의료데이터표준.docx` (3장)
