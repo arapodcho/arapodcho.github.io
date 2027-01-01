@@ -86,7 +86,7 @@
 
 `category: "llm-agents"`
 
-- [ ] **#10 (`seriesOrder: 1`)** · `llm-transformer-and-gpt-evolution`
+- [x] **#10 (`seriesOrder: 1`)** · `llm-transformer-and-gpt-evolution`
   - **제목**: LLM 핵심 원리: Word2Vec·RNN에서 Transformer와 Decoder-Only GPT의 진화까지
   - **분류**: `llm-agents` / `llm-foundations` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 팀교육/02_LLM Model-1 Language Model and Transformer.pptx`, `03_LLM Model-2 GPTx.pptx`, `reference/강의자료/사내 강의/2025년 담당교육 1/00_LLM 개요_20250319.pptx`

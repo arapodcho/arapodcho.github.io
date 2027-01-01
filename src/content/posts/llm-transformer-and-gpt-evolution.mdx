@@ -1,0 +1,810 @@
+---
+title: "LLM 핵심 원리: Word2Vec·RNN에서 Transformer와 Decoder-Only GPT의 진화까지"
+pubDatetime: 2027-01-01T15:00:00+09:00
+description: "토크나이저와 임베딩에서 출발해 Word2Vec·RNN·LSTM·Seq2Seq+Attention을 거쳐 Transformer의 Multi-Head Self-Attention과 Decoder-Only GPT-1~3.5 진화까지 실제 다이어그램과 GIF로 정리합니다."
+tags:
+  - llm
+  - transformer
+  - attention
+  - gpt
+  - nlp
+  - series
+category: "llm-agents"
+subcategory: "llm-foundations"
+summary:
+  - "LLM(대형 언어 모델)은 앞선 문맥을 보고 '다음에 올 토큰의 확률을 예측'하는 생성 모델이며, 토크나이저와 임베딩을 거쳐 언어를 숫자 벡터로 변환해 처리합니다."
+  - "언어 모델은 Word2Vec(정적 벡터) → RNN·LSTM(순차 기억) → Seq2Seq+Attention(정렬 학습) → Transformer(병렬 Self-Attention) 순으로 장거리 문맥과 병렬 연산의 한계를 돌파했습니다."
+  - "Transformer는 Query·Key·Value 내적 기반 Multi-Head Self-Attention, Positional Encoding, Add & LayerNorm, FFN 조합으로 문장 전체 단어 관계를 한 번에 학습합니다."
+  - "현대 LLM의 주류는 Masked Self-Attention 기반 Decoder-Only(GPT 계열) 구조이며, GPT-1(사전학습+미세조정) → GPT-2(Zero-shot) → GPT-3(Few-shot ICL) → GPT-3.5(SFT+RLHF)로 진화했습니다."
+audience: "LLM 입문자, AI·병원 AX 기획자 및 엔지니어"
+readingTime: "11분"
+series: "llm-foundations-guide"
+seriesTitle: "LLM 아키텍처와 추론 모델 완전 정복"
+seriesOrder: 1
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/llm-transformer-and-gpt-evolution/${name}`);
+
+시리즈 2에서 의료 AI와 병원 AX가 **LLM·에이전트 중심의 메디컬 OS**로 확장되는 흐름을 살펴보았습니다.
+이제 **시리즈 3 (`LLM 아키텍처와 추론 모델 완전 정복`, 3편)**에서는 이 모든 시스템의 두뇌가 되는 LLM의 내부 원리를 단계별로 해부합니다.
+첫 편인 이번 글에서는 **언어 모델의 진화(Word2Vec·RNN·Attention·Transformer), Self-Attention 핵심 연산, 그리고 Decoder-Only GPT-1부터 GPT-3.5까지의 패러다임 변화**를 실제 다이어그램과 애니메이션으로 풀어냅니다.
+
+---
+
+## 1. 언어 모델의 큰 그림: 진화 타임라인 & 토큰화
+
+**언어 모델(Language Model)**의 본질은 의외로 단순합니다. *"고양이가 밥을"*이라는 문맥이 주어졌을 때, 다음에 올 단어 **"먹는다"**의 확률을 가장 높게 예측하도록 학습된 신경망입니다. 여기에 방대한 데이터와 파라미터를 투입한 것이 **LLM(Large Language Model)**입니다.
+
+<HtmlBlock
+  title="언어 모델 진화 타임라인 (2013–2025+)"
+  caption="각 세대는 이전 세대의 병목(의미 손실 → 장기 기억 소실 → 순차 연산 → 미세조정 의존 → 즉답형 추론 한계)을 돌파하며 진화해 왔습니다. 추론 모델은 본 시리즈 3편에서 자세히 다룹니다."
+>
+  <div class="ltx-svg-wrap">
+    <style>{`
+      .ltx-svg-wrap {
+        overflow-x: auto;
+        padding: 0.25rem 0;
+      }
+      .ltx-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .ltx-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 0.85rem;
+      }
+      .ltx-media-card {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .ltx-media-card .ltx-img-box {
+        background: #ffffff;
+        padding: 0.65rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 120px;
+        border-bottom: 1px solid var(--border);
+      }
+      .ltx-media-card img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 0.35rem;
+      }
+      .ltx-media-card figcaption {
+        padding: 0.7rem 0.85rem;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        color: var(--muted-foreground);
+      }
+      .ltx-media-card figcaption strong {
+        display: block;
+        color: var(--foreground);
+        margin-bottom: 0.2rem;
+        font-size: 0.9rem;
+      }
+      .ltx-figure-wide {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .ltx-figure-wide .ltx-img-box {
+        background: #ffffff;
+        padding: 0.75rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+      }
+      .ltx-figure-wide img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        border-radius: 0.35rem;
+      }
+      .ltx-figure-wide figcaption {
+        padding: 0.7rem 0.9rem;
+        font-size: 0.85rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+      .ltx-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .ltx-info-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.05rem;
+      }
+      .ltx-info-card.is-accent {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+      .ltx-info-card h4 {
+        margin: 0 0 0.45rem;
+        font-size: 0.95rem;
+        color: var(--foreground);
+      }
+      .ltx-info-card p,
+      .ltx-info-card ul {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.58;
+        color: var(--muted-foreground);
+      }
+      .ltx-info-card ul {
+        padding-left: 1.1rem;
+      }
+      .ltx-info-card li + li {
+        margin-top: 0.25rem;
+      }
+      .ltx-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.85rem;
+      }
+      .ltx-tab-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--foreground);
+        border-radius: 999px;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .ltx-tab-btn:hover {
+        border-color: var(--accent);
+      }
+      .ltx-tab-btn[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .ltx-tab-panel {
+        display: none;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        padding: 0.95rem;
+      }
+      .ltx-tab-panel.is-active {
+        display: block;
+      }
+      .ltx-img-frame {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 0.55rem;
+        padding: 0.6rem;
+        margin-bottom: 0.7rem;
+        text-align: center;
+      }
+      .ltx-img-frame img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+      }
+      .ltx-badge {
+        display: inline-block;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        margin-bottom: 0.45rem;
+      }
+      .ltx-kpi-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 0.6rem;
+        margin-bottom: 0.75rem;
+      }
+      .ltx-kpi {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface-subtle);
+        padding: 0.6rem 0.75rem;
+      }
+      .ltx-kpi .ltx-k-label {
+        font-size: 0.74rem;
+        color: var(--muted-foreground);
+        display: block;
+      }
+      .ltx-kpi .ltx-k-val {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: var(--foreground);
+        display: block;
+        margin-top: 0.12rem;
+      }
+    `}</style>
+    <svg viewBox="0 0 942 172" role="img" aria-label="언어 모델 진화 타임라인 (Word2Vec부터 추론 모델까지)">
+      <line x1="36" y1="68" x2="906" y2="68" stroke="var(--border)" stroke-width="3" />
+      <g>
+        <circle cx="76" cy="68" r="9" fill="var(--accent)" />
+        <text x="76" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2013</text>
+        <rect x="17" y="88" width="118" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" />
+        <text x="76" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Word2Vec</text>
+        <text x="76" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">단어를 의미 벡터로</text>
+        <text x="76" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">순서 정보 없음</text>
+      </g>
+      <g>
+        <circle cx="206" cy="68" r="9" fill="var(--accent)" />
+        <text x="206" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2014</text>
+        <rect x="147" y="88" width="118" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" />
+        <text x="206" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">RNN · LSTM</text>
+        <text x="206" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">순차 기억 · 게이트</text>
+        <text x="206" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">병렬 학습 어려움</text>
+      </g>
+      <g>
+        <circle cx="336" cy="68" r="9" fill="var(--accent)" />
+        <text x="336" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2015</text>
+        <rect x="277" y="88" width="118" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" />
+        <text x="336" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Seq2Seq + Attn</text>
+        <text x="336" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">핵심 단어에 집중</text>
+        <text x="336" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">대응 관계 자동 학습</text>
+      </g>
+      <g>
+        <circle cx="466" cy="68" r="10.5" fill="var(--accent)" />
+        <text x="466" y="46" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">2017</text>
+        <rect x="405" y="88" width="122" height="62" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+        <text x="466" y="109" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">Transformer</text>
+        <text x="466" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">RNN 제거·병렬 연산</text>
+        <text x="466" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Self-Attention 도입</text>
+      </g>
+      <g>
+        <circle cx="596" cy="68" r="9" fill="var(--accent)" />
+        <text x="596" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2018</text>
+        <rect x="537" y="88" width="118" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" />
+        <text x="596" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">BERT · GPT-1</text>
+        <text x="596" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Encoder / Decoder</text>
+        <text x="596" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">사전학습 + 전이학습</text>
+      </g>
+      <g>
+        <circle cx="726" cy="68" r="9" fill="var(--accent)" />
+        <text x="726" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2020–24</text>
+        <rect x="667" y="88" width="118" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" />
+        <text x="726" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">GPT-3 · 3.5 · 4o</text>
+        <text x="726" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">ICL · RLHF 정렬</text>
+        <text x="726" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">멀티모달 확장</text>
+      </g>
+      <g>
+        <circle cx="860" cy="68" r="10.5" fill="var(--accent)" />
+        <text x="860" y="46" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">2024–25+</text>
+        <rect x="795" y="88" width="130" height="62" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+        <text x="860" y="109" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">추론 모델 (o1·R1)</text>
+        <text x="860" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Test-Time Compute</text>
+        <text x="860" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">내장형 CoT · 단계별 검증</text>
+      </g>
+    </svg>
+  </div>
+</HtmlBlock>
+
+모델이 텍스트를 숫자로 바꾸기 전에 먼저 거치는 관문이 **토크나이저(Tokenizer)**입니다. 문장을 단어·형태소·서브워드(subword) 단위로 쪼개어 고유 번호를 부여합니다. 같은 한국어 문장도 토크나이저 성능에 따라 **토큰 수(=API 비용·응답 속도·컨텍스트 효율)**가 최대 4배까지 달라집니다.
+
+<HtmlBlock
+  title="한국어 토크나이저 효율 비교: '학교에 갑니다'"
+  caption="출처: OpenAI Tokenizer 실습 자료 (2025년 교안 기준). 사전에 없는 글자를 바이트 단위로 잘게 쪼갤수록 토큰 수와 비용이 급증합니다."
+>
+  <div class="ltx-media-grid">
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("tokenizer-gpt3.png")} alt="GPT-3 토크나이저 결과 16토큰" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>GPT-3 토크나이저 — 16 Tokens</strong>
+        한글 음절을 인식하지 못해 바이트 단위(UTF-8 조각)로 잘게 분해되어, 같은 문장에도 많은 연산과 비용이 소모됩니다.
+      </figcaption>
+    </figure>
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("tokenizer-gpt4o.png")} alt="GPT-4o 토크나이저 결과 4토큰" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>GPT-4o 토크나이저 — 4 Tokens</strong>
+        <code>학교</code> / <code>에</code> / <code> 갑</code> / <code>니다</code> 4개의 의미 단위로 깔끔하게 분할해 비용은 1/4 수준으로 줄고 문맥 이해력은 높아집니다.
+      </figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. Word2Vec에서 Seq2Seq + Attention까지
+
+사람이 만든 사전(시소러스)은 갱신이 어렵고, 단순 동시 발생 행렬은 말뭉치가 커지면 차원이 폭발합니다. 이 한계를 깨고 현대 LLM으로 이어진 세 가지 핵심 징검다리를 실제 구조도로 살펴보겠습니다.
+
+<HtmlBlock
+  title="Transformer 이전 핵심 언어 모델 3단계"
+  caption="Word2Vec은 '단어 의미 벡터화', LSTM은 '장기 기억 유지', Seq2Seq+Attention은 '입출력 단어 간 대응 학습'을 각각 확립했습니다."
+>
+  <div class="ltx-media-grid">
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("word2vec-cbow.png")} alt="Word2Vec CBOW 구조도" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>① Word2Vec (CBOW, 2013)</strong>
+        "단어의 의미는 주변 단어(맥락)가 결정한다"는 분포가설로, 주변 단어(<code>you</code>, <code>goodbye</code>)로 중앙 단어 확률을 추론해 밀집 벡터를 학습합니다.
+      </figcaption>
+    </figure>
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("lstm-cell.png")} alt="LSTM 게이트 내부 구조" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>② LSTM / GRU (RNN 개선)</strong>
+        Forget·Input·Output 3개 게이트로 기억 셀(<code>c</code>)을 제어해 장기 기억 소실을 줄였지만, <em>앞 단어가 끝나야 다음 단어를 계산</em>하는 순차 병목은 남았습니다.
+      </figcaption>
+    </figure>
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("seq2seq-enc-dec.png")} alt="Seq2Seq Encoder-Decoder 구조도" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>③ Seq2Seq (Encoder–Decoder)</strong>
+        인코더가 입력 문장을 고정 길이 벡터(<code>h</code>)로 압축하면 디코더가 번역 문장을 생성합니다. 문장이 길어지면 정보가 손실돼 <strong>Attention</strong>이 도입되었습니다.
+      </figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+| 구분 | 핵심 원리 | 가장 큰 장점 | 결정적 한계 |
+| :--- | :--- | :--- | :--- |
+| **Word2Vec** | 주변 단어로 중심 단어 예측 (분포가설) | 단어 간 의미 거리를 벡터 연산으로 계산 | 문장 내 단어 순서와 동음이의어 문맥 미반영 |
+| **RNN · LSTM · GRU** | 은닉 상태(기억)를 순차적으로 전달 | 메모리 사용량이 적고 시계열 순서 반영 | 문장이 길면 초기 의미 희석, **GPU 병렬 학습 불가** |
+| **Seq2Seq + Attention** | 디코더가 인코더의 모든 은닉 상태 중 관련 단어에 가중치 부여 | 입력·출력 단어 간 대응 관계(alignment) 자동 학습 | 여전히 내부 RNN 순차 처리로 학습 속도 제약 |
+| **Transformer** | RNN을 완전히 제거하고 **Self-Attention**만 사용 | **전체 문장 병렬 처리**, 장거리 의존성 손실 최소화 | 입력 길이 제곱에 비례해 메모리·연산량 증가 |
+
+---
+
+## 3. Transformer 해부: Self-Attention · Multi-Head · Masking
+
+2017년 구글이 발표한 논문 *"Attention Is All You Need"*의 **Transformer**는 순차적인 RNN을 과감히 덜어내고 **Attention**만으로 Encoder와 Decoder를 구성했습니다. 덕분에 GPU 대규모 병렬 학습이 가능해졌고, 오늘날 수천억~수조 파라미터 LLM 시대의 문을 열었습니다.
+
+<HtmlBlock
+  title="Transformer 전체 아키텍처 (Encoder–Decoder)"
+  caption="인코더는 입력 문장의 단어 간 관계를 압축하고, 디코더는 Masked Self-Attention과 Cross-Attention을 거쳐 다음 토큰 확률을 출력합니다."
+>
+  <figure class="ltx-figure-wide">
+    <div class="ltx-img-box">
+      <img src={img("transformer-architecture.png")} alt="Transformer 전체 아키텍처" loading="lazy" />
+    </div>
+    <figcaption>
+      Encoder 블록을 <em>N</em>층 쌓으면 최종 입력 표현이 완성되고, Decoder는 <strong>Masked Multi-Head Self-Attention → Encoder-Decoder Cross-Attention → FFN</strong>을 거쳐 <code>Linear + Softmax</code>로 다음 단어 확률을 계산합니다.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+### 움직이는 GIF로 보는 Encoder 데이터 흐름
+
+**"The car is blue"** 네 개의 단어가 임베딩과 위치 정보(Positional Encoding)를 거친 뒤, 3개의 Self-Attention Head를 병렬로 통과해 하나로 결합(`Concat`)되고 최종 출력 벡터로 변환되는 전 과정을 GIF로 확인해 보세요.
+
+<HtmlBlock
+  title="Transformer Encoder 병렬 연산 애니메이션"
+  caption="모든 토큰이 동시에 임베딩·Attention 헤드를 통과하므로 RNN과 달리 GPU 병렬 처리에 최적화되어 있습니다."
+>
+  <figure class="ltx-figure-wide">
+    <div class="ltx-img-box">
+      <img src={img("transformer-encoder-flow.gif")} alt="Transformer Encoder Multi-Head Self-Attention 애니메이션" loading="lazy" />
+    </div>
+    <figcaption>
+      각 입력 토큰(<code>x1–x4</code>)에 위치 벡터를 더한 뒤, <strong>3개의 독립적인 Attention Head</strong>가 서로 다른 관점(주어-동사, 수식어 관계 등)으로 관계를 추출해 <code>Concat → W_O</code>로 통합합니다.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+### Self-Attention 내부 4단계 (인터랙티브 가이드)
+
+Self-Attention은 비유하자면 **도서관 검색**과 같습니다. 각 단어는 **Query(찾는 질문)**, **Key(책 제목표)**, **Value(실제 책 내용)** 세 가지 벡터를 만들고, 질문과 가장 잘 맞는 제목표에 높은 가중치를 곱해 내용을 가져옵니다. 아래 탭을 눌러 4단계를 순서대로 따라가 보세요.
+
+<HtmlBlock
+  title="Self-Attention 핵심 연산 4단계"
+  caption="탭을 전환해 Query·Key 유사도 계산부터 Multi-Head 통합, Decoder 마스킹 원리까지 확인하세요."
+>
+  <div class="ltx-widget" id="ltx-attn-widget">
+    <div class="ltx-tabs" role="tablist" aria-label="Self-Attention 단계">
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="true" data-tab="qk">1. Q·K 유사도</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="wv">2. V 가중합</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="mh">3. Multi-Head 통합</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="mask">4. Masked Attention</button>
+    </div>
+
+    <div class="ltx-tab-panel is-active" role="tabpanel" data-panel="qk">
+      <span class="ltx-badge">Compatibility Function</span>
+      <div class="ltx-img-frame">
+        <img src={img("self-attention-qk.png")} alt="Query Key 내적과 Scaling Softmax 도식" loading="lazy" />
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        임베딩과 위치 인코딩이 더해진 입력에 가중치 행렬 <code>W_q</code>, <code>W_k</code>를 곱해 Query와 Key를 만듭니다. 내적으로 단어 간 유사도를 구한 뒤, 값이 커져 Softmax 기울기가 0이나 1로 굳는 현상을 막기 위해 <strong><code>√d_k</code>로 나누는 Scaling</strong>을 적용하고 <code>Softmax</code>로 0에서 1 사이의 가중치(<code>s_ij</code>)를 얻습니다.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="wv">
+      <span class="ltx-badge">Weighted Sum</span>
+      <div class="ltx-img-frame">
+        <img src={img("self-attention-weighted-v.png")} alt="Attention 가중치와 Value 벡터 가중합 도식" loading="lazy" />
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        이제 각 단어의 <strong>Value(<code>v_j</code>)</strong> 벡터에 방금 구한 관련도 가중치(<code>s_ij</code>)를 곱해 모두 더합니다. 결과 벡터 <code>z_1</code>에는 <em>"나"</em>라는 단어 자체의 뜻뿐 아니라 문장 내 <em>"고양이"</em> 등 연관 단어의 문맥 정보가 비율대로 녹아듭니다.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="mh">
+      <span class="ltx-badge">Multi-Head Attention</span>
+      <div class="ltx-media-grid" style="margin-bottom:0.7rem;">
+        <figure class="ltx-media-card">
+          <div class="ltx-img-box">
+            <img src={img("multi-head-scaled-dot.png")} alt="Scaled Dot-Product Attention과 Multi-Head 구조" loading="lazy" />
+          </div>
+          <figcaption><strong>Scaled Dot-Product → Multi-Head</strong>여러 개의 헤드가 병렬로 Attention 연산을 수행합니다.</figcaption>
+        </figure>
+        <figure class="ltx-media-card">
+          <div class="ltx-img-box">
+            <img src={img("multi-head-concat.png")} alt="3개 헤드 Concat 및 Linear 결합" loading="lazy" />
+          </div>
+          <figcaption><strong>Concat → Linear 투영</strong>서로 다른 관점의 출력을 이어 붙인 뒤 <code>W_o</code>로 원래 차원에 맞춥니다.</figcaption>
+        </figure>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        하나의 Attention만 쓰면 한 가지 관계에 치우치기 쉽습니다. <strong>Multi-Head</strong>는 헤드 1이 <em>주어–동사</em>, 헤드 2가 <em>대명사–지시대명사</em>, 헤드 3이 <em>수식 관계</em>를 동시에 포착하도록 해 이해 폭을 넓힙니다.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="mask">
+      <span class="ltx-badge">Causal Mask (Decoder 핵심)</span>
+      <div class="ltx-svg-wrap" style="margin-bottom:0.65rem;">
+        <svg viewBox="0 0 640 205" role="img" aria-label="Causal Masked Self-Attention 하삼각 행렬">
+          <text x="145" y="22" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Mask 적용 전 (QKᵀ / √d_k + Mask)</text>
+          <text x="485" y="22" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">Softmax 통과 후 (미래 토큰 가중치 = 0)</text>
+
+          <g transform="translate(55,38)" font-size="10.5" text-anchor="middle">
+            <text x="26" y="-4" fill="var(--muted-foreground)">I</text>
+            <text x="72" y="-4" fill="var(--muted-foreground)">am</text>
+            <text x="118" y="-4" fill="var(--muted-foreground)">a</text>
+            <text x="164" y="-4" fill="var(--muted-foreground)">cat</text>
+            <text x="-12" y="24" text-anchor="end" fill="var(--muted-foreground)">I</text>
+            <text x="-12" y="58" text-anchor="end" fill="var(--muted-foreground)">am</text>
+            <text x="-12" y="92" text-anchor="end" fill="var(--muted-foreground)">a</text>
+            <text x="-12" y="126" text-anchor="end" fill="var(--muted-foreground)">cat</text>
+
+            <rect x="4" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="26" y="23" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="50" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="72" y="23" fill="var(--muted-foreground)">-∞</text>
+            <rect x="96" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="118" y="23" fill="var(--muted-foreground)">-∞</text>
+            <rect x="142" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="164" y="23" fill="var(--muted-foreground)">-∞</text>
+
+            <rect x="4" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="26" y="57" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="50" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="72" y="57" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="96" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="118" y="57" fill="var(--muted-foreground)">-∞</text>
+            <rect x="142" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="164" y="57" fill="var(--muted-foreground)">-∞</text>
+
+            <rect x="4" y="72" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="26" y="91" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="50" y="72" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="72" y="91" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="96" y="72" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="118" y="91" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="142" y="72" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="164" y="91" fill="var(--muted-foreground)">-∞</text>
+
+            <rect x="4" y="106" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="26" y="125" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="50" y="106" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="72" y="125" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="96" y="106" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="118" y="125" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="142" y="106" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="164" y="125" fill="var(--foreground)" font-weight="600">0</text>
+          </g>
+
+          <line x1="272" y1="108" x2="342" y2="108" stroke="var(--accent)" stroke-width="2.2" />
+          <polygon points="342,108 334,103 334,113" fill="var(--accent)" />
+          <text x="307" y="98" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Softmax</text>
+
+          <g transform="translate(390,38)" font-size="10.5" text-anchor="middle">
+            <text x="26" y="-4" fill="var(--muted-foreground)">I</text>
+            <text x="72" y="-4" fill="var(--muted-foreground)">am</text>
+            <text x="118" y="-4" fill="var(--muted-foreground)">a</text>
+            <text x="164" y="-4" fill="var(--muted-foreground)">cat</text>
+            <text x="-12" y="24" text-anchor="end" fill="var(--muted-foreground)">I</text>
+            <text x="-12" y="58" text-anchor="end" fill="var(--muted-foreground)">am</text>
+            <text x="-12" y="92" text-anchor="end" fill="var(--muted-foreground)">a</text>
+            <text x="-12" y="126" text-anchor="end" fill="var(--muted-foreground)">cat</text>
+
+            <rect x="4" y="4" width="44" height="30" rx="4" fill="var(--accent)" />
+            <text x="26" y="23" fill="var(--accent-foreground)" font-weight="700">1.00</text>
+            <rect x="50" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="72" y="23" fill="var(--muted-foreground)">0</text>
+            <rect x="96" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="118" y="23" fill="var(--muted-foreground)">0</text>
+            <rect x="142" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="164" y="23" fill="var(--muted-foreground)">0</text>
+
+            <rect x="4" y="38" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.85" />
+            <text x="26" y="57" fill="var(--accent-foreground)" font-weight="700">0.42</text>
+            <rect x="50" y="38" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.95" />
+            <text x="72" y="57" fill="var(--accent-foreground)" font-weight="700">0.58</text>
+            <rect x="96" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="118" y="57" fill="var(--muted-foreground)">0</text>
+            <rect x="142" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="164" y="57" fill="var(--muted-foreground)">0</text>
+
+            <rect x="4" y="72" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.7" />
+            <text x="26" y="91" fill="var(--accent-foreground)" font-weight="700">0.20</text>
+            <rect x="50" y="72" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.8" />
+            <text x="72" y="91" fill="var(--accent-foreground)" font-weight="700">0.35</text>
+            <rect x="96" y="72" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.95" />
+            <text x="118" y="91" fill="var(--accent-foreground)" font-weight="700">0.45</text>
+            <rect x="142" y="72" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="164" y="91" fill="var(--muted-foreground)">0</text>
+
+            <rect x="4" y="106" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.65" />
+            <text x="26" y="125" fill="var(--accent-foreground)" font-weight="700">0.15</text>
+            <rect x="50" y="106" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.75" />
+            <text x="72" y="125" fill="var(--accent-foreground)" font-weight="700">0.25</text>
+            <rect x="96" y="106" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.85" />
+            <text x="118" y="125" fill="var(--accent-foreground)" font-weight="700">0.28</text>
+            <rect x="142" y="106" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.95" />
+            <text x="164" y="125" fill="var(--accent-foreground)" font-weight="700">0.32</text>
+          </g>
+        </svg>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        학습 시에는 정답 문장 전체가 주어지지만, 실서비스 추론 시에는 다음 단어를 미리 볼 수 없습니다. 그래서 미래 위치 점수에 <strong><code>-∞</code>를 더해 Softmax 통과 후 0으로 차단</strong>함으로써, 오직 과거·현재 토큰만 참고해 다음 단어를 예측하도록 훈련합니다. (위 확률 숫자는 이해를 돕기 위한 예시입니다.)
+      </p>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Transformer를 완성하는 나머지 3개 부품"
+  caption="Self-Attention만으로는 단어 순서와 깊은 신경망 학습 안정성을 보장할 수 없어, 아래 3가지 요소가 반드시 함께 들어갑니다."
+>
+  <div class="ltx-media-grid">
+    <div class="ltx-info-card">
+      <h4>📍 Positional Encoding</h4>
+      <p>병렬 처리에는 순서 개념이 없으므로, 토큰 임베딩에 <strong>위치 좌표 신호</strong>를 더해 *"개가 사람을 물었다"*와 *"사람이 개를 물었다"*를 구별합니다.</p>
+    </div>
+    <div class="ltx-info-card">
+      <h4>🔁 Add &amp; LayerNorm (Pre-Norm)</h4>
+      <p>Skip Connection(<code>Add</code>)으로 기울기 소실을 막고, 문장별 정규화(<code>LayerNorm</code>)를 적용합니다. 최신 LLM은 학습 안정성을 위해 Attention/FFN <strong>이전</strong>에 정규화하는 <strong>Pre-Norm</strong>을 선호합니다.</p>
+    </div>
+    <div class="ltx-info-card">
+      <h4>🧠 Point-wise FFN</h4>
+      <p>Attention이 단어 <strong>사이의 관계</strong>를 파악하는 레이어라면, 두 번의 선형 변환과 활성화 함수로 이뤄진 FFN은 <strong>문맥 전체를 이해·지식 저장</strong>하는 연산을 담당합니다.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 4. Encoder-Only(BERT) vs Decoder-Only(GPT): 갈라진 진화 나무
+
+2018년 이후 연구진은 Transformer의 절반만 떼어 쓰는 실험에 나섰습니다. 아래 진화 나무에서 볼 수 있듯 초기에는 BERT 계열(Encoder-Only)과 T5 계열(Encoder-Decoder)이 각광받았지만, **2020년 GPT-3 이후 압도적인 다수가 Decoder-Only 줄기**로 모였습니다.
+
+<HtmlBlock
+  title="LLM 진화 나무 (Evolutionary Tree)"
+  caption="Encoder-Only(분홍), Encoder-Decoder(초록), Decoder-Only(파랑). 출처: 2023년 공개 LLM 계보도(강의 교안 수록)."
+>
+  <figure class="ltx-figure-wide">
+    <div class="ltx-img-box">
+      <img src={img("llm-evolutionary-tree.jpeg")} alt="LLM Evolutionary Tree: Encoder-Only, Encoder-Decoder, Decoder-Only" loading="lazy" />
+    </div>
+    <figcaption>
+      ChatGPT, GPT-4, Claude, LLaMA, PaLM 등 현대 범용 대형 언어 모델의 대부분이 <strong>오른쪽 Decoder-Only 가지</strong>에서 탄생했습니다.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Encoder-Only(이해 특화) vs Decoder-Only(생성·범용 확장)"
+  caption="두 구조는 입력에서 무엇을 예측하며 사전학습(Pre-training)하느냐가 근본적으로 다릅니다."
+>
+  <div class="ltx-media-grid">
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("encoder-only-arch.png")} alt="Encoder-Only 구조 (BERT 계열)" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>Encoder-Only (BERT 계열)</strong>
+        문장 일부를 <code>[MASK]</code>로 가리고 양방향 문맥으로 맞히는 MLM 방식으로 학습합니다. 텍스트를 숫자로 바꾸는 <em>감정 분석·분류·임베딩 검색</em>에 강합니다.
+      </figcaption>
+    </figure>
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("decoder-only-arch.png")} alt="Decoder-Only 구조 (GPT 계열)" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>Decoder-Only (GPT 계열)</strong>
+        Encoder와 Cross-Attention을 제거하고 <strong>Masked Self-Attention</strong>만 겹겹이 쌓습니다. 다음 토큰 예측(Auto-regressive)은 모든 토큰을 학습 신호로 활용해 데이터 효율이 높고, 충분한 규모가 되면 분류·요약·번역·추론까지 범용 수행합니다.
+      </figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+| 항목 | Encoder-Only | Encoder–Decoder | Decoder-Only |
+| :--- | :--- | :--- | :--- |
+| **대표 모델** | BERT, RoBERTa, DeBERTa, ELECTRA | T5, BART, mT5, Flan-T5 | GPT, LLaMA, Claude, Qwen |
+| **사전학습 방식** | Masked LM (양방향 빈칸 맞히기) | Span Corruption 등 Seq2Seq 복원 | Causal LM (다음 단어 순차 예측) |
+| **핵심 강점** | 문맥 이해, 분류, 문서 유사도·임베딩 | 번역·요약 등 입출력 변환 | 자유 생성, 대화, **In-Context Learning** |
+| **최근 동향** | 임베딩·리랭커·의료 NLP 특화 영역에서 여전히 핵심 | 특정 변환 태스크 중심 | **대형 범용 LLM 및 에이전트의 표준** |
+
+---
+
+## 5. GPT-1 → GPT-3.5 진화: 크기 확장에서 인간 의도 정렬(RLHF)까지
+
+GPT(Generative Pre-trained Transformer) 시리즈는 *"모델 구조는 크게 바꾸지 않고, **데이터·파라미터·학습 목표**를 어떻게 키웠을 때 범용 지능이 창발하는가"*를 증명한 역사입니다. 아래 탭을 클릭해 세대별 전환점을 확인해 보세요.
+
+<HtmlBlock
+  title="GPT 세대별 핵심 변화 인터랙티브 비교 (GPT-1 – GPT-4o)"
+  caption="2025년 강의 교안 기준 정리. GPT-3 이후 모델의 정확한 파라미터 수·아키텍처 세부는 비공개이며, 공개 자료 추정치를 병기했습니다."
+>
+  <div class="ltx-widget" id="ltx-gpt-widget">
+    <div class="ltx-tabs" role="tablist" aria-label="GPT 세대">
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="true" data-tab="gpt1">GPT-1 (2018)</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="gpt2">GPT-2 (2019)</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="gpt3">GPT-3 (2020)</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="gpt35">GPT-3.5 (2022)</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="gpt4">GPT-4 / 4o (2023–24)</button>
+    </div>
+
+    <div class="ltx-tab-panel is-active" role="tabpanel" data-panel="gpt1">
+      <div class="ltx-kpi-row">
+        <div class="ltx-kpi"><span class="ltx-k-label">파라미터</span><span class="ltx-k-val">117M</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">레이어 수</span><span class="ltx-k-val">12 Layers</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">컨텍스트 길이</span><span class="ltx-k-val">1,024 tokens</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">사전학습 데이터</span><span class="ltx-k-val">BookCorpus 4.6GB</span></div>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <strong>핵심 패러다임 — Pre-training + Task-specific Fine-tuning:</strong> 라벨 없는 대량 텍스트로 다음 단어를 예측해 사전학습한 뒤, 각 작업(분류·질의응답 등)에 맞는 Linear 헤드를 붙여 지도 학습으로 미세조정했습니다. 기존 LSTM 대비 크게 향상되었으나 <em>작업마다 별도 데이터가 필요</em>하다는 한계가 있었습니다.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="gpt2">
+      <div class="ltx-kpi-row">
+        <div class="ltx-kpi"><span class="ltx-k-label">파라미터</span><span class="ltx-k-val">1.5B</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">레이어 수</span><span class="ltx-k-val">48 Layers</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">컨텍스트 길이</span><span class="ltx-k-val">2,048 tokens</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">사전학습 데이터</span><span class="ltx-k-val">WebText 40GB</span></div>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <strong>핵심 패러다임 — Zero-shot &amp; In-Context Learning 등장:</strong> Reddit 고추천 외부 링크 4,500만 개로 구축한 WebText를 학습했습니다. 파라미터와 데이터를 키우자 <em>미세조정 없이도 입력 프롬프트에 지시문만 넣으면</em> 8개 벤치마크 중 7개에서 최고 성능(SOTA)을 달성했습니다.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="gpt3">
+      <div class="ltx-kpi-row">
+        <div class="ltx-kpi"><span class="ltx-k-label">파라미터</span><span class="ltx-k-val">175B</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">레이어 수</span><span class="ltx-k-val">96 Layers</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">컨텍스트 길이</span><span class="ltx-k-val">2,048 tokens</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">데이터 전략</span><span class="ltx-k-val">품질 비례 샘플링</span></div>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <strong>핵심 패러다임 — Few-shot In-Context Learning:</strong> 모델 구조는 GPT-2와 동일하게 두고 크기를 100배 이상 키웠습니다. 가중치를 전혀 업데이트하지 않고도 추론 시점에 예시(One-shot, Few-shot)를 몇 개만 보여주면 사람처럼 자연스러운 대화·요약·코드 생성(Codex)이 가능함을 입증했습니다. <em>※ OpenAI가 내부 기술을 논문에 완전 공개한 마지막 모델입니다.</em>
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="gpt35">
+      <div class="ltx-kpi-row">
+        <div class="ltx-kpi"><span class="ltx-k-label">기반 모델</span><span class="ltx-k-val">GPT-3 (175B)</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">SFT 데이터</span><span class="ltx-k-val">12–15K 쌍</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">선호도 데이터</span><span class="ltx-k-val">30–40K 비교</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">대표 서비스</span><span class="ltx-k-val">ChatGPT 최초 적용</span></div>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <strong>핵심 패러다임 — Alignment (SFT + RLHF):</strong> 파라미터만 키운 GPT-3는 여전히 <em>사용자 의도를 어긋나게 이해하거나 원치 않는 문장</em>을 출력했습니다. 이를 해결하기 위해 전문 라벨러의 지시–답변 쌍으로 <strong>SFT</strong>를 수행하고, 선호도 순위로 <strong>Reward Model</strong>을 학습한 뒤 <strong>RLHF(PPO)</strong> 강화학습으로 모델 출력을 인간의 의도에 정렬했습니다.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="gpt4">
+      <div class="ltx-kpi-row">
+        <div class="ltx-kpi"><span class="ltx-k-label">모달리티</span><span class="ltx-k-val">텍스트 · 이미지 (멀티모달)</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">컨텍스트 (교안)</span><span class="ltx-k-val">32K+ (확장형)</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">다국어</span><span class="ltx-k-val">다수 언어 유창</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">파생 라인</span><span class="ltx-k-val">GPT-4o · 4o mini</span></div>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <strong>핵심 패러다임 — 멀티모달·비용 최적화:</strong> 텍스트와 이미지를 함께 처리하는 멀티모달 시대를 열었고, GPT-4o / 4o mini로 <em>성능·응답 속도·토큰 단가</em>의 균형을 크게 개선했습니다. 정확한 파라미터 규모와 내부 구조는 비공개입니다.
+      </p>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="GPT-3.5 정렬(Alignment) 3단계 핵심 흐름"
+  caption="Pre-trained LLM을 실제 대화형 AI(ChatGPT)로 탈바꿈시킨 SFT → Reward Model → RLHF(PPO) 파이프라인입니다."
+>
+  <div class="ltx-svg-wrap">
+    <svg viewBox="0 0 800 135" role="img" aria-label="GPT-3.5 SFT Reward Model RLHF 3단계">
+      <rect x="16" y="22" width="228" height="90" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="130" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">Step 1 · SFT</text>
+      <text x="130" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Supervised Fine-Tuning</text>
+      <text x="130" y="84" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">전문 라벨러 지시–답변(12–15K)</text>
+      <text x="130" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">다음 단어 예측 방식 지도 학습</text>
+
+      <line x1="244" y1="67" x2="282" y2="67" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="282,67 274,62 274,72" fill="var(--accent)" />
+
+      <rect x="286" y="22" width="228" height="90" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="400" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">Step 2 · Reward Model</text>
+      <text x="400" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">인간 선호도 점수화</text>
+      <text x="400" y="84" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">응답 순위 데이터(30–40K)</text>
+      <text x="400" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">선호·비선호 출력 차이 최대화</text>
+
+      <line x1="514" y1="67" x2="552" y2="67" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="552,67 544,62 544,72" fill="var(--accent)" />
+
+      <rect x="556" y="22" width="228" height="90" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="670" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">Step 3 · RLHF (PPO)</text>
+      <text x="670" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">강화학습 기반 정렬</text>
+      <text x="670" y="84" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Reward 점수 최대화 업데이트</text>
+      <text x="670" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">KL 발산으로 원본과 괴리 억제</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    document.querySelectorAll('.ltx-widget').forEach(function (root) {
+      if (root.dataset.ltxBound === 'true') return;
+      root.dataset.ltxBound = 'true';
+      var buttons = root.querySelectorAll('.ltx-tab-btn');
+      var panels = root.querySelectorAll('.ltx-tab-panel');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('is-active', p.getAttribute('data-panel') === target);
+          });
+        });
+      });
+    });
+  })();
+`} />
+
+> **실무 인사이트 — "데이터 품질이 양을 이긴다"**: 2023년 Meta의 *"Less Is More for Alignment(LIMA)"*와 Microsoft의 *"Textbooks Are All You Need"* 연구가 보여 주듯, Instruction 데이터셋은 규모가 작더라도 **지시 형식이 다양하고 답변 품질이 높을수록** 모델의 응답 품질이 크게 향상됩니다.
+
+---
+
+## 다음 편 안내
+
+이번 편에서는 **언어 모델의 진화, Transformer의 Self-Attention 원리, 그리고 Decoder-Only GPT-1~3.5 구조**를 정리했습니다.
+
+다음 **2편(`#11 LLM 학습과 최적화`)**에서는 실제 현업에서 LLM을 더 똑똑하고 가볍게 만드는 기술 — **Pre-training·SFT·RLHF/DPO 정렬 비교, MoE(Mixture of Experts), MQA, Speculative Decoding, Knowledge Distillation, 그리고 양자화(PTQ vs QAT)**까지 이어서 살펴봅니다.
+
+> **기준 및 출처 안내**: 본 글은 2025년 작성한 LLM 아키텍처 강의 교안과 공개 논문(*Attention Is All You Need*, *Word2Vec*, *GPT-1/2/3*, *InstructGPT*, *LIMA*) 및 OpenAI Tokenizer 도구를 바탕으로 재구성했습니다. GPT-4 이후 비공개 모델의 세부 수치는 공개 자료 기준의 개략적인 설명이며, 특정 사내 정보는 포함하지 않았습니다.
