@@ -12,6 +12,7 @@ type Props = {
   title?: string;
   description?: string;
   ogImage?: string;
+  ogType?: "website" | "article";
   canonicalURL?: string;
 };
 
@@ -21,6 +22,7 @@ const {
   title = site.title,
   description = site.description,
   ogImage = resolveDefaultOgImagePath(config),
+  ogType = "website",
   canonicalURL = new URL(Astro.url.pathname, Astro.site).href,
 } = Astro.props;
 
@@ -67,7 +69,11 @@ const rssHref = getAssetPath("rss.xml");
     <link rel="sitemap" href={getAssetPath("sitemap-index.xml")} />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta
+      property="og:locale"
+      content={site.lang === "ko" ? "ko_KR" : site.lang}
+    />
     <meta property="og:site_name" content={site.title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -100,6 +106,14 @@ const rssHref = getAssetPath("rss.xml");
         <meta
           name="google-site-verification"
           content={site.googleVerification}
+        />
+      )
+    }
+    {
+      site.naverVerification && (
+        <meta
+          name="naver-site-verification"
+          content={site.naverVerification}
         />
       )
     }

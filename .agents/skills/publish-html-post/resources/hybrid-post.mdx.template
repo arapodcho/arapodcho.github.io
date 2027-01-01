@@ -1,7 +1,8 @@
 ---
-title: "포스트 제목 (핵심 주제가 한눈에 들어오도록 작성)"
+title: "포스트 제목 (고유 · 핵심 주제 포함, 권장 10–80자)"
 pubDatetime: 2027-01-01T10:00:00+09:00
-description: "SEO 메타데이터 및 목록 카드용 한두 문장 요약"
+description: "SEO 메타데이터 및 목록 카드용 고유 한두 문장 요약 (권장 30–200자)"
+# canonicalURL: "https://..." # 생략 시 site.url + 경로로 자동 생성 (외부 원본 재게시에만 지정)
 tags:
   - healthcare
   - guide

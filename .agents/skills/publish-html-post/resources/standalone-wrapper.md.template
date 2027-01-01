@@ -1,7 +1,8 @@
 ---
-title: "독립형 HTML 페이지 제목"
+title: "독립형 HTML 페이지 제목 (고유, 권장 10–80자)"
 pubDatetime: 2027-01-01T10:00:00+09:00
-description: "이 독립형 HTML 페이지가 무엇을 보여주는지 간략히 설명합니다."
+description: "이 독립형 HTML 페이지가 무엇을 보여주는지 간략히 설명합니다. (고유, 권장 30–200자)"
+# canonicalURL: "https://..." # 생략 시 site.url + 경로로 자동 생성 (외부 원본 재게시에만 지정)
 tags:
   - html
   - standalone

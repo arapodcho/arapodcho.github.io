@@ -39,7 +39,7 @@ Start from the templates in `./resources/`:
 - Standalone wrapper post template: [standalone-wrapper.md.template](./resources/standalone-wrapper.md.template)
 
 Check every draft against these requirements:
-1. **Title & Frontmatter**: Clear Korean title, valid `pubDatetime` (ISO 8601 KST, e.g. `2027-01-01T10:00:00+09:00`), `description`, `category`, `subcategory`, `tags`, `contentType`, and (for series) `series` / `seriesTitle` / `seriesOrder`.
+1. **Title & Frontmatter (SEO 포함)**: Clear, unique Korean title (10–80 chars), valid `pubDatetime` (ISO 8601 KST, e.g. `2027-01-01T10:00:00+09:00`), unique `description` (30–200 chars), `category`, `subcategory`, `tags`, `contentType`, and (for series) `series` / `seriesTitle` / `seriesOrder`. `canonicalURL`, `og:type="article"`, `og:locale`, and `BlogPosting` JSON-LD are generated automatically by `Layout.astro` / `PostLayout.astro` (only override `canonicalURL` in frontmatter when cross-posting from an external URL).
 2. **Top Executive Summary (`summary`)**: Provide 3–4 crisp takeaways in the `summary` array (rendered automatically by `SummaryBox.astro`), plus `audience` and `readingTime`.
 3. **Graphic-First Guide Body**:
    - Use polite, clear guide tone (`~합니다 / ~입니다`).
@@ -71,7 +71,7 @@ npm run verify
 ```
 
 Confirm all three stages pass with exit code `0`:
-1. `verify:content` (frontmatter, 4-domain taxonomy, series integrity, `summary`, `htmlPage` links, CSS contrast, PII privacy checks)
+1. `verify:content` (frontmatter, 4-domain taxonomy, series integrity, `summary`, SEO checks for unique/bounded `title` & `description`, `canonicalURL`, `site.url`, `robots.txt`/`rss.xml`, `htmlPage` links, CSS contrast, PII privacy checks)
 2. `lint` (ESLint)
 3. `build` (`astro check` + `astro build` + `pagefind`)
 

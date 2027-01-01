@@ -177,9 +177,23 @@ if (fs.existsSync(WRONG_BLOG_DIR)) {
   );
 }
 
-// 2. Check site config privacy
+// 2. Check site config privacy & SEO baseline
 if (fs.existsSync(CONFIG_FILE)) {
-  checkPrivacy("astro-paper.config.ts", fs.readFileSync(CONFIG_FILE, "utf8"));
+  const configSrc = fs.readFileSync(CONFIG_FILE, "utf8");
+  checkPrivacy("astro-paper.config.ts", configSrc);
+  if (!/url:\s*["']https:\/\//.test(configSrc)) {
+    errors.push(
+      "astro-paper.config.ts: Missing valid `https://` `site.url` (required for sitemap, canonical URLs, robots.txt, and RSS)."
+    );
+  }
+}
+
+for (const seoRoute of ["src/pages/robots.txt.ts", "src/pages/rss.xml.ts"]) {
+  if (!fs.existsSync(path.join(ROOT, seoRoute))) {
+    errors.push(
+      `${seoRoute}: Missing required SEO endpoint (${seoRoute === "src/pages/robots.txt.ts" ? "robots.txt" : "rss.xml"}).`
+    );
+  }
 }
 
 // 3. Check `src/content/` pages privacy
@@ -195,6 +209,8 @@ for (const pagePath of contentPages) {
 // 4. Validate posts in `src/content/posts/`
 const referencedHtmlPages = new Set();
 const seriesRegistry = new Map();
+const seenTitles = new Map();
+const seenDescriptions = new Map();
 const postFiles = walkFiles(POSTS_DIR, name => /\.(md|mdx)$/i.test(name));
 
 for (const filePath of postFiles) {
@@ -215,6 +231,43 @@ for (const filePath of postFiles) {
         `${relPath}: Missing required frontmatter field \`${requiredKey}\`.`
       );
     }
+  }
+
+  // SEO guardrails: uniqueness, length bounds, and optional canonicalURL format
+  if (fm.title) {
+    if (seenTitles.has(fm.title)) {
+      errors.push(
+        `${relPath}: Duplicate \`title\` (already used by ${seenTitles.get(fm.title)}). Every post needs a unique SEO title.`
+      );
+    } else {
+      seenTitles.set(fm.title, relPath);
+    }
+    if (fm.title.length < 10 || fm.title.length > 80) {
+      warnings.push(
+        `${relPath}: \`title\` length is ${fm.title.length} chars (recommended 10–80 chars for search snippets).`
+      );
+    }
+  }
+
+  if (fm.description) {
+    if (seenDescriptions.has(fm.description)) {
+      warnings.push(
+        `${relPath}: Duplicate \`description\` (already used by ${seenDescriptions.get(fm.description)}).`
+      );
+    } else {
+      seenDescriptions.set(fm.description, relPath);
+    }
+    if (fm.description.length < 30 || fm.description.length > 200) {
+      warnings.push(
+        `${relPath}: \`description\` length is ${fm.description.length} chars (recommended 30–200 chars for search snippets).`
+      );
+    }
+  }
+
+  if (fm.canonicalURL && !/^https?:\/\//i.test(fm.canonicalURL)) {
+    errors.push(
+      `${relPath}: Invalid \`canonicalURL: "${fm.canonicalURL}"\`. Must start with \`http://\` or \`https://\`.`
+    );
   }
 
   if (taxonomyMap.size > 0) {

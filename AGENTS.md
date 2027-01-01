@@ -92,6 +92,14 @@ Every post published to this blog MUST follow these editorial and privacy rules:
 - **사내 자료 일반화·정제**: 사내 강의·문서의 특정 기업 내부 영업 전략, 내부 전용 프롬프트, 비공개 지표는 일반 B2B·엔터프라이즈 헬스케어 및 AI 아키텍처 관점으로 정제해 작성합니다.
 - **`reference/` 원본 격리**: `reference/` 폴더의 원본 PPTX/DOCX/PDF 파일은 `public/`으로 복사하지 않으며, Git 원격 저장소에 푸시하기 전 `.gitignore`에 포함되었는지 확인합니다.
 
+## 2.8. SEO & Search Indexing Rules (검색엔진 최적화 규칙)
+
+- **고유한 `title` / `description` 필수**: 모든 포스트는 중복 없는 `title`(권장 10–80자)과 `description`(권장 30–200자)을 작성해야 합니다.
+- **자동 `canonical URL` · OG · JSON-LD**: `Layout.astro`가 `site.url` + 경로 기반으로 `<link rel="canonical">`을 자동 생성하며(외부 원본 재게시에만 frontmatter `canonicalURL` 지정), 포스트 페이지에는 단일 `og:type="article"`, `og:locale`, 그리고 `BlogPosting` JSON-LD(`headline`, `description`, `image`, `inLanguage`, `mainEntityOfPage`)가 자동 출력됩니다.
+- **사이트맵 · `robots.txt` · RSS 자동 생성**: `@astrojs/sitemap`이 `/sitemap-index.xml`을, `src/pages/robots.txt.ts`와 `src/pages/rss.xml.ts`가 `/robots.txt` 및 `/rss.xml`을 `SITE_URL` 기준으로 자동 생성합니다.
+- **소유권 확인 (Google Search Console · 네이버 서치어드바이저)**: `astro-paper.config.ts`(`googleVerification` / `naverVerification`), GitHub Repository Variables(`PUBLIC_GOOGLE_SITE_VERIFICATION`, `PUBLIC_NAVER_SITE_VERIFICATION`), 또는 `public/` 폴더에 확인 HTML 파일을 배치하는 방식 모두 지원합니다.
+- **커스텀 도메인 확장**: 추후 개인 도메인 연결 시 `public/CNAME` 추가 및 GitHub Pages 커스텀 도메인 설정만으로 `SITE_URL`이 사이트맵·canonical·`robots.txt`·RSS에 자동 반영됩니다.
+
 ## 3. Choosing the Publishing Mode
 
 1. **Standard Article (`contentType: "article"`)**: Regular Markdown in `src/content/posts/<slug>.md` (tables, callouts, Mermaid/text structure).
@@ -127,7 +135,7 @@ npm run verify
 ```
 
 This runs:
-1. `npm run verify:content` — validates frontmatter fields, 4-domain taxonomy, `series` integrity, `summary` presence, `htmlPage` target existence, standalone HTML hygiene, CSS contrast, and PII privacy guardrails.
+1. `npm run verify:content` — validates frontmatter fields, 4-domain taxonomy, `series` integrity, `summary` presence, SEO guardrails (unique `title`/`description`, length bounds, `canonicalURL`, `site.url`, `robots.txt`/`rss.xml`), `htmlPage` target existence, standalone HTML hygiene, CSS contrast, and PII privacy guardrails.
 2. `npm run lint` — ESLint checks across Astro and TypeScript files.
 3. `npm run build` — `astro check` (TypeScript + Content Collections schema validation) + `astro build` + `pagefind` search indexing.
 
