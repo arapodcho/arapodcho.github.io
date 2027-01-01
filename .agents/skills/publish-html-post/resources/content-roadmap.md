@@ -117,7 +117,7 @@
   - **계획 그래픽**: ① 챗봇 4유형 비교표 ② 의도 분류 → 지식 검색(Vector DB + LLM Wiki + GraphRAG) → 응답 생성 3단계 아키텍처 SVG ③ 문서 수집·검수 → 청킹·임베딩 → 위키 누적 → 그래프 추출(노드/관계 스키마) 파이프라인 ④ 캐싱·검증·로깅 운영 체크리스트
   - **정제 포인트**: 사내 상품명·내부 라우터 프롬프트 원문은 일반 B2B 엔터프라이즈 지식베이스 설계 패턴으로 일반화
 
-- [ ] **#14 (`seriesOrder: 2`)** · `production-ai-agent-and-context-engineering`
+- [x] **#14 (`seriesOrder: 2`)** · `production-ai-agent-and-context-engineering`
   - **제목**: 프로토타입에서 실서비스 AI 에이전트로: 멀티 에이전트·워크플로우·Context Engineering
   - **분류**: `llm-agents` / `agent-protocols` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 학습조직/학습조직_AI Application_2_20261123.pptx` (S01~S17, S20~S27)
