@@ -31,43 +31,57 @@ const domainsWithCounts = TAXONOMY.map(cat => ({
     .length,
 }));
 
-const upcomingSeries = [
+const seriesMeta = [
   {
     index: "01",
+    seriesId: "healthcare-it-guide",
     category: "healthcare",
     title: "의료 산업·병원 IT·규제 완전 가이드",
-    parts: "5편",
-    desc: "의료전달체계, 의료기기·SaMD, HIS·EMR·PACS, HL7 FHIR·DICOM, 인허가·수가·보안까지",
+    desc: "의료전달체계, 의료기기·SaMD, HIS·EMR·PACS, 데이터 표준, 인허가·수가·보안",
   },
   {
     index: "02",
+    seriesId: "medical-ai-ax-guide",
     category: "medical-ai",
     title: "의료 AI와 병원 AX 실전 가이드",
-    parts: "5편",
-    desc: "의료영상 딥러닝 원리·개발 노하우, 임상 AI 상용화 사례, 의료인을 위한 쉬운 LLM 입문, 병원 AX와 메디컬 에이전트",
+    desc: "의료영상 딥러닝 원리·개발 노하우, 임상 AI 상용화, 쉬운 LLM 입문, 병원 AX",
   },
   {
     index: "03",
+    seriesId: "llm-foundations-guide",
     category: "tech-dev",
-    title: "LLM 아키텍처와 추론 모델 완전 정복",
-    parts: "3편",
-    desc: "Transformer·GPT 진화, SFT·RLHF·DPO·MoE·양자화, Test-Time Compute와 DeepSeek-R1",
+    title: "LLM 아키텍처와 추론·파인튜닝 완전 정복",
+    desc: "Transformer·GPT, SFT·RLHF·DPO·양자화, DeepSeek-R1, LoRA·프레임워크",
   },
   {
     index: "04",
+    seriesId: "enterprise-agent-guide",
     category: "tech-dev",
     title: "RAG와 실전 AI 에이전트 구축",
-    parts: "4편",
-    desc: "Vector RAG·LLM Wiki·GraphRAG, 워크플로우 설계, MCP·SKILL·A2A·AG-UI, 노코드 도구",
+    desc: "Vector RAG·LLM Wiki·GraphRAG, 워크플로우 설계, MCP·SKILL·A2A, 노코드 도구",
   },
   {
     index: "05",
-    category: "practice-notes",
-    title: "실무 가이드 & 인터랙티브 레퍼런스",
-    parts: "2편",
-    desc: "의료 AI 개발 환경·데이터 전략·커리어 Q&A, 실시간 검색 용어집 & 주요 기관 지도",
+    seriesId: "computer-vision-guide",
+    category: "tech-dev",
+    title: "컴퓨터 비전 딥러닝 아키텍처 & 실전 가이드",
+    desc: "ConvNeXt·ViT·Swin, YOLO11·RT-DETR·SAM2, Diffusion·DiT·VLM, 3D 정합·최적화",
   },
 ];
+
+const seriesTracks = seriesMeta.map(item => {
+  const sPosts = sortedPosts
+    .filter(p => p.data.series === item.seriesId)
+    .sort((a, b) => (a.data.seriesOrder ?? 99) - (b.data.seriesOrder ?? 99));
+  return {
+    ...item,
+    count: sPosts.length,
+    firstHref:
+      sPosts.length > 0
+        ? getRelativeLocaleUrl(locale, `posts/${sPosts[0].id}`)
+        : getRelativeLocaleUrl(locale, `categories/${item.category}`),
+  };
+});
 ---
 
 <Layout>
@@ -175,6 +189,58 @@ const upcomingSeries = [
       </div>
     </section>
 
+    <!-- Curated Multi-Part Series Tracks -->
+    <section id="series-tracks" class="border-border/80 border-b pt-10 pb-8">
+      <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p class="text-accent font-mono text-[11px] font-medium tracking-wider uppercase">
+            Series Tracks
+          </p>
+          <h2 class="mt-0.5 text-2xl font-bold tracking-tight">
+            핵심 연재 시리즈
+          </h2>
+        </div>
+        <LinkButton
+          href={getRelativeLocaleUrl(locale, "topics")}
+          class="text-muted-foreground hover:text-accent text-xs font-medium no-underline transition-colors"
+        >
+          전체 하이라키 지도 보기 &rarr;
+        </LinkButton>
+      </div>
+      <ul class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          seriesTracks.map(track => (
+            <li>
+              <a
+                href={track.firstHref}
+                class="group border-border/90 bg-surface hover:border-accent/60 flex h-full flex-col justify-between rounded-xl border p-4 no-underline transition-all duration-200 hover:shadow-xs"
+              >
+                <div>
+                  <div class="mb-2 flex items-center justify-between gap-2">
+                    <span class="text-accent font-mono text-[11px] font-semibold tracking-wider">
+                      SERIES {track.index}
+                    </span>
+                    <span class="border-border bg-surface-subtle text-foreground rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium">
+                      {track.count}편
+                    </span>
+                  </div>
+                  <h3 class="text-foreground group-hover:text-accent text-sm font-bold tracking-tight transition-colors">
+                    {track.title}
+                  </h3>
+                  <p class="text-muted-foreground mt-1.5 text-xs leading-relaxed">
+                    {track.desc}
+                  </p>
+                </div>
+                <span class="text-accent mt-3 font-mono text-[11px] font-medium">
+                  1편부터 읽기 &rarr;
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
     {
       featuredPosts.length > 0 && (
         <section
@@ -232,64 +298,7 @@ const upcomingSeries = [
     }
 
     {
-      sortedPosts.length === 0 ? (
-        <section id="upcoming-series" class="pt-10 pb-8">
-          <div class="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <p class="text-accent font-mono text-[11px] font-medium tracking-wider uppercase">
-                Upcoming Series Roadmap
-              </p>
-              <h2 class="mt-0.5 text-2xl font-bold tracking-tight">
-                연재 예정 시리즈 로드맵
-              </h2>
-              <p class="text-muted-foreground mt-1.5 text-sm leading-relaxed">
-                4대 전문 분야와 시각적 안내문 하네스 구성을 마쳤습니다. 총{" "}
-                <strong class="text-foreground font-semibold">18편</strong>의
-                시리즈와 레퍼런스 가이드가 순차적으로 발행될 예정입니다.
-              </p>
-            </div>
-            <LinkButton
-              href={getRelativeLocaleUrl(locale, "topics")}
-              class="text-muted-foreground hover:text-accent text-xs font-medium no-underline transition-colors"
-            >
-              4대 분야 하이라키 보기 &rarr;
-            </LinkButton>
-          </div>
-          <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {upcomingSeries.map(item => (
-              <li class="border-border/90 bg-surface flex flex-col justify-between rounded-xl border p-5">
-                <div>
-                  <div class="mb-2 flex items-center justify-between gap-2">
-                    <span class="text-accent font-mono text-xs font-semibold tracking-wider">
-                      TRACK {item.index}
-                    </span>
-                    <span class="border-border bg-surface-subtle text-foreground rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium">
-                      {item.parts} 예정
-                    </span>
-                  </div>
-                  <h3 class="text-foreground text-base font-bold tracking-tight">
-                    {item.title}
-                  </h3>
-                  <p class="text-muted-foreground mt-1.5 text-sm leading-relaxed">
-                    {item.desc}
-                  </p>
-                </div>
-                <div class="mt-4">
-                  <a
-                    href={getRelativeLocaleUrl(
-                      locale,
-                      `categories/${item.category}`
-                    )}
-                    class="text-accent text-xs font-medium no-underline hover:underline"
-                  >
-                    해당 분야로 이동 &rarr;
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
+      sortedPosts.length > 0 && (
         <div class="my-8 text-center">
           <LinkButton
             href={getRelativeLocaleUrl(locale, "posts")}

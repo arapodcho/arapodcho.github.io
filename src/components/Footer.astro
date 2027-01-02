@@ -13,6 +13,7 @@ const { noMarginTop = false, class: className, ...attrs } = Astro.props;
 const t = useTranslations(Astro.currentLocale);
 const currentYear = new Date().getFullYear();
 const rssHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`;
+const privacyHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}privacy/`;
 ---
 
 <footer
@@ -23,6 +24,12 @@ const rssHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`;
     class="border-border/80 text-muted-foreground mt-12 flex flex-col items-center justify-between gap-3 border-t py-8 text-xs sm:flex-row-reverse"
   >
     <div class="flex items-center gap-4">
+      <a
+        href={privacyHref}
+        class="hover:text-accent transition-colors"
+      >
+        개인정보처리방침
+      </a>
       <a
         href={rssHref}
         target="_blank"

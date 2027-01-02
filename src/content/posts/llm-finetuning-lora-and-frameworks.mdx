@@ -1,0 +1,283 @@
+---
+title: "LLM 파인튜닝(LoRA·QLoRA)과 프레임워크(LangGraph·LlamaIndex·vLLM) 선택 기준"
+pubDatetime: 2027-01-02T14:40:00+09:00
+description: "사전학습 LLM을 적은 GPU 메모리로 미세조정하는 PEFT·LoRA·QLoRA·Unsloth 원리와 Rank(r)·Alpha(α) 설정 기준, 그리고 실전 오케스트레이션(LangGraph·LlamaIndex·CrewAI) 및 서빙 엔진(vLLM·Ollama) 선택 가이드를 정리합니다."
+tags:
+  - llm
+  - fine-tuning
+  - lora
+  - langgraph
+  - vllm
+  - series
+category: "tech-dev"
+subcategory: "llm-foundations"
+summary:
+  - "LoRA는 기존 가중치(W)를 동결하고 저랭크 행렬(A·B)만 학습해 파라미터 수를 수천~만 배 줄이며, 병합(Merge) 후 추론 지연이 0입니다."
+  - "QLoRA는 베이스 모델을 4-bit(NF4)로 양자화해 단일 소비자 GPU에서도 대형 모델 튜닝을 가능하게 하며, Unsloth는 커스텀 Triton 커널로 학습 속도를 2~5배 가속하고 VRAM을 최대 80% 절감합니다."
+  - "오케스트레이션 프레임워크는 상태 기반 복잡 제어(LangGraph), 데이터·RAG 중심 파이프라인(LlamaIndex), 빠른 역할 기반 프로토타입(CrewAI)으로 목적에 맞게 선택합니다."
+  - "추론 서빙 엔진은 대규모 동시 접속·멀티 LoRA 서빙(vLLM)과 로컬 개발·오프라인 테스트(Ollama) 두 축으로 나뉩니다."
+audience: "LLM 엔지니어, AI 백엔드 개발자, MLOps 실무자"
+readingTime: "10분"
+series: "llm-foundations-guide"
+seriesTitle: "LLM 아키텍처와 추론 모델 완전 정복"
+seriesOrder: 4
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+
+오픈소스 LLM을 실제 서비스에 투입할 때 개발자가 마주하는 두 가지 핵심 질문이 있습니다. **① "적은 GPU 자원으로 우리 도메인에 맞게 어떻게 미세조정(Fine-tuning)할 것인가?"**와 **② "어떤 프레임워크와 서빙 엔진으로 프로덕션에 올릴 것인가?"**입니다.
+
+---
+
+## 1. PEFT 핵심 원리: Full Fine-Tuning vs LoRA vs QLoRA vs Unsloth
+
+수십억~수백억 파라미터 전체를 다시 학습하는 **Full Fine-Tuning**은 막대한 VRAM과 비용이 들 뿐 아니라 기존 범용 지식을 잊어버리는 문제(Catastrophic Forgetting)가 생기기 쉽습니다. 이를 해결하는 표준 기법이 **PEFT(Parameter-Efficient Fine-Tuning)**, 그중에서도 **LoRA(Low-Rank Adaptation)**입니다.
+
+LoRA는 기존 가중치 행렬 `W`를 그대로 얼려 두고(Freeze), 옆에 작은 저랭크(Low-Rank) 행렬 `A`와 `B`만 붙여 학습합니다. 가중치 변화량은 **`ΔW = (α / r) · B · A`** 형태로 스케일링되며, 학습이 끝나면 원본 `W`에 합쳐(Merge) 추론 시 추가 지연이 0이 됩니다.
+
+<HtmlBlock
+  title="LoRA Rank(r) · Alpha(α) & 튜닝 방식 VRAM 시뮬레이터 (7B~8B 모델 기준)"
+  caption="방식 선택 시 예상 VRAM 요구량, 학습 속도, 실무 적용 포인트 표시됨"
+  badge="Interactive"
+>
+  <div class="lff-sim" id="lff-tune-sim">
+    <style>{`
+      .lff-sim {
+        display: grid;
+        gap: 0.8rem;
+      }
+      .lff-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .lff-tab {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.85rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .lff-tab.is-active {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .lff-panel {
+        display: grid;
+        gap: 0.65rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.05rem;
+      }
+      .lff-row {
+        display: grid;
+        gap: 0.28rem;
+      }
+      .lff-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: var(--foreground);
+      }
+      .lff-track {
+        height: 10px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .lff-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        transition: width 0.25s ease;
+      }
+      .lff-note {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        padding: 0.72rem 0.88rem;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+      .lff-note strong {
+        color: var(--foreground);
+      }
+      .lff-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+      }
+      .lff-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.9rem 1rem;
+      }
+      .lff-card.is-muted {
+        background: var(--surface-subtle);
+      }
+      .lff-card.is-featured {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .lff-badge {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 0.25rem;
+      }
+      .lff-title {
+        font-size: 0.94rem;
+        font-weight: 800;
+        color: var(--foreground);
+        margin-bottom: 0.35rem;
+      }
+      .lff-card p {
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+    `}</style>
+    <div class="lff-tabs" role="tablist" aria-label="파인튜닝 방식 선택">
+      <button type="button" class="lff-tab is-active" data-ft="full">Full Fine-Tuning (BF16)</button>
+      <button type="button" class="lff-tab" data-ft="lora">LoRA (BF16 · r=16)</button>
+      <button type="button" class="lff-tab" data-ft="qlora">QLoRA (4-bit NF4 · r=16)</button>
+      <button type="button" class="lff-tab" data-ft="unsloth">QLoRA + Unsloth (Triton)</button>
+    </div>
+    <div class="lff-panel">
+      <div class="lff-row">
+        <div class="lff-head"><span>예상 VRAM 점유량 (8B 모델 기준)</span><strong id="lff-vram">~60–80 GB (A100급 필수)</strong></div>
+        <div class="lff-track"><div class="lff-fill" id="lff-vram-bar" style="width:96%"></div></div>
+      </div>
+      <div class="lff-row">
+        <div class="lff-head"><span>상대 학습 속도</span><strong id="lff-spd">1.0× (기준)</strong></div>
+        <div class="lff-track"><div class="lff-fill" id="lff-spd-bar" style="width:30%"></div></div>
+      </div>
+      <div class="lff-note" id="lff-note">
+        <strong>모든 가중치 업데이트</strong> — 대규모 도메인 지식 주입에는 유리하지만 비용이 크고 기존 일반 능력 손실 위험이 있습니다.
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("lff-tune-sim");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const data = {
+      full: {
+        vram: "~60–80 GB (A100급 필수)",
+        vW: "96%",
+        spd: "1.0× (기준)",
+        sW: "30%",
+        note: "<strong>모든 가중치 업데이트</strong> — 대규모 도메인 지식 주입에는 유리하지만 비용이 크고 기존 일반 능력 손실 위험이 있습니다.",
+      },
+      lora: {
+        vram: "~18–24 GB (RTX 4090 가능)",
+        vW: "44%",
+        spd: "1.6× 가속",
+        sW: "52%",
+        note: "<strong>원본 동결 + 저랭크 어댑터 학습</strong> — 학습 파라미터를 1% 미만으로 줄이면서 품질을 유지하며, 병합 후 추론 지연이 0입니다.",
+      },
+      qlora: {
+        vram: "~8–12 GB (단일 소비자 GPU)",
+        vW: "24%",
+        spd: "1.3× (역양자화 오버헤드)",
+        sW: "44%",
+        note: "<strong>4-bit NF4 양자화 + LoRA</strong> — 70B급 대형 모델도 소수 GPU에서 튜닝할 수 있는 가성비 표준입니다.",
+      },
+      unsloth: {
+        vram: "~6–8 GB (최대 80% 절감)",
+        vW: "16%",
+        spd: "2.5–4.0× 가속 (커스텀 Triton)",
+        sW: "92%",
+        note: "<strong>수동 최적화 Triton 커널 적용</strong> — Llama·Qwen·Mistral 계열에서 손실 없는 정밀도로 메모리와 학습 시간을 대폭 줄입니다.",
+      },
+    };
+    const btns = root.querySelectorAll(".lff-tab");
+    const vram = document.getElementById("lff-vram");
+    const vBar = document.getElementById("lff-vram-bar");
+    const spd = document.getElementById("lff-spd");
+    const sBar = document.getElementById("lff-spd-bar");
+    const note = document.getElementById("lff-note");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const k = btn.getAttribute("data-ft");
+        const d = data[k];
+        if (!d || !vram || !vBar || !spd || !sBar || !note) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        vram.textContent = d.vram;
+        vBar.style.width = d.vW;
+        spd.textContent = d.spd;
+        sBar.style.width = d.sW;
+        note.innerHTML = d.note;
+      });
+    });
+  })();
+`} />
+
+### 실무 하이퍼파라미터 기준: Rank(r)와 Alpha(α)
+- **Rank (`r`)**: 어댑터 표현 용량입니다. 문체·출력 형식 조정은 `r = 8~16`, 도메인 특화 추론은 `r = 32~64`가 실무 기준선입니다.
+- **Alpha (`α`)**: 보통 `α = r` 또는 `α = 2r`로 고정해 학습률 안정성을 유지합니다.
+- **Target Modules**: Attention의 `q_proj, v_proj`만 튜닝하는 것보다 `q, k, v, o`와 FFN의 `gate, up, down`까지 모두 포함(All Linear)할 때 품질이 뚜렷하게 안정됩니다.
+
+---
+
+## 2. LLM 애플리케이션 프레임워크 & 추론 서빙 엔진 비교
+
+모델 준비가 끝났다면 **오케스트레이션 계층(어떻게 흐름을 제어할 것인가)**과 **추론 서빙 계층(어떻게 빠르고 안정적으로 띄울 것인가)**을 목적에 맞게 조합합니다.
+
+<HtmlBlock
+  title="오케스트레이션 프레임워크 3대 축 비교"
+  caption="복잡한 상태 제어(LangGraph), 데이터·RAG 중심(LlamaIndex), 빠른 역할 분담 프로토타입(CrewAI) 역할 구분"
+  badge="Visual"
+>
+  <div class="lff-grid-3">
+    <div class="lff-card is-featured">
+      <div class="lff-badge">복잡 제어 · 실서비스 표준</div>
+      <div class="lff-title">LangGraph</div>
+      <p>에이전트 흐름을 상태(State) 기반 순환 그래프로 정의합니다. 조건 분기·재시도·Human-in-the-Loop 승인·관측(LangSmith)이 필요한 엔터프라이즈 환경에 최적입니다.</p>
+    </div>
+    <div class="lff-card">
+      <div class="lff-badge">데이터 · RAG 특화</div>
+      <div class="lff-title">LlamaIndex Workflows</div>
+      <p>대용량 문서 파싱, 하이브리드 인덱싱, 구조화 검색 파이프라인에 강점이 있으며 데이터 중심 에이전트 구축에 유리합니다.</p>
+    </div>
+    <div class="lff-card">
+      <div class="lff-badge">역할 기반 빠른 검증</div>
+      <div class="lff-title">CrewAI</div>
+      <p>역할(Role)·목표(Goal)·작업(Task) 단위로 멀티 에이전트를 직관적으로 조립해 초기 PoC 속도를 크게 앞당깁니다.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+### 추론 서빙 엔진 선택 기준: vLLM vs Ollama
+
+| 구분 | vLLM (프로덕션 서빙 표준) | Ollama (로컬 개발·엣지 표준) |
+| :--- | :--- | :--- |
+| **핵심 기술** | **PagedAttention** · Continuous Batching · Dynamic Multi-LoRA | GGUF 경량 양자화 런타임 (llama.cpp 기반) |
+| **강점** | 높은 동시 요청 처리량(Throughput), 단일 베이스 모델 위 다수 LoRA 동시 서빙 | 1줄 명령어 설치, GPU 없는 노트북·사내 PC에서도 즉시 실행 |
+| **권장 환경** | 병원·기업 내부 다중 사용자 GPU 서버 | 개발자 로컬 테스트, 오프라인·프라이버시 우선 엣지 PoC |
+
+---
+
+## 핵심 요약
+
+실전 LLM 엔지니어링의 표준 조합은 **QLoRA + Unsloth(저비용 고속 튜닝)** → **LangGraph 또는 LlamaIndex(업무 흐름·RAG 제어)** → **vLLM(프로덕션 서빙) / Ollama(로컬 개발)**입니다. 모델 크기를 무작정 키우기보다, 작업 목적에 맞는 어댑터 튜닝과 서빙 엔진을 조합하는 것이 비용과 품질을 동시에 잡는 지름길입니다.

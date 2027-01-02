@@ -1,0 +1,276 @@
+---
+title: "KOSTOM 표준용어 RAG & FHIR MCP 서버 실전 아키텍처"
+pubDatetime: 2027-01-02T14:20:00+09:00
+description: "다기관 비정형 의료 용어를 KOSTOM 표준용어로 정규화하는 Vector RAG 오케스트레이션, 계정별 권한 분리 문서 QA 플랫폼, 그리고 자연어로 EMR 환자 기록을 조회·요약하는 FHIR MCP + ReAct 에이전트 설계 구조를 정리합니다."
+tags:
+  - mcp
+  - rag
+  - fhir
+  - hospital-ax
+  - ai-agent
+  - engineering
+category: "tech-dev"
+subcategory: "agent-protocols"
+summary:
+  - "다기관 의료 데이터는 같은 질환·검사도 기관과 의료진마다 다르게 기록하므로, KOSTOM 보건의료 표준용어 사전을 Vector RAG로 연결해 용어 추출 → 표준 매핑 → 설명까지 자동화합니다."
+  - "원내 보안 문서와 외부 의학 문서를 함께 다루는 질의응답 플랫폼은 파일 선택 시 독립 Vector DB를 생성하고, Semantic Chunking·Query Expansion·Re-ranker와 계정별 접근 권한(RBAC)을 결합합니다."
+  - "FHIR MCP 서버는 병원 EMR의 복잡한 REST API와 인증을 표준 도구(Tools)로 추상화하며, ReAct(Reasoning + Acting) 에이전트가 자연어 질의를 단계별 FHIR 조회로 변환해 환자 기록을 요약합니다."
+audience: "의료 AI 아키텍트, RAG·MCP 백엔드 개발자, 병원 AX 엔지니어"
+readingTime: "9분"
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+
+병원 현장에 범용 LLM을 그대로 투입하면 세 가지 장벽에 부딪힙니다. **① 병원마다 제각각인 비정형 의료 용어**, **② 부서·계정별로 엄격히 분리되어야 하는 보안 문서**, **③ 자연어로는 직접 접근할 수 없는 EMR(전자의무기록) 데이터베이스**입니다.
+
+이 세 문제를 실전 시스템으로 풀어낸 **KOSTOM 표준용어 RAG**, **권한 분리 Advanced RAG 문서 QA**, **FHIR MCP + ReAct 에이전트** 3대 아키텍처를 정리했습니다.
+
+---
+
+## 1. KOSTOM 표준용어 RAG 오케스트레이션
+
+다기관 임상 데이터를 모으다 보면 한 환자의 기록 안에서도 약어, 영문, 국문 혼용 표기가 뒤섞입니다. **KOSTOM(보건의료 용어 표준)** 사전을 Vector DB로 색인하고 LLM 오케스트레이션 파이프라인을 결합하면, 비정형 문장에서 의료 용어를 뽑아 표준 코드와 해설로 자동 정규화할 수 있습니다.
+
+<HtmlBlock
+  title="KOSTOM 표준용어 정규화 RAG 파이프라인 아키텍처"
+  caption="비정형 문장에서 용어 추출 → KOSTOM Vector 검색 → 후보 재정렬 → 표준 코드·해설 생성 흐름"
+  badge="Diagram"
+>
+  <div class="kfm-svg-wrap">
+    <style>{`
+      .kfm-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .kfm-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .kfm-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+      }
+      .kfm-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.9rem 1rem;
+      }
+      .kfm-card.is-muted {
+        background: var(--surface-subtle);
+      }
+      .kfm-card.is-featured {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .kfm-badge {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 0.25rem;
+      }
+      .kfm-title {
+        font-size: 0.94rem;
+        font-weight: 800;
+        color: var(--foreground);
+        margin-bottom: 0.35rem;
+      }
+      .kfm-card p {
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+    `}</style>
+    <svg viewBox="0 0 840 160" role="img" aria-label="KOSTOM 표준용어 RAG 오케스트레이션 4단계 파이프라인">
+      <defs>
+        <marker id="kfm-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="14" y="34" width="174" height="88" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="101" y="64" text-anchor="middle" fill="var(--foreground)" font-size="12.5" font-weight="700">1. 비정형 임상 텍스트</text>
+      <text x="101" y="85" text-anchor="middle" fill="var(--muted-foreground)" font-size="10.5">약어·국영문 혼용 기록</text>
+      <text x="101" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">예: "AMI 의심, c/o CP"</text>
+
+      <line x1="188" y1="78" x2="222" y2="78" stroke="var(--accent)" stroke-width="2" marker-end="url(#kfm-arr)" />
+
+      <rect x="228" y="34" width="176" height="88" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="316" y="64" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="700">2. LLM 용어 추출</text>
+      <text x="316" y="85" text-anchor="middle" fill="var(--foreground)" font-size="10.5">질환·증상·검사 개체 분리</text>
+      <text x="316" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">약어 확장 (Query Expansion)</text>
+
+      <line x1="404" y1="78" x2="438" y2="78" stroke="var(--accent)" stroke-width="2" marker-end="url(#kfm-arr)" />
+
+      <rect x="444" y="34" width="176" height="88" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="532" y="64" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="700">3. KOSTOM Vector RAG</text>
+      <text x="532" y="85" text-anchor="middle" fill="var(--foreground)" font-size="10.5">유사 표준용어 Top-K 검색</text>
+      <text x="532" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">Re-ranker 정밀 후보 선별</text>
+
+      <line x1="620" y1="78" x2="654" y2="78" stroke="var(--accent)" stroke-width="2" marker-end="url(#kfm-arr)" />
+
+      <rect x="660" y="34" width="166" height="88" rx="10" fill="var(--accent)" />
+      <text x="743" y="64" text-anchor="middle" fill="var(--accent-foreground)" font-size="12.5" font-weight="700">4. 표준 매핑 · 해설</text>
+      <text x="743" y="85" text-anchor="middle" fill="var(--accent-foreground)" font-size="10.5">KOSTOM · SNOMED 매핑</text>
+      <text x="743" y="102" text-anchor="middle" fill="var(--accent-foreground)" font-size="10">국영문 해설 및 출처 반환</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. 권한 분리 Advanced RAG 문서 QA 플랫폼
+
+병원 내부 보안 문서(내규·지침)와 외부 의학 문서를 하나의 챗봇으로 통합할 때 가장 중요한 설계 포인트는 **검색 정확도**와 **사용자별 접근 통제**입니다.
+
+<HtmlBlock
+  title="권한 분리 Advanced RAG 문서 QA 3대 설계 축"
+  caption="동적 Vector DB 생성, 3단계 검색 고도화, 계정별 RBAC 권한 분리 구조"
+  badge="Visual"
+>
+  <div class="kfm-grid-3">
+    <div class="kfm-card">
+      <div class="kfm-badge">축 1 · 동적 인덱싱</div>
+      <div class="kfm-title">파일 선택 기반 개별 Vector DB</div>
+      <p>사용자가 문서 묶음을 선택하면 자동으로 전용 Vector DB 컬렉션을 생성·분리해 부서 간 문서 혼입을 원천 차단합니다.</p>
+    </div>
+    <div class="kfm-card is-featured">
+      <div class="kfm-badge">축 2 · Advanced RAG</div>
+      <div class="kfm-title">Semantic Chunking · 확장 · Re-rank</div>
+      <p>의미 경계 단위 분할(Semantic Chunking), 질의 확장(Query Expansion), 고성능 임베딩 + Re-ranker를 결합해 전문 용어 검색 정밀도를 높입니다.</p>
+    </div>
+    <div class="kfm-card">
+      <div class="kfm-badge">축 3 · 보안 통제</div>
+      <div class="kfm-title">계정별 Vector DB 권한 부여</div>
+      <p>검색 요청 시 사용자 계정의 권한 토큰을 메타데이터 필터로 강제 적용해 허가된 문서 범위 안에서만 근거를 조회합니다.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 3. FHIR MCP 서버 + ReAct 에이전트 실전 흐름
+
+**FHIR MCP 서버**는 EMR의 복잡한 FHIR REST API(`Patient`, `Encounter`, `Observation`, `Condition`, `MedicationRequest`)를 표준 MCP 도구(Tools)로 감싸, LLM이 **ReAct(Reasoning + Acting)** 루프를 돌며 자연어 질문만으로 환자 기록을 안전하게 조회·요약하게 만듭니다.
+
+아래 시뮬레이터에서 의료진의 자연어 질의를 선택하면 ReAct 에이전트가 어떤 순서로 FHIR MCP 도구를 호출해 답변을 조립하는지 확인할 수 있습니다.
+
+<HtmlBlock
+  title="FHIR MCP + ReAct 에이전트 실행 트레이스 시뮬레이터"
+  caption="자연어 질의 선택 시 ReAct 사고 → MCP Tool 호출 → FHIR 응답 → 최종 요약 흐름 표시됨"
+  badge="Interactive"
+>
+  <div class="kfm-sim" id="kfm-mcp-sim">
+    <style>{`
+      .kfm-sim {
+        display: grid;
+        gap: 0.8rem;
+      }
+      .kfm-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .kfm-tab {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.85rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .kfm-tab.is-active {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .kfm-trace {
+        display: grid;
+        gap: 0.55rem;
+      }
+      .kfm-step {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface-subtle);
+        padding: 0.72rem 0.9rem;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+      .kfm-step.is-tool {
+        background: var(--surface);
+      }
+      .kfm-step.is-final {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .kfm-step strong {
+        color: var(--accent);
+        margin-right: 0.4rem;
+      }
+    `}</style>
+    <div class="kfm-tabs" role="tablist" aria-label="의료진 자연어 질의 선택">
+      <button type="button" class="kfm-tab is-active" data-q="0">질의 ① 최근 3개월 심장 검사 추이 요약</button>
+      <button type="button" class="kfm-tab" data-q="1">질의 ② 현재 복용 약물과 진단 근거 확인</button>
+    </div>
+    <div class="kfm-trace" id="kfm-trace-out" aria-live="polite">
+      <div class="kfm-step"><strong>[1. Thought]</strong>환자 ID(Patient/123)의 최근 3개월 트로포닌(LOINC 10839-9) 검사 이력을 조회해야 함.</div>
+      <div class="kfm-step is-tool"><strong>[2. Action · MCP Tool]</strong><code>fhir_search_observation(patient="123", code="10839-9", period="90d")</code> 호출 → 3건 반환 (0.03 → 0.12 → 2.8 ng/mL, H).</div>
+      <div class="kfm-step is-final"><strong>[3. Final Answer]</strong>최근 3개월간 트로포닌 수치가 정상(0.03)에서 2.8 ng/mL(기준치 초과 H)로 급상승했습니다. [근거: Observation/321, Encounter/456]</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("kfm-mcp-sim");
+    const out = document.getElementById("kfm-trace-out");
+    if (!root || !out || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const traces = [
+      [
+        { cls: "", lbl: "[1. Thought]", txt: "환자 ID(Patient/123)의 최근 3개월 트로포닌(LOINC 10839-9) 검사 이력을 조회해야 함." },
+        { cls: "is-tool", lbl: "[2. Action · MCP Tool]", txt: '<code>fhir_search_observation(patient="123", code="10839-9", period="90d")</code> 호출 → 3건 반환 (0.03 → 0.12 → 2.8 ng/mL, H).' },
+        { cls: "is-final", lbl: "[3. Final Answer]", txt: "최근 3개월간 트로포닌 수치가 정상(0.03)에서 2.8 ng/mL(기준치 초과 H)로 급상승했습니다. [근거: Observation/321, Encounter/456]" },
+      ],
+      [
+        { cls: "", lbl: "[1. Thought]", txt: "환자의 활성 처방(MedicationRequest)과 각 처방이 참조하는 진단(reasonReference → Condition)을 함께 조회해야 함." },
+        { cls: "is-tool", lbl: "[2. Action · MCP Tool]", txt: '<code>fhir_get_medications(patient="123", include="reasonReference")</code> 호출 → 아스피린(MedicationRequest/654) ↔ 급성 심근경색(Condition/789) 반환.' },
+        { cls: "is-final", lbl: "[3. Final Answer]", txt: "현재 급성 심근경색(KCD-9 I21.9) 진단을 사유로 혈전 예방약 아스피린이 처방되어 있습니다. [근거: MedicationRequest/654, Condition/789]" },
+      ],
+    ];
+    const btns = root.querySelectorAll(".kfm-tab");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const idx = Number(btn.getAttribute("data-q") || 0);
+        const list = traces[idx];
+        if (!list) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        out.innerHTML = list
+          .map(function (s) {
+            return '<div class="kfm-step ' + s.cls + '"><strong>' + s.lbl + "</strong>" + s.txt + "</div>";
+          })
+          .join("");
+      });
+    });
+  })();
+`} />
+
+### 실서비스 구축 시 필수 안전장치
+- **Read-Only 도구 분리**: 초기 배포는 조회(`GET`) 전용 MCP 도구로 제한하고, 처방·기록 수정(`POST/PUT`)은 별도 권한과 의료진 최종 승인 게이트를 강제합니다.
+- **비식별·최소 필드 반환**: FHIR MCP 서버 응답 단계에서 LLM 컨텍스트에 불필요한 주민등록번호·연락처 필드를 제거하고 감사 로그를 남깁니다.
+
+> 관련 기반 기술 상세: [의료 데이터 표준 개발자 가이드 (FHIR·DICOMweb)](/posts/fhir-dicom-hl7-developer-guide/) · [AI 에이전트 표준 프로토콜 스택 (MCP·SKILL·A2A)](/posts/agent-protocol-stack-mcp-skill-a2a/)

@@ -5,6 +5,7 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Main from "@/components/Main.astro";
 import Datetime from "@/components/Datetime.astro";
+import { TAXONOMY } from "@/data/taxonomy";
 import { getSortedPosts } from "@/utils/getSortedPosts";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getAssetPath } from "@/utils/withBase";
@@ -14,43 +15,150 @@ const posts = await getCollection("posts");
 const htmlPosts = getSortedPosts(posts).filter(
   ({ data }) => data.contentType !== "article" || Boolean(data.htmlPage)
 );
+const standalonePosts = htmlPosts.filter(
+  ({ data }) => data.contentType === "html-standalone" || Boolean(data.htmlPage)
+);
+const hybridPosts = htmlPosts.filter(
+  ({ data }) => data.contentType !== "html-standalone" && !data.htmlPage
+);
 ---
 
 <Layout
   title={`HTML Lab | ${config.site.title}`}
-  description="인터랙티브 HTML 리포트, 아키텍처 시각화 및 하이브리드 기술 노트 모음입니다."
+  description="독립형 인터랙티브 HTML 앱과 시뮬레이터·다이어그램이 포함된 하이브리드 기술 리포트 모음입니다."
 >
   <Header />
   <Main
     pageTitle="HTML Lab"
-    pageDesc="독립형 인터랙티브 리포트와 본문 내 HTML/CSS/JS 위젯이 포함된 기술 노트를 모아봅니다."
+    pageDesc="독립형 인터랙티브 앱과 본문 내 HTML/CSS/JS 체험 위젯이 포함된 아티클을 분야별로 탐색합니다."
   >
     {
-      htmlPosts.length === 0 ? (
-        <p class="text-muted-foreground my-8">
-          아직 발행된 HTML 콘텐츠가 없습니다.
+      standalonePosts.length > 0 && (
+        <section class="mb-10">
+          <p class="text-accent mb-3 font-mono text-[11px] font-semibold tracking-wider uppercase">
+            Standalone Interactive Apps &middot; {standalonePosts.length}
+          </p>
+          <ul class="grid grid-cols-1 gap-4">
+            {standalonePosts.map(post => {
+              const postHref = getPostUrl(
+                post.id,
+                post.filePath,
+                Astro.currentLocale
+              );
+              const directHtmlHref = post.data.htmlPage
+                ? getAssetPath(post.data.htmlPage)
+                : undefined;
+
+              return (
+                <li class="border-accent/45 bg-surface flex flex-col justify-between rounded-xl border border-t-[3px] border-t-accent p-5 shadow-xs">
+                  <div>
+                    <div class="mb-2.5 flex items-center justify-between gap-2">
+                      <span class="bg-accent text-accent-foreground rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold">
+                        Standalone HTML App
+                      </span>
+                      <div class="text-muted-foreground font-mono text-xs">
+                        <Datetime
+                          pubDatetime={post.data.pubDatetime}
+                          modDatetime={post.data.modDatetime}
+                          timezone={post.data.timezone}
+                          size="sm"
+                        />
+                      </div>
+                    </div>
+                    <a
+                      href={postHref}
+                      class="text-foreground hover:text-accent block text-lg leading-snug font-bold tracking-tight transition-colors"
+                    >
+                      {post.data.title}
+                    </a>
+                    <p class="text-muted-foreground mt-2 text-sm leading-relaxed">
+                      {post.data.description}
+                    </p>
+                  </div>
+                  <div class="border-border/70 mt-4 flex flex-wrap items-center gap-2 border-t pt-3.5">
+                    <a
+                      href={postHref}
+                      class="border-border bg-background hover:border-accent hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium no-underline transition-colors"
+                    >
+                      리포트 보기
+                    </a>
+                    {directHtmlHref && (
+                      <a
+                        href={directHtmlHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="bg-accent text-accent-foreground hover:bg-accent/90 rounded-md px-3 py-1.5 text-xs font-medium no-underline transition-colors"
+                      >
+                        전체화면 HTML ↗
+                      </a>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )
+    }
+
+    <section id="html-hybrid-gallery">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-accent font-mono text-[11px] font-semibold tracking-wider uppercase">
+          Interactive Hybrid Posts &middot; <span id="html-lab-count">{hybridPosts.length}</span>
         </p>
-      ) : (
-        <ul class="mt-2 grid grid-cols-1 gap-5 sm:grid-cols-2">
-          {htmlPosts.map(post => {
+        <div
+          class="flex flex-wrap gap-1.5"
+          id="html-lab-filters"
+          role="tablist"
+          aria-label="분야별 필터"
+        >
+          <button
+            type="button"
+            data-cat="all"
+            aria-pressed="true"
+            class="html-filter-btn border-accent bg-accent text-accent-foreground rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
+          >
+            전체 ({hybridPosts.length})
+          </button>
+          {
+            TAXONOMY.map(cat => {
+              const cnt = hybridPosts.filter(
+                p => (p.data.category ?? "practice-notes") === cat.id
+              ).length;
+              return (
+                <button
+                  type="button"
+                  data-cat={cat.id}
+                  aria-pressed="false"
+                  class="html-filter-btn border-border bg-surface text-foreground hover:border-accent rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+                >
+                  {cat.shortLabel} ({cnt})
+                </button>
+              );
+            })
+          }
+        </div>
+      </div>
+
+      <ul class="mt-2 grid grid-cols-1 gap-5 sm:grid-cols-2" id="html-lab-grid">
+        {
+          hybridPosts.map(post => {
             const postHref = getPostUrl(
               post.id,
               post.filePath,
               Astro.currentLocale
             );
-            const directHtmlHref = post.data.htmlPage
-              ? getAssetPath(post.data.htmlPage)
-              : undefined;
-            const isStandalone =
-              post.data.contentType === "html-standalone" ||
-              Boolean(post.data.htmlPage);
+            const catId = post.data.category ?? "practice-notes";
 
             return (
-              <li class="group border-border/90 bg-surface hover:border-accent/50 flex flex-col justify-between rounded-xl border p-5 transition-all duration-200 hover:shadow-xs">
+              <li
+                data-post-cat={catId}
+                class="group border-border/90 bg-surface hover:border-accent/50 flex flex-col justify-between rounded-xl border p-5 transition-all duration-200 hover:shadow-xs"
+              >
                 <div>
                   <div class="mb-3 flex items-center justify-between gap-2">
                     <span class="border-accent/30 bg-accent/10 text-accent rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium">
-                      {isStandalone ? "Standalone HTML" : "HTML Hybrid"}
+                      HTML Hybrid
                     </span>
                     <div class="text-muted-foreground font-mono text-xs">
                       <Datetime
@@ -79,25 +187,51 @@ const htmlPosts = getSortedPosts(posts).filter(
                     href={postHref}
                     class="border-border bg-background hover:border-accent hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium no-underline transition-colors"
                   >
-                    리포트 보기
+                    리포트 보기 &rarr;
                   </a>
-                  {directHtmlHref && (
-                    <a
-                      href={directHtmlHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="bg-accent text-accent-foreground hover:bg-accent/90 rounded-md px-3 py-1.5 text-xs font-medium no-underline transition-colors"
-                    >
-                      전체화면 HTML ↗
-                    </a>
-                  )}
                 </div>
               </li>
             );
-          })}
-        </ul>
-      )
-    }
+          })
+        }
+      </ul>
+    </section>
   </Main>
   <Footer />
 </Layout>
+
+<script is:inline data-astro-rerun>
+  (function initHtmlLabFilter() {
+    const bar = document.getElementById("html-lab-filters");
+    const grid = document.getElementById("html-lab-grid");
+    const countEl = document.getElementById("html-lab-count");
+    if (!bar || !grid || bar.dataset.bound === "true") return;
+    bar.dataset.bound = "true";
+
+    const btns = bar.querySelectorAll(".html-filter-btn");
+    const items = grid.querySelectorAll("li[data-post-cat]");
+
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const cat = btn.getAttribute("data-cat") || "all";
+        let visible = 0;
+        btns.forEach(function (b) {
+          const active = b === btn;
+          b.setAttribute("aria-pressed", String(active));
+          b.classList.toggle("bg-accent", active);
+          b.classList.toggle("text-accent-foreground", active);
+          b.classList.toggle("border-accent", active);
+          b.classList.toggle("bg-surface", !active);
+          b.classList.toggle("text-foreground", !active);
+          b.classList.toggle("border-border", !active);
+        });
+        items.forEach(function (item) {
+          const show = cat === "all" || item.getAttribute("data-post-cat") === cat;
+          item.classList.toggle("hidden", !show);
+          if (show) visible++;
+        });
+        if (countEl) countEl.textContent = String(visible);
+      });
+    });
+  })();
+</script>
