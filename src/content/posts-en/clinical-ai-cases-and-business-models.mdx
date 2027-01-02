@@ -1,0 +1,525 @@
+---
+title: "Clinical AI Commercialization Cases and Business Models"
+pubDatetime: 2027-01-01T14:00:00+09:00
+description: "Six stages of medical AI evolution, PACS-integrated reading support, X-ray, ultrasound, and biosignal cases, plus revenue and profitability analysis of 5 Korean medical AI firms."
+tags:
+  - medical-ai
+  - clinical-ai
+  - business-model
+  - samd
+  - reimbursement
+  - series
+category: "medical-ai"
+subcategory: "clinical-ai-cases"
+summary:
+  - "Medical AI has evolved across six stages: (1) classical algorithms, (2) machine learning, (3) deep learning for imaging and biosignals, (4) generative imaging (GANs), (5) medical LLMs, and (6) LLM agents and Hospital AX."
+  - "Korean MFDS AI-based SaMD approvals rose 2.5x in three years—from 62 in 2023 to 157 in 2025—and April 2026 saw the first regulatory clearance for a generative AI device drafting chest X-ray reports."
+  - "Commercial deployments cluster around reading assistance (X-ray, mammography), scanner-embedded auto-measurement and enhancement (ultrasound, MRI, CT), real-time detection (endoscopy, ultrasound), and biosignal prediction (cardiac arrest, ECG)."
+  - "Financial results from five listed Korean medical AI companies show that reimbursement access (non-covered fee codes), per-bed subscription models, and global distribution channels separate revenue growth from sustainable profitability."
+audience: "Medical AI business planners, healthcare strategy and investment analysts, developers, and clinical researchers"
+readingTime: "10 min"
+series: "medical-ai-ax-guide"
+seriesTitle: "Medical AI & Hospital AX Field Guide"
+seriesOrder: 3
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/clinical-ai-cases-and-business-models/${name}`);
+
+Once a medical AI model is trained, how does it actually appear inside a hospital workflow—and how do medical AI companies turn technical accuracy into sustainable revenue? This post examines commercial deployments across X-ray, ultrasound, and biosignals alongside 2023–2025 financial metrics from five listed Korean medical AI companies.
+
+## 1. Six-Stage Evolution of Medical AI & Approval Trends
+
+Medical AI is expanding rapidly from **highlighting lesions on scans** to **drafting radiology reports and clinical notes**, and now to **Hospital AX systems that connect EMR and PACS workflows**.
+
+<HtmlBlock
+  title="Six-Stage Evolution of Medical AI & Hospital AX (2000–Present)"
+  caption="Source: Reorganized from KHF 2026 Open Seminar presentation materials"
+>
+  <div class="cai-timeline">
+    <style>{`
+      .cai-timeline {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 0.55rem;
+      }
+      .cai-step {
+        border: 1px solid var(--border);
+        border-top: 3px solid var(--accent);
+        border-radius: 0.65rem;
+        background: var(--surface-subtle);
+        padding: 0.72rem 0.78rem;
+      }
+      .cai-step.is-now {
+        background: var(--surface);
+        border-color: var(--accent);
+      }
+      .cai-s-num {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .cai-s-name {
+        margin-top: 0.15rem;
+        font-size: 0.86rem;
+        font-weight: 800;
+        color: var(--foreground);
+      }
+      .cai-s-desc {
+        margin-top: 0.28rem;
+        font-size: 0.75rem;
+        line-height: 1.45;
+        color: var(--muted-foreground);
+      }
+      .cai-full-img img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        background: #ffffff;
+        border: 1px solid var(--border);
+      }
+      .cai-full-img.is-dark img {
+        background: #0d1117;
+      }
+    `}</style>
+    <div class="cai-step">
+      <div class="cai-s-num">01 · 2000s</div>
+      <div class="cai-s-name">Classical Algorithms</div>
+      <div class="cai-s-desc">Rule-based signal and image processing with probabilistic models</div>
+    </div>
+    <div class="cai-step">
+      <div class="cai-s-num">02 · Early 2010s</div>
+      <div class="cai-s-name">Machine Learning</div>
+      <div class="cai-s-desc">Hand-crafted clinical features paired with SVMs and tree models</div>
+    </div>
+    <div class="cai-step">
+      <div class="cai-s-num">03 · 2015+</div>
+      <div class="cai-s-name">Deep Learning AI</div>
+      <div class="cai-s-desc">Supervised reading support for large-scale imaging and biosignals</div>
+    </div>
+    <div class="cai-step">
+      <div class="cai-s-num">04 · 2020+</div>
+      <div class="cai-s-name">Generative Vision (GAN)</div>
+      <div class="cai-s-desc">Image restoration and quality enhancement for MRI and ultrasound</div>
+    </div>
+    <div class="cai-step">
+      <div class="cai-s-num">05 · 2024+</div>
+      <div class="cai-s-name">Medical LLMs</div>
+      <div class="cai-s-desc">Draft reports, summaries, and intake notes (first approval Apr 2026)</div>
+    </div>
+    <div class="cai-step is-now">
+      <div class="cai-s-num">06 · Present</div>
+      <div class="cai-s-name">Agents &amp; Hospital AX</div>
+      <div class="cai-s-desc">RAG and MCP linking EMR/PACS to automate clinical and admin tasks</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Annual AI-Based SaMD Approvals, Certifications & Notifications in Korea"
+  caption="Source: MFDS (reported by Yonhap News, Apr 12, 2026) — 2.5x growth from 2023 to 2025"
+>
+  <div class="cai-full-img">
+    <img src={img("ai-samd-approvals.png")} alt="Bar chart of annual AI-based SaMD regulatory approvals in Korea: 4 in 2018, 50 in 2020, 62 in 2023, 108 in 2024, 157 in 2025, and 55 in Q1 2026" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. Clinical AI in Practice & Commercialization Matrix
+
+Most clinical AI tools do not run as standalone apps; they operate **directly inside the PACS or EMR viewer clinicians already keep open**.
+
+<HtmlBlock
+  title="PACS-Integrated Reading Support + Generative AI Draft Report (Illustrative Mockup)"
+  caption="Source: Illustrative UI built with pydicom public test data (final interpretation and sign-off performed by a radiologist)"
+>
+  <div class="cai-full-img is-dark">
+    <img src={img("ai-pacs-heatmap-mockup.png")} alt="Illustrative PACS viewer displaying an AI lesion suspicion heatmap scored 0.87 alongside a generative AI draft radiology report and clinician approval controls" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+Use the tabs below to inspect representative commercial deployments across **(1) Imaging Reading Support**, **(2) Scanner-Embedded Measurement & Enhancement**, **(3) Real-Time Detection & Biosignals**, and **(4) Generative & Multimodal LLMs**.
+
+<HtmlBlock
+  title="Commercial Medical AI Deployment Matrix by Domain"
+  caption="Compiled from public press releases, MFDS approvals, and company IR disclosures (informational overview, not product endorsement)"
+>
+  <div class="cai-cases" id="cai-cases">
+    <style>{`
+      .cai-cases {
+        display: grid;
+        gap: 0.85rem;
+      }
+      .cai-c-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .cai-c-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.88rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .cai-c-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .cai-c-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.1rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0.7rem;
+      }
+      .cai-c-panel[hidden] {
+        display: none;
+      }
+      .cai-c-card {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.85rem 0.95rem;
+      }
+      .cai-c-tag {
+        display: inline-block;
+        padding: 0.12rem 0.48rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.69rem;
+        font-weight: 700;
+      }
+      .cai-c-title {
+        margin-top: 0.35rem;
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--foreground);
+      }
+      .cai-c-desc {
+        margin-top: 0.25rem;
+        font-size: 0.79rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+    `}</style>
+
+    <div class="cai-c-tabs" role="tablist" aria-label="Clinical AI case categories">
+      <button type="button" class="cai-c-tab" role="tab" aria-selected="true" data-cai-tab="img">1. Reading Support</button>
+      <button type="button" class="cai-c-tab" role="tab" aria-selected="false" data-cai-tab="dev">2. Embedded · Image Enhancement</button>
+      <button type="button" class="cai-c-tab" role="tab" aria-selected="false" data-cai-tab="sig">3. Real-Time · Biosignals · Prediction</button>
+      <button type="button" class="cai-c-tab" role="tab" aria-selected="false" data-cai-tab="llm">4. Generative · Multimodal LLMs</button>
+    </div>
+
+    <div class="cai-c-panel" data-cai-panel="img">
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Mammography</span>
+        <div class="cai-c-title">Lunit INSIGHT MMG</div>
+        <div class="cai-c-desc">Analyzes lesion localization, malignancy risk, and breast density on mammograms. Over 90% of revenue comes from global screening networks.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Chest X-ray</span>
+        <div class="cai-c-title">VUNO Med-Chest X-ray</div>
+        <div class="cai-c-desc">Marks lesion locations and confidence scores (%) for major findings including interstitial opacity, consolidation, pneumothorax, effusion, and nodules.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Brain / Stroke</span>
+        <div class="cai-c-title">MRI-Based Stroke AI</div>
+        <div class="cai-c-desc">Classifies ischemic stroke subtypes; became Korea's first innovative medical AI technology to enter non-covered national health insurance reimbursement (2023).</div>
+      </div>
+    </div>
+
+    <div class="cai-c-panel" data-cai-panel="dev" hidden>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Ultrasound Auto-Measurement</span>
+        <div class="cai-c-title">UterineAssist · 5D Follicle</div>
+        <div class="cai-c-desc">Cuts uterine and endometrial measurement time from 10 seconds to under 0.5 seconds and automatically counts and sizes ovarian follicles in 3D ultrasound.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Ultrasound CAD &amp; Quality</span>
+        <div class="cai-c-title">S-Detect · ClearVision · PortraitVue</div>
+        <div class="cai-c-desc">Automates thyroid/breast K-TIRADS and BI-RADS classification, enhances 3D-to-2D clarity with CycleGAN, and reconstructs occluded 3D fetal faces.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">MRI &amp; CT Restoration</span>
+        <div class="cai-c-title">SwiftMR · ClariCT.AI</div>
+        <div class="cai-c-desc">Reconstructs fast low-quality MRI or low-dose CT scans into high-clarity images, shortening scan duration and reducing radiation exposure.</div>
+      </div>
+    </div>
+
+    <div class="cai-c-panel" data-cai-panel="sig" hidden>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Real-Time Video</span>
+        <div class="cai-c-title">CadAI-B · Endo AI</div>
+        <div class="cai-c-desc">Real-time breast ultrasound lesion detection (96% sensitivity) and live endoscopic polyp/lesion detection (94.6% sensitivity, 95.8% specificity).</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Cardiac Arrest · Subscription</span>
+        <div class="cai-c-title">VUNO Med-DeepCARS</div>
+        <div class="cai-c-desc">Computes 24-hour cardiac arrest risk (0–100) from four vital signs (BP, HR, RR, temp). Per-bed subscription generated KRW 25.7B in 2025 revenue.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">ECG &amp; Risk Prediction</span>
+        <div class="cai-c-title">ECG Buddy · Reti-CVD · SelvyCheckup</div>
+        <div class="cai-c-desc">12-lead ECG rhythm and biomarker analysis, retinal-image cardiovascular risk estimation, and checkup-based disease risk prediction.</div>
+      </div>
+    </div>
+
+    <div class="cai-c-panel" data-cai-panel="llm" hidden>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">1st Generative SaMD (Apr 2026)</span>
+        <div class="cai-c-title">Chest X-ray Draft Report AI</div>
+        <div class="cai-c-desc">Trained on 14M studies to draft preliminary reports across 57 findings; received Korea's first MFDS Class 3 approval for a generative AI medical device.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Voice Documentation</span>
+        <div class="cai-c-title">MediVoice · Voice EMR</div>
+        <div class="cai-c-desc">Voice-assisted radiology reporting (saving 500+ minutes/month on average) and ambient AI converting clinical conversations into structured SOAP notes.</div>
+      </div>
+      <div class="cai-c-card">
+        <span class="cai-c-tag">Drug R&amp;D &amp; Sovereign LLM</span>
+        <div class="cai-c-title">K-MELODY · Hospital-Specific LLMs</div>
+        <div class="cai-c-desc">Federated-learning drug discovery (2024–2028, KRW 34.8B) and on-premise hospital LLMs tuned for mixed Korean-English clinical abbreviations.</div>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initCaiCases() {
+    const root = document.getElementById("cai-cases");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = root.querySelectorAll("[data-cai-tab]");
+    const panels = root.querySelectorAll("[data-cai-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-cai-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-cai-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+---
+
+## 3. Financial Performance & Monetization of Listed Korean Medical AI Firms (2023–2025)
+
+Technical performance alone does not guarantee commercial viability. Comparing **2023–2025 revenue and operating profit** across five major listed Korean medical AI companies highlights three decisive levers: **reimbursement access, subscription pricing, and global distribution**.
+
+<HtmlBlock
+  title="Revenue & Operating Profit Comparison of 5 Listed Korean Medical AI Companies (2023–2025, KRW 100M)"
+  caption="Source: Public financial disclosures summarized at KHF 2026 Open Seminar (Unit: KRW 100M · Toggle between Revenue and Operating Profit)"
+>
+  <div class="cai-fin" id="cai-fin">
+    <style>{`
+      .cai-fin {
+        display: grid;
+        gap: 0.8rem;
+      }
+      .cai-f-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .cai-f-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .cai-f-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .cai-chart-box {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.85rem 1rem;
+        overflow-x: auto;
+      }
+      .cai-chart-box[hidden] {
+        display: none;
+      }
+      .cai-chart-box svg {
+        display: block;
+        width: 100%;
+        min-width: 600px;
+        height: auto;
+      }
+    `}</style>
+
+    <div class="cai-f-tabs" role="tablist" aria-label="Financial metric selection">
+      <button type="button" class="cai-f-tab" role="tab" aria-selected="true" data-cai-fin="rev">Revenue Trend (2023–2025, KRW 100M)</button>
+      <button type="button" class="cai-f-tab" role="tab" aria-selected="false" data-cai-fin="op">Operating Profit Trend (2023–2025, KRW 100M)</button>
+    </div>
+
+    <div class="cai-chart-box" data-cai-fin-panel="rev">
+      <svg viewBox="0 0 740 245" role="img" aria-label="Bar chart comparing 2023-2025 revenue of five Korean listed medical AI companies">
+        <line x1="60" y1="205" x2="710" y2="205" stroke="var(--border)" stroke-width="1.5" />
+        <text x="52" y="209" text-anchor="end" font-size="10" fill="var(--muted-foreground)">0</text>
+        <line x1="60" y1="115" x2="710" y2="115" stroke="var(--border)" stroke-dasharray="3 3" />
+        <text x="52" y="119" text-anchor="end" font-size="10" fill="var(--muted-foreground)">450</text>
+        <line x1="60" y1="25" x2="710" y2="25" stroke="var(--border)" stroke-dasharray="3 3" />
+        <text x="52" y="29" text-anchor="end" font-size="10" fill="var(--muted-foreground)">900</text>
+
+        <rect x="85" y="155" width="24" height="50" rx="3" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="112" y="97" width="24" height="108" rx="3" fill="var(--accent)" opacity="0.6" />
+        <rect x="139" y="39" width="24" height="166" rx="3" fill="var(--accent)" />
+        <text x="151" y="33" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">831</text>
+        <text x="124" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Lunit</text>
+
+        <rect x="215" y="178" width="24" height="27" rx="3" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="242" y="153" width="24" height="52" rx="3" fill="var(--accent)" opacity="0.6" />
+        <rect x="269" y="135" width="24" height="70" rx="3" fill="var(--accent)" />
+        <text x="281" y="129" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">348</text>
+        <text x="254" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">VUNO</text>
+
+        <rect x="345" y="197" width="24" height="8" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="372" y="197" width="24" height="8" rx="2" fill="var(--accent)" opacity="0.6" />
+        <rect x="399" y="196" width="24" height="9" rx="2" fill="var(--accent)" />
+        <text x="411" y="190" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">43</text>
+        <text x="384" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Coreline</text>
+
+        <rect x="475" y="200" width="24" height="5" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="502" y="202" width="24" height="3" rx="2" fill="var(--accent)" opacity="0.6" />
+        <rect x="529" y="198" width="24" height="7" rx="2" fill="var(--accent)" />
+        <text x="541" y="192" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">33</text>
+        <text x="514" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">JLK</text>
+
+        <rect x="605" y="201" width="24" height="4" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="632" y="189" width="24" height="16" rx="3" fill="var(--accent)" opacity="0.6" />
+        <rect x="659" y="109" width="24" height="96" rx="3" fill="var(--accent)" />
+        <text x="671" y="103" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">482</text>
+        <text x="644" y="226" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Seers</text>
+
+        <rect x="510" y="10" width="12" height="10" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <text x="526" y="19" font-size="10" fill="var(--muted-foreground)">2023</text>
+        <rect x="566" y="10" width="12" height="10" rx="2" fill="var(--accent)" opacity="0.6" />
+        <text x="582" y="19" font-size="10" fill="var(--muted-foreground)">2024</text>
+        <rect x="622" y="10" width="12" height="10" rx="2" fill="var(--accent)" />
+        <text x="638" y="19" font-size="10" fill="var(--foreground)" font-weight="700">2025</text>
+      </svg>
+    </div>
+
+    <div class="cai-chart-box" data-cai-fin-panel="op" hidden>
+      <svg viewBox="0 0 740 245" role="img" aria-label="Bar chart comparing 2023-2025 operating profit of five Korean listed medical AI companies">
+        <line x1="60" y1="68" x2="710" y2="68" stroke="var(--foreground)" stroke-width="1.5" />
+        <text x="52" y="72" text-anchor="end" font-size="10" fill="var(--foreground)" font-weight="700">0</text>
+        <line x1="60" y1="30" x2="710" y2="30" stroke="var(--border)" stroke-dasharray="3 3" />
+        <text x="52" y="34" text-anchor="end" font-size="10" fill="var(--muted-foreground)">+250</text>
+        <line x1="60" y1="143" x2="710" y2="143" stroke="var(--border)" stroke-dasharray="3 3" />
+        <text x="52" y="147" text-anchor="end" font-size="10" fill="var(--muted-foreground)">-500</text>
+        <line x1="60" y1="210" x2="710" y2="210" stroke="var(--border)" stroke-dasharray="3 3" />
+        <text x="52" y="214" text-anchor="end" font-size="10" fill="var(--muted-foreground)">-950</text>
+
+        <rect x="85" y="68" width="24" height="63" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="112" y="68" width="24" height="101" rx="2" fill="var(--muted-foreground)" opacity="0.7" />
+        <rect x="139" y="68" width="24" height="124" rx="2" fill="var(--foreground)" opacity="0.82" />
+        <text x="151" y="205" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--foreground)">-831</text>
+        <text x="124" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Lunit</text>
+
+        <rect x="215" y="68" width="24" height="24" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="242" y="68" width="24" height="19" rx="2" fill="var(--muted-foreground)" opacity="0.7" />
+        <rect x="269" y="68" width="24" height="7" rx="2" fill="var(--accent)" opacity="0.8" />
+        <text x="281" y="90" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--foreground)">-49</text>
+        <text x="254" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">VUNO</text>
+
+        <rect x="345" y="68" width="24" height="18" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="372" y="68" width="24" height="21" rx="2" fill="var(--muted-foreground)" opacity="0.7" />
+        <rect x="399" y="68" width="24" height="20" rx="2" fill="var(--foreground)" opacity="0.82" />
+        <text x="411" y="102" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--foreground)">-134</text>
+        <text x="384" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Coreline</text>
+
+        <rect x="475" y="68" width="24" height="11" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="502" y="68" width="24" height="19" rx="2" fill="var(--muted-foreground)" opacity="0.7" />
+        <rect x="529" y="68" width="24" height="20" rx="2" fill="var(--foreground)" opacity="0.82" />
+        <text x="541" y="102" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--foreground)">-132</text>
+        <text x="514" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">JLK</text>
+
+        <rect x="605" y="68" width="24" height="15" rx="2" fill="var(--muted-foreground)" opacity="0.45" />
+        <rect x="632" y="68" width="24" height="13" rx="2" fill="var(--muted-foreground)" opacity="0.7" />
+        <rect x="659" y="43" width="24" height="25" rx="3" fill="var(--accent)" />
+        <text x="671" y="37" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--accent)">+163</text>
+        <text x="644" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Seers</text>
+      </svg>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initCaiFin() {
+    const root = document.getElementById("cai-fin");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = root.querySelectorAll("[data-cai-fin]");
+    const panels = root.querySelectorAll("[data-cai-fin-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-cai-fin");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-cai-fin-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+| Company | Key 2025 Metrics | Business Model Implications |
+| :--- | :--- | :--- |
+| **Lunit** | Revenue **KRW 83.1B** (+53%) · Overseas **92%** | Rapid top-line expansion via global screening networks (e.g., Volpara acquisition), though operating losses persist |
+| **VUNO** | Revenue **KRW 34.8B** · Operating loss **KRW 12.5B → 4.9B** | Non-covered reimbursement + per-bed subscription for DeepCARS sharply narrowed losses |
+| **Coreline Soft** | Revenue **KRW 4.3B** · German reimbursement contracts **4.4×** | Shifting lung-screening products to SaaS while pursuing overseas reimbursement |
+| **JLK** | Revenue **KRW 3.3B** · Operating loss **KRW 13.2B** | Slow prescription uptake even after non-covered stroke AI approval underscores the weight of sales and distribution |
+| **Seers Technology** | Revenue **KRW 48.2B** (+495%) · Operating profit **+KRW 16.3B** | Per-bed subscription for inpatient monitoring ("thynC") achieved **Korea's first full-year medical AI operating profit** |
+
+### Five Commercialization Trends in Medical AI
+
+1. **From Reading Support to Generation**: Moving beyond lesion markers to draft radiology reports and clinical notes proves direct time-saving value.
+2. **From Point Solutions to Platforms & Agents**: Hospitals prefer unified data platforms over maintaining dozens of isolated AI tools.
+3. **From Diagnosis to Operations & Administration**: Non-clinical workflows offer faster, clearer labor-saving ROI than reimbursement-bound diagnostic tools.
+4. **From Domestic to Global Markets**: Overseas reimbursement pathways and global distribution networks offset domestic fee-schedule ceilings.
+5. **Combining Reimbursement with Subscriptions**: Per-bed or usage-based SaaS subscriptions drive steadier margin recovery than one-time licenses.
+
+---
+
+## Key Takeaways
+
+Commercial success in clinical AI depends less on fractional AUC gains and more on three practical tests: **(1) seamless integration inside existing PACS and EMR screens, (2) reimbursement eligibility or verifiable time-saving ROI, and (3) scalability through subscription pricing and global distribution**.
+
+> **Sources & Basis:** Compiled from KHF 2026 Open Seminar materials, public corporate filings and IR disclosures (2023–2026), and MFDS regulatory statistics (April 2026). Refer to official filings for formal citation as figures may be revised.

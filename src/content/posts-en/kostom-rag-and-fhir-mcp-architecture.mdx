@@ -1,0 +1,276 @@
+---
+title: "KOSTOM Terminology RAG & FHIR MCP Server Architecture"
+pubDatetime: 2027-01-02T14:20:00+09:00
+description: "Production architecture for KOSTOM terminology normalization via Vector RAG, role-isolated Advanced RAG document QA, and a FHIR MCP server with ReAct agents for EMR queries."
+tags:
+  - mcp
+  - rag
+  - fhir
+  - hospital-ax
+  - ai-agent
+  - engineering
+category: "tech-dev"
+subcategory: "agent-protocols"
+summary:
+  - "Because multi-center clinical records vary widely in phrasing, indexing the KOSTOM healthcare terminology dictionary in a Vector RAG pipeline automates term extraction, standard code mapping, and clinical explanation."
+  - "Secure hospital document QA platforms isolate per-bundle Vector DB collections and combine Semantic Chunking, Query Expansion, Re-ranking, and role-based access control (RBAC)."
+  - "A FHIR MCP server wraps complex hospital EMR REST APIs and authentication into standard MCP tools, enabling ReAct agents to translate natural-language clinician queries into grounded FHIR lookups."
+audience: "Healthcare AI architects, RAG/MCP backend engineers, and hospital AX developers"
+readingTime: "9 min"
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+
+Deploying a general-purpose LLM directly in a hospital encounters three immediate barriers: **1) inconsistent unstructured medical terminology across institutions**, **2) strict access isolation between internal policies and external literature**, and **3) Electronic Medical Record (EMR) databases inaccessible to plain text prompts**.
+
+Three production architectures address these barriers: **KOSTOM terminology normalization RAG**, **RBAC-isolated Advanced RAG document QA**, and **FHIR MCP + ReAct clinical agents**.
+
+---
+
+## 1. KOSTOM Terminology Normalization RAG Orchestration
+
+Multi-center clinical records routinely mix abbreviations, English terms, and local shorthand within the same patient note. Indexing **KOSTOM (Korea Standard Terminology of Medicine)** into a Vector DB and pairing it with an LLM orchestration pipeline automates extraction, standard code mapping, and bilingual explanation.
+
+<HtmlBlock
+  title="KOSTOM Terminology Normalization RAG Pipeline Architecture"
+  caption="Four-stage flow: unstructured term extraction → KOSTOM vector search → re-ranking → standard code and explanation"
+  badge="Diagram"
+>
+  <div class="kfm-svg-wrap">
+    <style>{`
+      .kfm-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .kfm-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .kfm-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+      }
+      .kfm-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.9rem 1rem;
+      }
+      .kfm-card.is-muted {
+        background: var(--surface-subtle);
+      }
+      .kfm-card.is-featured {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .kfm-badge {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 0.25rem;
+      }
+      .kfm-title {
+        font-size: 0.94rem;
+        font-weight: 800;
+        color: var(--foreground);
+        margin-bottom: 0.35rem;
+      }
+      .kfm-card p {
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+    `}</style>
+    <svg viewBox="0 0 840 160" role="img" aria-label="KOSTOM terminology RAG 4-stage orchestration pipeline">
+      <defs>
+        <marker id="kfm-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+      <rect x="14" y="34" width="174" height="88" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="101" y="64" text-anchor="middle" fill="var(--foreground)" font-size="12.5" font-weight="700">1. Unstructured Note</text>
+      <text x="101" y="85" text-anchor="middle" fill="var(--muted-foreground)" font-size="10.5">Mixed abbreviations &amp; text</text>
+      <text x="101" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">e.g., "r/o AMI, c/o CP"</text>
+
+      <line x1="188" y1="78" x2="222" y2="78" stroke="var(--accent)" stroke-width="2" marker-end="url(#kfm-arr)" />
+
+      <rect x="228" y="34" width="176" height="88" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="316" y="64" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="700">2. LLM Term Extraction</text>
+      <text x="316" y="85" text-anchor="middle" fill="var(--foreground)" font-size="10.5">Disease, symptom &amp; lab NER</text>
+      <text x="316" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">Query Expansion for acronyms</text>
+
+      <line x1="404" y1="78" x2="438" y2="78" stroke="var(--accent)" stroke-width="2" marker-end="url(#kfm-arr)" />
+
+      <rect x="444" y="34" width="176" height="88" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="532" y="64" text-anchor="middle" fill="var(--accent)" font-size="12.5" font-weight="700">3. KOSTOM Vector RAG</text>
+      <text x="532" y="85" text-anchor="middle" fill="var(--foreground)" font-size="10.5">Top-K standard term lookup</text>
+      <text x="532" y="102" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">Precision Re-ranker filter</text>
+
+      <line x1="620" y1="78" x2="654" y2="78" stroke="var(--accent)" stroke-width="2" marker-end="url(#kfm-arr)" />
+
+      <rect x="660" y="34" width="166" height="88" rx="10" fill="var(--accent)" />
+      <text x="743" y="64" text-anchor="middle" fill="var(--accent-foreground)" font-size="12.5" font-weight="700">4. Mapping &amp; Summary</text>
+      <text x="743" y="85" text-anchor="middle" fill="var(--accent-foreground)" font-size="10.5">KOSTOM &amp; SNOMED codes</text>
+      <text x="743" y="102" text-anchor="middle" fill="var(--accent-foreground)" font-size="10">Bilingual notes + citations</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. RBAC-Isolated Advanced RAG Document QA Platform
+
+When a single hospital assistant serves both confidential internal guidelines and external medical literature, **retrieval precision** and **per-account access control** are equally critical.
+
+<HtmlBlock
+  title="Three Design Pillars of RBAC-Isolated Advanced RAG Document QA"
+  caption="Dynamic Vector DB provisioning, three-stage retrieval enhancement, and account-level RBAC enforcement"
+  badge="Visual"
+>
+  <div class="kfm-grid-3">
+    <div class="kfm-card">
+      <div class="kfm-badge">Pillar 1 · Dynamic Indexing</div>
+      <div class="kfm-title">Per-Bundle Dedicated Vector DB</div>
+      <p>Selecting a document set automatically provisions an isolated Vector DB collection, preventing cross-department document leakage at the storage layer.</p>
+    </div>
+    <div class="kfm-card is-featured">
+      <div class="kfm-badge">Pillar 2 · Advanced RAG</div>
+      <div class="kfm-title">Semantic Chunking, Expansion &amp; Re-ranking</div>
+      <p>Combining boundary-aware Semantic Chunking, Query Expansion, domain embeddings, and a Re-ranker improves precision on dense clinical terminology.</p>
+    </div>
+    <div class="kfm-card">
+      <div class="kfm-badge">Pillar 3 · Security Control</div>
+      <div class="kfm-title">Account-Level Vector DB Permissions</div>
+      <p>Every search request enforces the caller's role token as a mandatory metadata filter, grounding answers strictly within authorized document scopes.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 3. FHIR MCP Server + ReAct Agent Execution Flow
+
+A **FHIR MCP server** wraps complex EMR REST endpoints (`Patient`, `Encounter`, `Observation`, `Condition`, `MedicationRequest`) into standardized MCP tools. An LLM running a **ReAct (Reasoning + Acting)** loop translates natural-language clinician questions into sequential, auditable FHIR queries.
+
+Select a clinician query below to inspect how the ReAct agent plans tool calls and synthesizes a grounded summary.
+
+<HtmlBlock
+  title="FHIR MCP + ReAct Agent Execution Trace Simulator"
+  caption="Step-by-step ReAct reasoning, MCP tool call, FHIR response, and grounded final answer"
+  badge="Interactive"
+>
+  <div class="kfm-sim" id="kfm-mcp-sim">
+    <style>{`
+      .kfm-sim {
+        display: grid;
+        gap: 0.8rem;
+      }
+      .kfm-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .kfm-tab {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.85rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .kfm-tab.is-active {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .kfm-trace {
+        display: grid;
+        gap: 0.55rem;
+      }
+      .kfm-step {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface-subtle);
+        padding: 0.72rem 0.9rem;
+        font-size: 0.82rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+      .kfm-step.is-tool {
+        background: var(--surface);
+      }
+      .kfm-step.is-final {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .kfm-step strong {
+        color: var(--accent);
+        margin-right: 0.4rem;
+      }
+    `}</style>
+    <div class="kfm-tabs" role="tablist" aria-label="Select clinician natural-language query">
+      <button type="button" class="kfm-tab is-active" data-q="0">Query 1: 3-Month Cardiac Marker Trend</button>
+      <button type="button" class="kfm-tab" data-q="1">Query 2: Active Medications &amp; Diagnosis Rationale</button>
+    </div>
+    <div class="kfm-trace" id="kfm-trace-out" aria-live="polite">
+      <div class="kfm-step"><strong>[1. Thought]</strong>Need to retrieve the past 90 days of Troponin (LOINC 10839-9) results for Patient/123.</div>
+      <div class="kfm-step is-tool"><strong>[2. Action · MCP Tool]</strong>Call <code>fhir_search_observation(patient="123", code="10839-9", period="90d")</code> → 3 records returned (0.03 → 0.12 → 2.8 ng/mL, H).</div>
+      <div class="kfm-step is-final"><strong>[3. Final Answer]</strong>Over the past 3 months, Troponin rose sharply from normal (0.03) to 2.8 ng/mL (High). [Sources: Observation/321, Encounter/456]</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("kfm-mcp-sim");
+    const out = document.getElementById("kfm-trace-out");
+    if (!root || !out || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const traces = [
+      [
+        { cls: "", lbl: "[1. Thought]", txt: "Need to retrieve the past 90 days of Troponin (LOINC 10839-9) results for Patient/123." },
+        { cls: "is-tool", lbl: "[2. Action · MCP Tool]", txt: 'Call <code>fhir_search_observation(patient="123", code="10839-9", period="90d")</code> → 3 records returned (0.03 → 0.12 → 2.8 ng/mL, H).' },
+        { cls: "is-final", lbl: "[3. Final Answer]", txt: "Over the past 3 months, Troponin rose sharply from normal (0.03) to 2.8 ng/mL (High). [Sources: Observation/321, Encounter/456]" },
+      ],
+      [
+        { cls: "", lbl: "[1. Thought]", txt: "Need to fetch active prescriptions (MedicationRequest) along with each order's referenced diagnosis (reasonReference → Condition)." },
+        { cls: "is-tool", lbl: "[2. Action · MCP Tool]", txt: 'Call <code>fhir_get_medications(patient="123", include="reasonReference")</code> → Aspirin (MedicationRequest/654) ↔ Acute Myocardial Infarction (Condition/789).' },
+        { cls: "is-final", lbl: "[3. Final Answer]", txt: "Aspirin is currently prescribed for thrombosis prophylaxis based on an Acute Myocardial Infarction diagnosis (KCD-9 I21.9). [Sources: MedicationRequest/654, Condition/789]" },
+      ],
+    ];
+    const btns = root.querySelectorAll(".kfm-tab");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const idx = Number(btn.getAttribute("data-q") || 0);
+        const list = traces[idx];
+        if (!list) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        out.innerHTML = list
+          .map(function (s) {
+            return '<div class="kfm-step ' + s.cls + '"><strong>' + s.lbl + "</strong>" + s.txt + "</div>";
+          })
+          .join("");
+      });
+    });
+  })();
+`} />
+
+### Mandatory Production Safeguards
+- **Read-Only Tool Isolation**: Restrict initial deployments to read-only (`GET`) MCP tools; enforce separate scopes and clinician approval gates for any write operation (`POST`/`PUT`).
+- **De-Identification & Minimal Payloads**: Strip unnecessary identifiers (national IDs, phone numbers) inside the FHIR MCP server before returning payloads to the LLM context, and record full audit logs.
+
+> Related foundational guides: [Healthcare Data Standards Developer Guide (FHIR & DICOMweb)](/en/posts/fhir-dicom-hl7-developer-guide/) · [AI Agent Protocol Stack (MCP, SKILL & A2A)](/en/posts/agent-protocol-stack-mcp-skill-a2a/)

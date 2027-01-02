@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Healthcare IT, Regulation &amp; Medical AI Glossary &amp; Agency Reference</title>
+    <meta
+      name="description"
+      content="Interactive reference app with real-time search and filtering across 72 healthcare industry, hospital IT, FHIR/DICOM, regulation, medical AI, and LLM/agent terms plus 18 key agencies."
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+    <style>
+      :root {
+        --bg: #faf9f5;
+        --surface: #ffffff;
+        --surface-subtle: #f2f0e8;
+        --text: #18181b;
+        --muted: #52525b;
+        --accent: #0f766e;
+        --accent-foreground: #ffffff;
+        --accent-soft: rgba(15, 118, 110, 0.11);
+        --border: #e4e2d8;
+      }
+
+      html[data-theme="dark"] {
+        --bg: #0f1419;
+        --surface: #161d24;
+        --surface-subtle: #1d2630;
+        --text: #eef2f6;
+        --muted: #94a3b8;
+        --accent: #2dd4bf;
+        --accent-foreground: #082f2c;
+        --accent-soft: rgba(45, 212, 191, 0.14);
+        --border: #26323f;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family:
+          "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+        transition:
+          background-color 0.2s ease,
+          color 0.2s ease;
+      }
+
+      .app {
+        max-width: 1020px;
+        margin: 0 auto;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 20px 22px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface);
+        margin-bottom: 16px;
+      }
+
+      .topbar h1 {
+        margin: 0 0 6px;
+        font-size: 1.35rem;
+        line-height: 1.3;
+        letter-spacing: -0.02em;
+      }
+
+      .topbar p {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pill-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--text);
+        border-radius: 999px;
+        padding: 7px 14px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease;
+      }
+
+      .pill-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .pill-btn[aria-selected="true"],
+      .pill-btn.is-active {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+
+      .view-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .controls {
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        margin-bottom: 16px;
+      }
+
+      .search-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+
+      .search-input {
+        flex: 1 1 240px;
+        min-width: 0;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.92rem;
+        font-family: inherit;
+      }
+
+      .search-input:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+        border-color: var(--accent);
+      }
+
+      .count-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.8rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .filter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 12px;
+      }
+
+      .term-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        padding: 15px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .term-card:hover {
+        border-color: var(--accent);
+      }
+
+      .term-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .term-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.35;
+      }
+
+      .term-cat {
+        flex-shrink: 0;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        background: var(--accent-soft);
+        color: var(--accent);
+        white-space: nowrap;
+      }
+
+      .term-en {
+        font-size: 0.78rem;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .term-desc {
+        margin: 2px 0 0;
+        font-size: 0.86rem;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+
+      .term-foot {
+        margin-top: auto;
+        padding-top: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+
+      .ref-pill {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .agency-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        padding: 15px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .agency-card a {
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.82rem;
+        font-weight: 600;
+        word-break: break-all;
+      }
+
+      .agency-card a:hover {
+        text-decoration: underline;
+      }
+
+      .panel {
+        display: none;
+      }
+
+      .panel.is-active {
+        display: block;
+      }
+
+      .empty {
+        grid-column: 1 / -1;
+        padding: 36px 20px;
+        text-align: center;
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--muted);
+      }
+
+      .footnote {
+        margin-top: 18px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        font-size: 0.8rem;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <header class="topbar">
+        <div>
+          <h1>Healthcare IT · Regulation · Medical AI Glossary &amp; Agency Reference</h1>
+          <p>
+            Search and filter <strong>72 core terms</strong> and
+            <strong>18 key regulatory agencies, standards, and open-source hubs</strong> in real time.
+          </p>
+        </div>
+        <div class="topbar-actions">
+          <button
+            type="button"
+            class="pill-btn"
+            id="theme-toggle"
+            aria-label="Toggle theme"
+          >
+            🌙 Dark Mode
+          </button>
+        </div>
+      </header>
+
+      <div class="view-tabs" role="tablist" aria-label="Select reference view">
+        <button
+          type="button"
+          class="pill-btn"
+          role="tab"
+          aria-selected="true"
+          data-view="glossary"
+        >
+          📖 Glossary (72)
+        </button>
+        <button
+          type="button"
+          class="pill-btn"
+          role="tab"
+          aria-selected="false"
+          data-view="agencies"
+        >
+          🏛️ Agencies &amp; Sources (18)
+        </button>
+      </div>
+
+      <section class="panel is-active" id="panel-glossary" role="tabpanel">
+        <div class="controls">
+          <div class="search-row">
+            <input
+              type="search"
+              id="glossary-search"
+              class="search-input"
+              placeholder="Search term, acronym, or description (e.g., FHIR, SaMD, DPO, MCP, fee)..."
+              aria-label="Search glossary terms"
+            />
+            <button type="button" class="pill-btn" id="glossary-reset">
+              Reset
+            </button>
+            <span class="count-badge" id="glossary-count">72 / 72</span>
+          </div>
+          <div class="filter-row" id="glossary-filters"></div>
+        </div>
+        <div class="grid" id="glossary-grid"></div>
+      </section>
+
+      <section class="panel" id="panel-agencies" role="tabpanel">
+        <div class="controls">
+          <div class="search-row">
+            <input
+              type="search"
+              id="agency-search"
+              class="search-input"
+              placeholder="Search agency, domain, or scope (e.g., MFDS, HIRA, FHIR, MONAI)..."
+              aria-label="Search agencies"
+            />
+            <span class="count-badge" id="agency-count">18 / 18</span>
+          </div>
+          <div class="filter-row" id="agency-filters"></div>
+        </div>
+        <div class="grid" id="agency-grid"></div>
+      </section>
+
+      <footer class="footnote">
+        Reference Note: Korean regulatory and institutional details reflect public 2026 sources.
+        Because statutes, reimbursement schedules, and URLs change over time, verify against official publications before external citation.
+      </footer>
+    </main>
+
+    <script>
+      const GLOSSARY_CATS = [
+        "All",
+        "Healthcare Industry",
+        "Hospital IT",
+        "Data Standards",
+        "Regulation & Security",
+        "Medical AI",
+        "LLM & Agents",
+      ];
+
+      const TERMS = [
+        // Healthcare Industry (10)
+        { term: "Tertiary Hospital", en: "상급종합병원", cat: "Healthcare Industry", ref: "Series 1 · Part 1", desc: "Top-tier referral hospital delivering complex specialty care, medical education, and clinical research; designated every three years by MOHW." },
+        { term: "Referral & Return System", en: "진료협력병원 · 의뢰·회송", cat: "Healthcare Industry", ref: "Series 1 · Part 1", desc: "Care delivery network coordinating patient referrals to tertiary hospitals and return transfers to local clinics after acute treatment." },
+        { term: "KOL", en: "Key Opinion Leader", cat: "Healthcare Industry", ref: "Series 1 · Part 1", desc: "Influential clinician or academic researcher who plays a pivotal role in B2B hospital technology adoption." },
+        { term: "PA Nurse", en: "Physician Assistant Nurse", cat: "Healthcare Industry", ref: "Series 1 · Part 1", desc: "Clinical support nurse performing delegated medical tasks under physician supervision." },
+        { term: "Medical Fee Schedule", en: "수가 (Relative Value × Conversion Factor)", cat: "Healthcare Industry", ref: "Series 1 · Part 5", desc: "Reimbursement price paid by national health insurance for a medical service, calculated from relative value units times a conversion factor." },
+        { term: "Covered / Non-Covered", en: "급여 / 비급여", cat: "Healthcare Industry", ref: "Series 1 · Part 5", desc: "Covered services have government-set insurance prices; non-covered services are billed out-of-pocket at hospital-set rates." },
+        { term: "HIPDC (Geonjeongsim)", en: "Health Insurance Policy Deliberation Committee", cat: "Healthcare Industry", ref: "Series 1 · Part 5", desc: "Committee that deliberates and decides national health insurance premiums, fee schedules, and coverage criteria." },
+        { term: "DUR", en: "Drug Utilization Review", cat: "Healthcare Industry", ref: "Series 1 · Part 3", desc: "Real-time medication safety service checking drug-drug interactions, age contraindications, and duplicate prescriptions." },
+        { term: "SOAP Note", en: "Subjective · Objective · Assessment · Plan", cat: "Healthcare Industry", ref: "Series 1 · Part 3", desc: "Standard clinical documentation structure separating patient symptoms (S), exam/lab findings (O), assessment (A), and treatment plan (P)." },
+        { term: "AX", en: "AI Transformation", cat: "Healthcare Industry", ref: "Series 2 · Part 4", desc: "Redesigning hospital workflows and organizational operations around AI rather than adopting isolated point tools." },
+
+        // Hospital IT (11)
+        { term: "HIS", en: "Hospital Information System", cat: "Hospital IT", ref: "Series 1 · Part 3", desc: "Umbrella term covering all core hospital IT systems including EMR, OCS, billing, administration, and PACS." },
+        { term: "OCS", en: "Order Communication System", cat: "Hospital IT", ref: "Series 1 · Part 3", desc: "Electronic order-entry system routing physician prescriptions and test orders to pharmacy, radiology, and labs." },
+        { term: "EMR / EHR", en: "Electronic Medical / Health Record", cat: "Hospital IT", ref: "Series 1 · Part 3", desc: "EMR stores clinical records within a single hospital; EHR extends interoperability across multiple care institutions." },
+        { term: "PACS", en: "Picture Archiving and Communication System", cat: "Hospital IT", ref: "Series 1 · Part 3", desc: "Imaging infrastructure for storing, retrieving, and viewing DICOM medical images such as X-ray, CT, and MRI." },
+        { term: "RIS / LIS / NIS", en: "Radiology / Lab / Nursing Information System", cat: "Hospital IT", ref: "Series 1 · Part 3", desc: "Departmental clinical information systems tailored to radiology (RIS), laboratory medicine (LIS), and nursing (NIS)." },
+        { term: "CDW", en: "Clinical Data Warehouse", cat: "Hospital IT", ref: "Series 1 · Part 3", desc: "De-identified, integrated clinical repository aggregating EMR, lab, and prescription data for research and analytics." },
+        { term: "CDSS", en: "Clinical Decision Support System", cat: "Hospital IT", ref: "Series 1 · Part 3", desc: "System combining clinical data and medical knowledge to assist clinicians with diagnosis, dosing, and risk prediction." },
+        { term: "PHR", en: "Personal Health Record", cat: "Hospital IT", ref: "Series 1 · Part 3", desc: "Patient-managed health record aggregating medical visits, prescriptions, and lifelogs (e.g., My Health Record app)." },
+        { term: "EAI", en: "Enterprise Application Integration", cat: "Hospital IT", ref: "Series 1 · Part 4", desc: "Interface engine translating and routing messages (such as HL7 v2) across heterogeneous hospital systems." },
+        { term: "HIE", en: "Health Information Exchange (진료정보교류)", cat: "Hospital IT", ref: "Series 1 · Part 4", desc: "National network enabling secure electronic exchange of clinical records and imaging across hospitals with patient consent." },
+        { term: "My Healthway", en: "건강정보 고속도로", cat: "Hospital IT", ref: "Series 1 · Part 4", desc: "Korea's medical MyData platform letting patients view and transmit scattered hospital records via FHIR standards." },
+
+        // Data Standards (14)
+        { term: "DICOM", en: "Digital Imaging and Communications in Medicine", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "International standard defining medical image file formats and network transmission protocols." },
+        { term: "DICOM Tag", en: "DICOM Tag (Group, Element)", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "Numeric (Group, Element) identifier such as (0010,0020) Patient ID used to label image metadata fields." },
+        { term: "Study / Series / Instance", en: "DICOM Information Hierarchy", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "Three-level DICOM imaging hierarchy: Exam (Study) > Sequence/Scan (Series) > Single Slice/Image (Instance)." },
+        { term: "DICOMweb", en: "QIDO-RS · WADO-RS · STOW-RS", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "HTTP/REST web standard for DICOM covering query (QIDO), retrieval (WADO), and storage (STOW)." },
+        { term: "MWL", en: "Modality Worklist", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "DICOM service pushing scheduled patient lists from RIS directly to imaging modalities (CT, MRI, US)." },
+        { term: "DICOM SR / SEG", en: "Structured Report / Segmentation", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "Standard DICOM objects used to write AI analysis findings (structured reports and pixel masks) back to PACS." },
+        { term: "HL7 v2 (ORM / ORU)", en: "Health Level Seven v2", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "Pipe-delimited (|) legacy hospital messaging standard; ORM carries orders and ORU carries observation results." },
+        { term: "FHIR", en: "Fast Healthcare Interoperability Resources", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "Next-generation HL7 web standard using JSON/XML and REST APIs ('Lego blocks' for healthcare data exchange)." },
+        { term: "FHIR Resource", en: "Patient · Encounter · Observation, etc.", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "Atomic modular data units in FHIR linked into a clinical graph via Reference pointers." },
+        { term: "KR CDI / KR Core", en: "Korea Core Data / Implementation Guide", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "Korea's national core exchange dataset (14 classes, 80 elements) and its FHIR R4 implementation profiles." },
+        { term: "USCDI / US Core", en: "US Core Data for Interoperability", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "U.S. standardized clinical data classes (USCDI) and the corresponding FHIR implementation guide (US Core)." },
+        { term: "SMART on FHIR", en: "OAuth 2.0 App Integration on FHIR", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "OAuth 2.0/OIDC authorization framework enabling third-party web and AI apps to launch safely inside EMRs." },
+        { term: "Bulk Data ($export)", en: "FHIR Bulk Data Access", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "Asynchronous bulk export specification for extracting large FHIR datasets for AI training and population analytics." },
+        { term: "SNOMED CT · LOINC · KOSTOM", en: "Clinical Terminology Standards", cat: "Data Standards", ref: "Series 1 · Part 4", desc: "Global clinical ontology (SNOMED CT), laboratory test codes (LOINC), and Korea's standard medical terminology (KOSTOM)." },
+
+        // Regulation & Security (10)
+        { term: "SaMD", en: "Software as a Medical Device", cat: "Regulation & Security", ref: "Series 1 · Part 2", desc: "Standalone software performing diagnosis, risk prediction, or treatment without being embedded in hardware." },
+        { term: "DTx", en: "Digital Therapeutics", cat: "Regulation & Security", ref: "Series 1 · Part 2", desc: "Evidence-based, clinically validated prescription software designed to prevent, manage, or treat medical conditions." },
+        { term: "IVD / POCT", en: "In Vitro Diagnostics / Point-of-Care Testing", cat: "Regulation & Security", ref: "Series 1 · Part 2", desc: "Laboratory analysis of blood/specimen samples (IVD) and rapid diagnostic testing performed at the patient bedside (POCT)." },
+        { term: "nHTA", en: "New Health Technology Assessment (신의료기술평가)", cat: "Regulation & Security", ref: "Series 1 · Part 5", desc: "Evaluation conducted by NECA to verify the clinical safety and effectiveness of newly developed medical procedures." },
+        { term: "Innovative Medical Device", en: "혁신의료기기 · 혁신의료기술", cat: "Regulation & Security", ref: "Series 1 · Part 5", desc: "Regulatory designation and early clinical entry track recognizing high-potential medical devices with advanced technology." },
+        { term: "Immediate Market Entry", en: "시장 즉시진입 의료기술", cat: "Regulation & Security", ref: "Series 1 · Part 5", desc: "Pathway deferring nHTA for devices passing international-grade clinical evaluation to enable rapid post-approval adoption (effective Jan 26, 2026)." },
+        { term: "Digital Medical Products Act", en: "디지털의료제품법", cat: "Regulation & Security", ref: "Series 1 · Part 5", desc: "Korean statutory framework tailored to licensing and lifecycle management of AI, software, and digital convergence medical products." },
+        { term: "IRB", en: "Institutional Review Board", cat: "Regulation & Security", ref: "Series 1 · Part 5", desc: "Ethics committee reviewing secondary medical data usage and clinical studies for participant safety and privacy compliance." },
+        { term: "Pseudonymized Data", en: "가명정보", cat: "Regulation & Security", ref: "Series 1 · Part 5", desc: "Personal data processed so individuals cannot be identified without separate key tables, permitted for scientific research and statistics." },
+        { term: "CSAP / N2SF", en: "Cloud Security Assurance / National Network Security", cat: "Regulation & Security", ref: "Series 1 · Part 5", desc: "Korea's public cloud security certification (CSAP) and data-classification-based National Network Security Framework (N2SF)." },
+
+        // Medical AI (8)
+        { term: "CNN / ViT", en: "Convolutional NN / Vision Transformer", cat: "Medical AI", ref: "Series 2 · Part 1", desc: "CNNs capture local spatial hierarchies while ViTs model global relationships across image patches via self-attention." },
+        { term: "Segmentation / Dice", en: "Semantic Segmentation & Dice Coefficient", cat: "Medical AI", ref: "Series 2 · Part 1", desc: "Pixel-level delineation of organs or lesions, evaluated primarily via boundary overlap using the Dice score." },
+        { term: "GAN / CycleGAN", en: "Generative Adversarial Network", cat: "Medical AI", ref: "Series 2 · Part 1", desc: "Adversarial generator-discriminator training used for super-resolution, cross-modality style transfer, and data synthesis." },
+        { term: "SAM / SAM2", en: "Segment Anything Model", cat: "Medical AI", ref: "Series 2 · Part 1", desc: "Promptable segmentation foundation model (points/boxes/masks) accelerating medical imaging annotation and video tracking." },
+        { term: "On-Device / On-Prem / Cloud", en: "AI Inference Deployment Tiers", cat: "Medical AI", ref: "Series 2 · Part 2", desc: "Three serving architectures selected according to patient privacy, real-time latency, cost, and model capacity." },
+        { term: "TensorRT / OpenVINO / ONNX", en: "Inference Optimization Engines", cat: "Medical AI", ref: "Series 2 · Part 2", desc: "Deployment runtimes accelerating neural inference on NVIDIA GPUs, Intel CPUs, and cross-platform targets." },
+        { term: "Federated Learning", en: "연합학습", cat: "Medical AI", ref: "Series 2 · Part 4", desc: "Decentralized training paradigm where hospitals keep patient data local and share only model weight updates." },
+        { term: "Ambient AI (AI Scribe)", en: "Ambient Clinical Documentation", cat: "Medical AI", ref: "Series 2 · Part 4", desc: "Voice-to-LLM workflow that listens to clinician-patient encounters and drafts structured clinical notes automatically." },
+
+        // LLM & Agents (19)
+        { term: "Transformer / Self-Attention", en: "Attention Is All You Need (2017)", cat: "LLM & Agents", ref: "Series 3 · Part 1", desc: "Recurrence-free architecture using parallel Multi-Head Q·K·V attention to capture long-range context." },
+        { term: "Tokenizer", en: "Subword Tokenization (BPE, etc.)", cat: "LLM & Agents", ref: "Series 3 · Part 1", desc: "Splits raw text into numeric token IDs; multilingual tokenization efficiency directly drives API cost and latency." },
+        { term: "CLM", en: "Causal Language Modeling", cat: "LLM & Agents", ref: "Series 3 · Part 2", desc: "Autoregressive pre-training objective optimizing cross-entropy loss to predict the next token from prior context." },
+        { term: "SFT", en: "Supervised Fine-Tuning", cat: "LLM & Agents", ref: "Series 3 · Part 2", desc: "Fine-tuning a base model on curated prompt-response instruction datasets to follow user intent." },
+        { term: "RLHF / DPO / RBRM", en: "Preference Alignment Methods", cat: "LLM & Agents", ref: "Series 3 · Part 2", desc: "Alignment techniques: Reinforcement Learning from Human Feedback (RLHF), Direct Preference Optimization (DPO), and Rule-Based Reward Models (RBRM)." },
+        { term: "MoE", en: "Mixture of Experts", cat: "LLM & Agents", ref: "Series 3 · Part 2", desc: "Sparse architecture routing each token to only the top-k expert FFNs, combining large capacity with fast inference." },
+        { term: "MQA / GQA", en: "Multi-Query / Grouped-Query Attention", cat: "LLM & Agents", ref: "Series 3 · Part 2", desc: "Key-Value head sharing techniques that dramatically shrink KV Cache memory and speed up decoding." },
+        { term: "Speculative Decoding", en: "Draft + Target Verification", cat: "LLM & Agents", ref: "Series 3 · Part 2", desc: "Uses a small draft model to propose tokens verified in parallel by a large target model for lossless speedup." },
+        { term: "Knowledge Distillation", en: "Teacher → Student Compression", cat: "LLM & Agents", ref: "Series 3 · Part 2", desc: "Transfers soft output probability distributions from a large teacher model into a compact student model." },
+        { term: "Quantization (PTQ / QAT)", en: "FP32 → BF16 / FP16 / INT8", cat: "LLM & Agents", ref: "Series 3 · Part 2", desc: "Reduces weight precision to cut VRAM and cost via Post-Training Quantization (PTQ) or Quantization-Aware Training (QAT)." },
+        { term: "Test-Time Compute (o1 · R1)", en: "Reasoning LLM Paradigm", cat: "LLM & Agents", ref: "Series 3 · Part 3", desc: "Allocates extra chain-of-thought reasoning tokens at inference time to boost math, coding, and logic accuracy." },
+        { term: "Vector RAG (pgvector)", en: "Retrieval-Augmented Generation", cat: "LLM & Agents", ref: "Series 4 · Part 1", desc: "Open-book architecture storing embedded document chunks and injecting relevant passages into LLM prompts." },
+        { term: "LLM Wiki", en: "Pre-compiled Markdown Wiki", cat: "LLM & Agents", ref: "Series 4 · Part 1", desc: "Pattern where an LLM compiles topic-organized markdown summaries with source citations at ingestion time." },
+        { term: "GraphRAG (Neo4j)", en: "Knowledge Graph + Text2Cypher", cat: "LLM & Agents", ref: "Series 4 · Part 1", desc: "Stores entities and typed relations in a graph database, answering multi-hop and aggregation queries via Cypher." },
+        { term: "Context Engineering", en: "Write · Select · Compress · Isolate", cat: "LLM & Agents", ref: "Series 4 · Part 2", desc: "Discipline of curating what information enters and leaves an agent's context window at each step." },
+        { term: "Tool Calling", en: "Function Calling", cat: "LLM & Agents", ref: "Series 4 · Part 2", desc: "Contract allowing an LLM to emit JSON Schema tool arguments while the host application executes and returns results." },
+        { term: "MCP", en: "Model Context Protocol ('USB-C for AI')", cat: "LLM & Agents", ref: "Series 4 · Part 3", desc: "JSON-RPC protocol (stdio/HTTP) standardizing Tools, Resources, and Prompts to reduce N×M integrations to N+M." },
+        { term: "SKILL (SKILL.md)", en: "Agent Skills · Progressive Disclosure", cat: "LLM & Agents", ref: "Series 4 · Part 3", desc: "Modular folder packaging SOPs, references, and scripts loaded progressively only when relevant to a task." },
+        { term: "A2A / AG-UI", en: "Agent-to-Agent / Agent-User UI", cat: "LLM & Agents", ref: "Series 4 · Part 3", desc: "Protocols for multi-agent task delegation via Agent Cards (A2A) and streaming user interaction/approval UIs (AG-UI)." },
+      ];
+
+      const AGENCY_CATS = ["All", "Korean Gov & Public", "Korean Medical Media", "Global Standards & AI Open Source"];
+
+      const AGENCIES = [
+        { name: "Ministry of Health and Welfare", en: "MOHW (보건복지부)", cat: "Korean Gov & Public", url: "https://www.mohw.go.kr", desc: "National healthcare policy, care delivery reform, digital health pilots, and public announcements" },
+        { name: "MFDS Medical Device Portal", en: "MFDS eMEDI (식약처 의료기기전자민원창구)", cat: "Korean Gov & Public", url: "https://emedi.mfds.go.kr", desc: "Medical device and SaMD approvals, clearances, and Digital Medical Products Act guidelines" },
+        { name: "Health Insurance Review & Assessment", en: "HIRA (건강보험심사평가원)", cat: "Korean Gov & Public", url: "https://www.hira.or.kr", desc: "Hospital registries, claims statistics, reimbursement codes, and open healthcare big data" },
+        { name: "National Health Insurance Service", en: "NHIS (국민건강보험공단)", cat: "Korean Gov & Public", url: "https://www.nhis.or.kr", desc: "National insurance statistics, health screening programs, and eligibility/benefit data" },
+        { name: "National Evidence-based Healthcare Agency", en: "NECA (한국보건의료연구원)", cat: "Korean Gov & Public", url: "https://www.neca.re.kr", desc: "New Health Technology Assessment (nHTA), innovative health tech, and immediate market entry reviews" },
+        { name: "Korea Health Information Service", en: "KHIS (한국보건의료정보원)", cat: "Korean Gov & Public", url: "https://www.k-his.or.kr", desc: "EMR certification, HIE, My Healthway platform, and KR CDI / KR Core standards" },
+        { name: "Korea Health Industry Development Institute", en: "KHIDI (한국보건산업진흥원)", cat: "Korean Gov & Public", url: "https://www.khidi.or.kr", desc: "Healthcare industry statistics, medical AI R&D programs, and digital health grants" },
+        { name: "NIA / NIPA", en: "National Information Society / IT Industry Promotion", cat: "Korean Gov & Public", url: "https://www.nia.or.kr", desc: "Public cloud programs, AI Hub datasets, and national digital transformation initiatives" },
+        { name: "KONEPS (G2B)", en: "Korea ON-line E-Procurement System (나라장터)", cat: "Korean Gov & Public", url: "https://www.g2b.go.kr", desc: "Public hospital and national university hospital IT/AI RFPs and pre-specification notices" },
+        { name: "Korean Medical Trade Press", en: "Medical Times · MediGate · Docdocdoc · DailyMedi", cat: "Korean Medical Media", url: "https://www.medicaltimes.com", desc: "Hospital operations news, reimbursement updates, and clinical AI adoption coverage" },
+        { name: "HL7 FHIR Specification", en: "HL7 FHIR R4 / R5", cat: "Global Standards & AI Open Source", url: "https://hl7.org/fhir/", desc: "Official FHIR resource definitions, RESTful API specs, and implementation guides" },
+        { name: "DICOM Standard", en: "NEMA / DICOM", cat: "Global Standards & AI Open Source", url: "https://www.dicomstandard.org", desc: "Medical imaging formats, tag dictionaries, and DICOMweb (QIDO/WADO/STOW) specifications" },
+        { name: "SNOMED CT · LOINC", en: "SNOMED International · Regenstrief", cat: "Global Standards & AI Open Source", url: "https://www.snomed.org", desc: "International clinical terminology ontology and laboratory observation code references" },
+        { name: "Project MONAI", en: "Medical Open Network for AI", cat: "Global Standards & AI Open Source", url: "https://github.com/Project-MONAI", desc: "PyTorch-based open-source framework for 3D medical imaging preprocessing and segmentation" },
+        { name: "Hugging Face", en: "Open Models & Datasets", cat: "Global Standards & AI Open Source", url: "https://huggingface.co", desc: "Open-weight LLMs, vision libraries (transformers, timm), and public benchmark datasets" },
+        { name: "Artificial Analysis", en: "LLM Benchmarks & Pricing", cat: "Global Standards & AI Open Source", url: "https://artificialanalysis.ai", desc: "Independent comparisons of LLM intelligence, throughput (tok/s), and API token pricing" },
+        { name: "Model Context Protocol (MCP)", en: "Official Spec & Servers", cat: "Global Standards & AI Open Source", url: "https://modelcontextprotocol.io", desc: "Official MCP architecture specification, SDKs, and open-source server registry" },
+        { name: "Agent Skills · A2A", en: "agentskills.io · a2a-protocol.org", cat: "Global Standards & AI Open Source", url: "https://agentskills.io", desc: "Open SKILL.md specification and Agent-to-Agent (A2A) interoperability protocol" },
+      ];
+
+      let activeGlossaryCat = "All";
+      let activeAgencyCat = "All";
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderFilterPills(containerId, cats, activeCat, onPick) {
+        const el = document.getElementById(containerId);
+        el.innerHTML = "";
+        cats.forEach(cat => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pill-btn" + (cat === activeCat ? " is-active" : "");
+          btn.textContent = cat;
+          btn.addEventListener("click", () => onPick(cat));
+          el.appendChild(btn);
+        });
+      }
+
+      function renderGlossary() {
+        const q = document
+          .getElementById("glossary-search")
+          .value.trim()
+          .toLowerCase();
+        const filtered = TERMS.filter(item => {
+          const matchCat =
+            activeGlossaryCat === "All" || item.cat === activeGlossaryCat;
+          const hay = (
+            item.term +
+            " " +
+            item.en +
+            " " +
+            item.desc +
+            " " +
+            item.cat
+          ).toLowerCase();
+          return matchCat && (!q || hay.includes(q));
+        });
+        document.getElementById("glossary-count").textContent =
+          `${filtered.length} / ${TERMS.length}`;
+        const grid = document.getElementById("glossary-grid");
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="empty">No matching glossary terms found. Try another keyword or category.</div>`;
+          return;
+        }
+        grid.innerHTML = filtered
+          .map(
+            t => `
+          <article class="term-card">
+            <div class="term-head">
+              <h2 class="term-title">${esc(t.term)}</h2>
+              <span class="term-cat">${esc(t.cat)}</span>
+            </div>
+            <div class="term-en">${esc(t.en)}</div>
+            <p class="term-desc">${esc(t.desc)}</p>
+            <div class="term-foot">
+              <span class="ref-pill">${esc(t.ref)}</span>
+            </div>
+          </article>
+        `
+          )
+          .join("");
+      }
+
+      function renderAgencies() {
+        const q = document
+          .getElementById("agency-search")
+          .value.trim()
+          .toLowerCase();
+        const filtered = AGENCIES.filter(item => {
+          const matchCat =
+            activeAgencyCat === "All" || item.cat === activeAgencyCat;
+          const hay = (
+            item.name +
+            " " +
+            item.en +
+            " " +
+            item.desc +
+            " " +
+            item.url
+          ).toLowerCase();
+          return matchCat && (!q || hay.includes(q));
+        });
+        document.getElementById("agency-count").textContent =
+          `${filtered.length} / ${AGENCIES.length}`;
+        const grid = document.getElementById("agency-grid");
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="empty">No matching agencies or reference sources found.</div>`;
+          return;
+        }
+        grid.innerHTML = filtered
+          .map(
+            a => `
+          <article class="agency-card">
+            <div class="term-head">
+              <h2 class="term-title">${esc(a.name)}</h2>
+              <span class="term-cat">${esc(a.cat)}</span>
+            </div>
+            <div class="term-en">${esc(a.en)}</div>
+            <p class="term-desc">${esc(a.desc)}</p>
+            <a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.url)} ↗</a>
+          </article>
+        `
+          )
+          .join("");
+      }
+
+      // View tab switch
+      document.querySelectorAll(".view-tabs [data-view]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const view = btn.getAttribute("data-view");
+          document.querySelectorAll(".view-tabs [data-view]").forEach(b => {
+            b.setAttribute("aria-selected", b === btn ? "true" : "false");
+          });
+          document
+            .getElementById("panel-glossary")
+            .classList.toggle("is-active", view === "glossary");
+          document
+            .getElementById("panel-agencies")
+            .classList.toggle("is-active", view === "agencies");
+        });
+      });
+
+      document
+        .getElementById("glossary-search")
+        .addEventListener("input", renderGlossary);
+      document
+        .getElementById("glossary-reset")
+        .addEventListener("click", () => {
+          document.getElementById("glossary-search").value = "";
+          activeGlossaryCat = "All";
+          renderFilterPills(
+            "glossary-filters",
+            GLOSSARY_CATS,
+            activeGlossaryCat,
+            pickGlossaryCat
+          );
+          renderGlossary();
+        });
+      document
+        .getElementById("agency-search")
+        .addEventListener("input", renderAgencies);
+
+      function pickGlossaryCat(cat) {
+        activeGlossaryCat = cat;
+        renderFilterPills(
+          "glossary-filters",
+          GLOSSARY_CATS,
+          activeGlossaryCat,
+          pickGlossaryCat
+        );
+        renderGlossary();
+      }
+
+      function pickAgencyCat(cat) {
+        activeAgencyCat = cat;
+        renderFilterPills(
+          "agency-filters",
+          AGENCY_CATS,
+          activeAgencyCat,
+          pickAgencyCat
+        );
+        renderAgencies();
+      }
+
+      // Theme sync (parent blog postMessage + standalone toggle)
+      const themeBtn = document.getElementById("theme-toggle");
+      function applyTheme(theme) {
+        const next = theme === "dark" ? "dark" : "light";
+        document.documentElement.setAttribute("data-theme", next);
+        themeBtn.textContent = next === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+      }
+
+      themeBtn.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      window.addEventListener("message", event => {
+        if (event.data?.type === "astro-blog-theme") {
+          applyTheme(event.data.theme);
+        }
+      });
+
+      // Init
+      renderFilterPills(
+        "glossary-filters",
+        GLOSSARY_CATS,
+        activeGlossaryCat,
+        pickGlossaryCat
+      );
+      renderFilterPills(
+        "agency-filters",
+        AGENCY_CATS,
+        activeAgencyCat,
+        pickAgencyCat
+      );
+      renderGlossary();
+      renderAgencies();
+    </script>
+  </body>
+</html>

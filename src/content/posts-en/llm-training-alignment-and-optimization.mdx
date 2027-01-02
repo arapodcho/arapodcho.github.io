@@ -1,0 +1,568 @@
+---
+title: "LLM Training & Optimization: Pre-training, RLHF/DPO, MoE & Quantization"
+pubDatetime: 2027-01-01T15:30:00+09:00
+description: "Three-stage LLM training (CLM pre-training, SFT, RLHF/DPO/RBRM) and production optimization techniques: MoE, MQA/GQA, Speculative Decoding, distillation, and quantization."
+tags:
+  - llm
+  - fine-tuning
+  - rlhf
+  - dpo
+  - moe
+  - quantization
+  - optimization
+  - series
+category: "tech-dev"
+subcategory: "llm-foundations"
+summary:
+  - "LLM training progresses through three stages: Unsupervised Pre-training (CLM next-token prediction) → SFT (format alignment under the Superficial Alignment Hypothesis) → Preference Tuning (RLHF, DPO, RBRM)."
+  - "DPO removes the separate Reward Model and unstable PPO reinforcement learning loop, directly optimizing the LLM on preference pairs for lower cost and higher stability."
+  - "Modern inference speed and cost efficiency rely on MoE (activating only top-k experts), MQA/GQA (sharing KV heads to shrink KV cache), and Speculative Decoding (draft model proposals verified in parallel by the target model)."
+  - "Production compression rests on two pillars: Knowledge Distillation (transferring a large teacher's distribution to a smaller student) and Quantization (FP32 → BF16/FP16/INT8 via PTQ or QAT)."
+audience: "LLM engineers, AI infrastructure architects, and product planners"
+readingTime: "11 min"
+series: "llm-foundations-guide"
+seriesTitle: "LLM Architecture, Reasoning & Fine-Tuning"
+seriesOrder: 2
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/llm-training-alignment-and-optimization/${name}`);
+
+Turning a raw pre-trained language model into a fast, accurate, and cost-effective production service requires two disciplines: **alignment** (teaching the model to follow human intent safely) and **inference optimization** (reducing latency and GPU memory without sacrificing quality). Below is a structured breakdown of the 3-stage training pipeline and the five optimization techniques that power modern LLMs.
+
+---
+
+## 1. Three-Stage LLM Training: Pre-training → SFT → Preference Tuning
+
+An LLM is built in three sequential phases: absorbing broad world knowledge (**Pre-training**), learning conversational formatting (**SFT**), and refining outputs toward human preferences and safety (**Preference Tuning**).
+
+<HtmlBlock
+  title="Three-Stage LLM Training Pipeline (Pre-training & Post-training)"
+  caption="Stage 1 builds broad knowledge via next-token prediction; Stages 2 and 3 align output format, helpfulness, and safety"
+>
+  <div class="lto-svg-wrap">
+    <style>{`
+      .lto-svg-wrap {
+        overflow-x: auto;
+        padding: 0.25rem 0;
+      }
+      .lto-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 660px;
+        height: auto;
+      }
+      .lto-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .lto-three-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+        gap: 0.75rem;
+      }
+      .lto-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.05rem;
+      }
+      .lto-card.is-accent {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .lto-card h4 {
+        margin: 0 0 0.45rem;
+        font-size: 0.95rem;
+        color: var(--foreground);
+      }
+      .lto-card p,
+      .lto-card ul {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.58;
+        color: var(--muted-foreground);
+      }
+      .lto-card ul {
+        padding-left: 1.1rem;
+      }
+      .lto-card li + li {
+        margin-top: 0.25rem;
+      }
+      .lto-figure {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .lto-figure .lto-img-box {
+        background: #ffffff;
+        padding: 0.7rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+      }
+      .lto-figure img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        border-radius: 0.3rem;
+      }
+      .lto-figure figcaption {
+        padding: 0.68rem 0.85rem;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        color: var(--muted-foreground);
+      }
+      .lto-figure figcaption strong {
+        color: var(--foreground);
+      }
+      .lto-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0.8rem;
+      }
+      .lto-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.85rem;
+      }
+      .lto-tab-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--foreground);
+        border-radius: 999px;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .lto-tab-btn:hover {
+        border-color: var(--accent);
+      }
+      .lto-tab-btn[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .lto-tab-panel {
+        display: none;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        padding: 0.95rem;
+      }
+      .lto-tab-panel.is-active {
+        display: block;
+      }
+      .lto-badge {
+        display: inline-block;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        margin-bottom: 0.45rem;
+      }
+      .lto-bit-row {
+        display: grid;
+        gap: 0.7rem;
+        margin-bottom: 0.75rem;
+      }
+      .lto-bit-card {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: #ffffff;
+        padding: 0.6rem 0.7rem;
+        text-align: center;
+      }
+      .lto-bit-card img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+      }
+    `}</style>
+    <svg viewBox="0 0 820 148" role="img" aria-label="Three-stage LLM training pipeline">
+      <rect x="14" y="20" width="242" height="106" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="135" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">1. Pre-training (CLM)</text>
+      <text x="135" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Unsupervised Pre-training</text>
+      <text x="135" y="83" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Next-token prediction + Cross-Entropy</text>
+      <text x="135" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Hundreds of billions to trillions of tokens</text>
+      <text x="135" y="114" text-anchor="middle" font-size="9" font-weight="600" fill="var(--muted-foreground)">→ Base LLM (Knowledge Acquisition)</text>
+
+      <line x1="256" y1="73" x2="286" y2="73" stroke="var(--accent)" stroke-width="2.2" />
+      <polygon points="286,73 278,68 278,78" fill="var(--accent)" />
+
+      <rect x="290" y="20" width="240" height="106" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="410" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2. Post-training · SFT</text>
+      <text x="410" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Supervised Fine-Tuning</text>
+      <text x="410" y="83" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Small, curated prompt–answer pairs</text>
+      <text x="410" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Diverse Q&amp;A, summaries, multiple choice</text>
+      <text x="410" y="114" text-anchor="middle" font-size="9" font-weight="600" fill="var(--muted-foreground)">→ Instruct LLM (Format Alignment)</text>
+
+      <line x1="530" y1="73" x2="560" y2="73" stroke="var(--accent)" stroke-width="2.2" />
+      <polygon points="560,73 552,68 552,78" fill="var(--accent)" />
+
+      <rect x="564" y="20" width="242" height="106" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="685" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">3. Preference Tuning</text>
+      <text x="685" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">RLHF · DPO · RBRM</text>
+      <text x="685" y="83" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Boost preferred · penalize harmful</text>
+      <text x="685" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Balances Safety and Usefulness</text>
+      <text x="685" y="114" text-anchor="middle" font-size="9" font-weight="700" fill="var(--accent)">→ Production Chat Model</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+### Stage 1 · Pre-training: CLM and Cross-Entropy Loss
+
+**Causal Language Modeling (CLM)** computes a Softmax probability distribution over the entire vocabulary given preceding tokens, applying **Cross-Entropy Loss** to penalize low probability on the ground-truth next token (`True token`). This loop repeats across hundreds of billions to trillions of tokens.
+
+| GPT-3 Pre-training Dataset | Tokens | Training Mix Weight | Epochs at 300B Tokens |
+| :--- | ---: | ---: | ---: |
+| **Common Crawl (filtered)** | 410B | 60% | 0.44 |
+| **WebText2** | 19B | 22% | 2.9 |
+| **Books1** | 12B | 8% | 1.9 |
+| **Books2** | 55B | 8% | 0.43 |
+| **Wikipedia** | 3B | 3% | 3.4 |
+
+> **Superficial Alignment Hypothesis**: Asking a raw base model (such as `Llama-3.2-3B`) *"What is the capital of South Korea?"* often yields a continuation of multiple-choice options rather than a direct answer. SFT does not inject massive new factual knowledge; instead, it **aligns already-learned knowledge into an instruction-following format**, which is why a relatively small set of high-quality, diverse instruction pairs (Q&A, summarization, multiple choice) yields substantial gains.
+
+---
+
+## 2. Preference Tuning: RLHF vs DPO vs RBRM
+
+Even after SFT, models can still produce verbose, off-target, or unsafe responses. **Preference Tuning** teaches the model to widen the gap between preferred (Positive) and rejected (Negative) responses for the same prompt.
+
+<HtmlBlock
+  title="Preference Alignment Comparison: RLHF vs DPO"
+  caption="Separate Reward Model + PPO optimization (RLHF) vs direct preference optimization without a reward model (DPO)"
+>
+  <div class="lto-two-col">
+    <div class="lto-card">
+      <h4>RLHF (Reinforcement Learning from Human Feedback)</h4>
+      <ul>
+        <li><strong>Workflow</strong>: (1) Collect ranked response pairs → (2) Train a separate <strong>Reward Model</strong> → (3) Optimize policy via PPO reinforcement learning</li>
+        <li><strong>Strength</strong>: Proven alignment quality in commercial models such as ChatGPT and GPT-4</li>
+        <li><strong>Limitation</strong>: Requires holding reward and reference models in memory; sensitive hyperparameters; <strong>high compute cost and training instability</strong></li>
+      </ul>
+    </div>
+    <div class="lto-card is-accent">
+      <h4>DPO (Direct Preference Optimization)</h4>
+      <ul>
+        <li><strong>Workflow</strong>: Directly optimizes the LLM on a <strong>Preference Dataset</strong> without training a separate Reward Model</li>
+        <li><strong>Loss Objective</strong>: Increases log-probability of preferred responses while decreasing that of rejected responses</li>
+        <li><strong>Strength</strong>: Simpler implementation, lower VRAM footprint, and <strong>stable convergence</strong>, making it the default for open-source fine-tuning</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Balancing Safety and Usefulness: Rule-Based Reward Model (RBRM)"
+  caption="Source: GPT-4 Technical Report — rule-based grading complements human reward models when policies evolve"
+>
+  <div class="lto-two-col" style="align-items:center;">
+    <figure class="lto-figure">
+      <div class="lto-img-box">
+        <img src={img("rbrm-safe-useful.png")} alt="SAFE vs USEFUL performance scatter plot for RBR and HUMANRM+RBR" loading="lazy" />
+      </div>
+      <figcaption><strong>SAFE vs USEFUL Evaluation</strong> — <code>RBR</code> alone rivals a human reward model, and combining <code>HUMANRM + RBR</code> pushes outputs into the upper-right quadrant (both safe and useful).</figcaption>
+    </figure>
+    <div class="lto-card">
+      <h4>Practical Value of RBRM</h4>
+      <ul>
+        <li><strong>Removes data re-collection bottlenecks</strong>: Policy updates no longer require re-labeling tens of thousands of human preference pairs.</li>
+        <li><strong>Sharp safety boundaries</strong>: Refuses harmful requests accurately (<code>SAFE</code>↑) without over-refusing benign prompts (<code>USEFUL</code>↑).</li>
+        <li><strong>Regulated domain fit</strong>: In healthcare and hospital AX, privacy and compliance rules map naturally onto rule-based evaluators.</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 3. Speed & Scale Architectures: MoE, MQA/GQA & Speculative Decoding
+
+Naively increasing parameter count slows inference and multiplies GPU costs. Modern frontier LLMs combine three architectural techniques to deliver large-model capability at small-model latency.
+
+### 1. MoE (Mixture of Experts): Conditional Activation
+
+In a dense Transformer, every token passes through the full FFN. **MoE** partitions the FFN into multiple **Experts**, and a learned **Router** activates only the top **k (typically 1–2)** experts per token.
+
+<HtmlBlock
+  title="Mixtral 8×7B MoE Layer Routing Architecture"
+  caption="All 8 experts reside in memory, but the Router activates only top-k experts per token to cut inference FLOPs"
+>
+  <figure class="lto-figure">
+    <div class="lto-img-box">
+      <img src={img("moe-mixtral-layer.png")} alt="Mixtral 8x7B MoE Layer and Router selection architecture" loading="lazy" />
+    </div>
+    <figcaption>
+      <strong>Key Mechanism</strong> — Experts specialize in <strong>syntactic patterns</strong> (punctuation, verbs, numbers, conjunctions) rather than high-level topics like "psychology." A <strong>Load Balancer</strong> with routing noise prevents token collapse onto a single expert during training. <em>(Note: External analyses often estimate GPT-4 uses a 16-expert MoE with k=2, though OpenAI has not officially confirmed this.)</em>
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+### 2. MQA & GQA: Shared KV Heads to Cut Memory Bandwidth
+
+Autoregressive decoding caches past **Key (K)** and **Value (V)** tensors in the KV Cache. Standard Multi-Head Attention (MHA) stores separate K and V heads for every Query head, creating a memory bandwidth bottleneck. Think of it as keeping `h` readers (Queries) while sharing a smaller number of library indexes (K·V).
+
+<HtmlBlock
+  title="Attention Head Sharing: Multi-Head vs Grouped-Query vs Multi-Query"
+  caption="GQA (adopted in LLaMA and modern LLMs) balances MHA quality with MQA inference speed"
+>
+  <figure class="lto-figure" style="margin-bottom:0.75rem;">
+    <div class="lto-img-box">
+      <img src={img("mha-gqa-mqa-arch.png")} alt="Multi-head, Grouped-query, and Multi-query Attention comparison" loading="lazy" />
+    </div>
+    <figcaption><strong>Left to Right</strong>: MHA (h Q, K, V heads) → <strong>GQA (h Query heads sharing g K·V groups)</strong> → MQA (all Queries share 1 K·V head).</figcaption>
+  </figure>
+  <div class="lto-media-grid">
+    <figure class="lto-figure">
+      <div class="lto-img-box">
+        <img src={img("mha-gqa-mqa-perf.png")} alt="MHA, GQA, and MQA quality vs inference latency scatter plot" loading="lazy" />
+      </div>
+      <figcaption><strong>Quality vs Latency</strong>: GQA-XXL retains near-MHA quality while markedly lowering per-sample inference time.</figcaption>
+    </figure>
+    <figure class="lto-figure">
+      <div class="lto-img-box">
+        <img src={img("gqa-groups-latency.png")} alt="Inference latency by number of GQA groups" loading="lazy" />
+      </div>
+      <figcaption><strong>Group Count Effect</strong>: Setting 4–8 GQA groups captures almost the full latency benefit of MQA.</figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+### 3. Speculative Decoding: Small Draft, Parallel Target Verification
+
+Standard decoding generates one token per forward pass. **Speculative Decoding** uses a small, fast **Draft model** to propose several candidate tokens, then lets the large **Target model** verify all candidates in a **single parallel forward pass**—preserving the target model's exact output distribution while accelerating generation.
+
+<HtmlBlock
+  title="Speculative Decoding Workflow"
+  caption="Source: TitanML — large target model verifies small draft proposals ('ate the dog') in parallel and corrects only the divergence ('my')"
+>
+  <figure class="lto-figure">
+    <div class="lto-img-box">
+      <img src={img("speculative-decoding.png")} alt="Speculative Decoding: small draft model proposals verified in parallel by large target LLM" loading="lazy" />
+    </div>
+    <figcaption>
+      The target model accepts <code>"ate"</code> and replaces only the mismatched continuation from its own probability distribution, <strong>reducing total target-model calls</strong> without altering output quality.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+---
+
+## 4. Model Compression: Knowledge Distillation & Quantization
+
+### Knowledge Distillation
+
+Knowledge Distillation trains a compact **Student model** to match the soft output probability distribution of a large **Teacher model**. **Black-box KD**, which relies solely on teacher input-output pairs without accessing weights, is widely used to transfer reasoning capabilities into smaller open-weight models.
+
+<HtmlBlock
+  title="Knowledge Distillation Loss Architecture"
+  caption="Joint optimization combining ground-truth Cross-Entropy Loss and teacher-distribution Distillation Loss"
+>
+  <figure class="lto-figure">
+    <div class="lto-img-box">
+      <img src={img("knowledge-distillation.png")} alt="Teacher-Student Knowledge Distillation loss architecture" loading="lazy" />
+    </div>
+    <figcaption>
+      <strong>Total Loss = Distillation Loss + Cross-Entropy Loss</strong>. Beyond the hard label ("cat"), the student absorbs <strong>dark knowledge</strong>—such as how much similarity mass the teacher assigns to "tiger" or "dog."
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+### Quantization: Numeric Precision & PTQ vs QAT
+
+Reducing parameter precision from 32-bit (`FP32`) to 16-bit (`FP16`/`BF16`) or 8-bit (`INT8`) cuts **VRAM consumption and inference cost** substantially. Use the tabs below to inspect bit layouts, quantization methods, and memory-to-cost impact.
+
+<HtmlBlock
+  title="Interactive Guide to LLM Quantization & Cost Impact"
+  caption="Compare FP32/FP16/BF16 bit formats, PTQ vs QAT workflows, GPU VRAM bottlenecks, and API pricing benchmarks"
+>
+  <div class="lto-widget" id="lto-quant-widget">
+    <div class="lto-tabs" role="tablist" aria-label="Quantization guide tabs">
+      <button type="button" class="lto-tab-btn" role="tab" aria-selected="true" data-tab="bits">1. FP32 · FP16 · BF16</button>
+      <button type="button" class="lto-tab-btn" role="tab" aria-selected="false" data-tab="method">2. PTQ vs QAT</button>
+      <button type="button" class="lto-tab-btn" role="tab" aria-selected="false" data-tab="cost">3. VRAM Flow &amp; Pricing</button>
+    </div>
+
+    <div class="lto-tab-panel is-active" role="tabpanel" data-panel="bits">
+      <span class="lto-badge">Floating-Point Bit Layouts</span>
+      <div class="lto-bit-row">
+        <div class="lto-bit-card">
+          <img src={img("float32-bits.png")} alt="Float32 bit layout: 8-bit exponent, 23-bit mantissa" loading="lazy" />
+        </div>
+        <div class="lto-bit-card">
+          <img src={img("float16-bits.png")} alt="Float16 bit layout: 5-bit exponent, 10-bit mantissa" loading="lazy" />
+        </div>
+        <div class="lto-bit-card">
+          <img src={img("bfloat16-bits.png")} alt="Brain Float16 bit layout: 8-bit exponent, 7-bit mantissa" loading="lazy" />
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Data Type</th>
+              <th>Exponent / Mantissa</th>
+              <th>Dynamic Range</th>
+              <th>LLM Engineering Characteristics</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>FP32</strong></td>
+              <td>8 bit / 23 bit</td>
+              <td>~1e-38 – 3e38</td>
+              <td>Highest precision; heavy memory and compute overhead</td>
+            </tr>
+            <tr>
+              <td><strong>FP16</strong></td>
+              <td>5 bit / 10 bit</td>
+              <td>~5.96e-8 – 65,504</td>
+              <td>Half the footprint, but prone to gradient overflow</td>
+            </tr>
+            <tr>
+              <td><strong>BF16</strong></td>
+              <td>8 bit / 7 bit</td>
+              <td>~1e-38 – 3e38</td>
+              <td><strong>Matches FP32 exponent range</strong>; standard for LLM training</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="lto-tab-panel" role="tabpanel" data-panel="method">
+      <span class="lto-badge">Quantization Strategies</span>
+      <div class="lto-two-col">
+        <div class="lto-card">
+          <h4>PTQ (Post-Training Quantization)</h4>
+          <ul>
+            <li><strong>Process</strong>: Runs a small <strong>calibration dataset</strong> through a pre-trained model to minimize quantization error</li>
+            <li><strong>Strength</strong>: Fast to apply; requires no full retraining</li>
+            <li><strong>Trade-off</strong>: Aggressive bit reduction can <strong>degrade accuracy</strong></li>
+          </ul>
+        </div>
+        <div class="lto-card is-accent">
+          <h4>QAT (Quantization-Aware Training)</h4>
+          <ul>
+            <li><strong>Process</strong>: Simulates quantization noise during <strong>full fine-tuning</strong> on the training dataset</li>
+            <li><strong>Strength</strong>: Weights adapt to quantization error, <strong>minimizing quality loss</strong></li>
+            <li><strong>Trade-off</strong>: Demands significant training time and GPU resources</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="lto-tab-panel" role="tabpanel" data-panel="cost">
+      <span class="lto-badge">Memory Bottleneck &amp; API Pricing</span>
+      <div class="lto-svg-wrap" style="margin-bottom:0.75rem;">
+        <svg viewBox="0 0 680 112" role="img" aria-label="LLM parameter loading path: DISK, RAM, GPU VRAM, GPU CORE">
+          <rect x="20" y="28" width="120" height="54" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="80" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">DISK</text>
+          <text x="80" y="69" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Weight storage</text>
+
+          <line x1="140" y1="55" x2="188" y2="55" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="188,55 180,50 180,60" fill="var(--accent)" />
+
+          <rect x="192" y="28" width="120" height="54" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="252" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">RAM</text>
+          <text x="252" y="69" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Host memory load</text>
+
+          <line x1="312" y1="55" x2="360" y2="55" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="360,55 352,50 352,60" fill="var(--accent)" />
+
+          <rect x="364" y="22" width="132" height="66" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+          <text x="430" y="49" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent)">GPU VRAM</text>
+          <text x="430" y="66" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Primary bottleneck</text>
+          <text x="430" y="80" text-anchor="middle" font-size="8.5" fill="var(--muted-foreground)">Reduced via quantization</text>
+
+          <line x1="496" y1="55" x2="544" y2="55" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="544,55 536,50 536,60" fill="var(--accent)" />
+
+          <rect x="548" y="28" width="112" height="54" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="604" y="52" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">GPU CORE</text>
+          <text x="604" y="69" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Matrix compute</text>
+        </svg>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Model (Early 2025 API Pricing Reference)</th>
+              <th>Input / 1M Tokens</th>
+              <th>Output / 1M Tokens</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>GPT-4 Turbo</strong></td>
+              <td>&#36;10</td>
+              <td>&#36;30</td>
+              <td>Prior flagship baseline</td>
+            </tr>
+            <tr>
+              <td><strong>GPT-4o</strong></td>
+              <td>&#36;5</td>
+              <td>&#36;15</td>
+              <td>2× faster, half the price (<code>o200k_base</code> 200K vocab)</td>
+            </tr>
+            <tr>
+              <td><strong>GPT-4o mini</strong></td>
+              <td>&#36;0.15</td>
+              <td>&#36;0.60</td>
+              <td>Distilled and quantized lightweight tier</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    document.querySelectorAll('.lto-widget').forEach(function (root) {
+      if (root.dataset.ltoBound === 'true') return;
+      root.dataset.ltoBound = 'true';
+      var buttons = root.querySelectorAll('.lto-tab-btn');
+      var panels = root.querySelectorAll('.lto-tab-panel');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('is-active', p.getAttribute('data-panel') === target);
+          });
+        });
+      });
+    });
+  })();
+`} />
+
+---
+
+## Key Takeaways
+
+Production LLMs acquire broad knowledge during **Pre-training**, align with user intent and safety policies via **SFT and RLHF/DPO/RBRM**, and achieve serving efficiency through **MoE, MQA/GQA, Speculative Decoding, Knowledge Distillation, and Quantization**.
+
+> **Sources & Notes**: Reconstructed from 2025 LLM engineering lecture materials and public technical publications (*GPT-3*, *GPT-4 Technical Report*, *Mixtral 8×7B*, *DPO*, *GQA*, *TitanML Speculative Decoding*). GPT-4 MoE counts reflect external estimates, and API pricing reflects early-2025 reference rates.

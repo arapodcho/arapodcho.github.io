@@ -1,0 +1,361 @@
+---
+title: "Medical Image AI Engineering: Preprocessing to On-Device Inference"
+pubDatetime: 2027-01-01T13:30:00+09:00
+description: "End-to-end medical image AI pipelines: automated ROI cropping, domain-specific augmentation, segmentation-classification post-processing, and On-Device inference optimization."
+tags:
+  - medical-ai
+  - deep-learning
+  - engineering
+  - optimization
+  - on-device
+  - series
+category: "medical-ai"
+subcategory: "vision-deep-learning"
+summary:
+  - "Production medical image AI performance depends less on backbone choice than on pipeline completeness: preprocessing (removing vendor variance and cropping ROIs), domain-specific augmentation (preventing overfitting), and post-processing (instance separation and ensembling)."
+  - "Augmentation techniques (Rotation, Zoom, Bilateral Filter, Gamma Correction) primarily improve cross-hospital and cross-scanner robustness rather than raw benchmark accuracy alone."
+  - "Inference deployment spans three tiers—On-Device (OpenVINO, TensorRT, ONNX: low latency and privacy), On-Premise (hospital GPU servers: high performance), and Cloud (API: top capacity with ongoing cost and security review)."
+  - "Successful commercialization requires designing labeling plans on an initial data subset while aligning regulatory requirements and clinician-assist principles from day one."
+audience: "Medical AI engineers, deep learning developers, and AI product planners"
+readingTime: "10 min"
+series: "medical-ai-ax-guide"
+seriesTitle: "Medical AI & Hospital AX Field Guide"
+seriesOrder: 2
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/medical-image-ai-engineering-knowhow/${name}`);
+
+Turning a research prototype into a **commercial medical AI product that clears MFDS or FDA review** requires far more than picking a high-scoring backbone. **Preprocessing, domain-specific augmentation, post-processing, and inference optimization** determine whether a model survives real hospital variation. Below is a field-tested **end-to-end engineering pipeline**, illustrated with ultrasound and retinal imaging examples.
+
+> **Further Technical Reading:** For general-purpose computer vision augmentation (MixUp, CutMix, Mosaic), generative vision (GAN, Diffusion, DiT), and ONNX, FP16/INT8 quantization, TensorRT, and OpenVINO deployment details, see [Generative Vision, Multimodal VLMs & Inference Optimization (Part 2)](/en/posts/cv-generation-vlm-and-deployment/).
+
+## 1. End-to-End Medical Image AI Pipeline
+
+Commercial medical AI development progresses through three phases: **AI Feature Development → Solution Engineering (UI, Regulatory, QA) → Continuous Enhancement**. Across training and inference, **preprocessing and post-processing must remain strictly symmetric**.
+
+<HtmlBlock
+  title="Medical Image AI Training vs. Inference Pipeline"
+  caption="Early labeling plan from an initial data subset, paired with regulatory alignment and multi-center validation from the start"
+>
+  <div class="eng-svg-wrap">
+    <style>{`
+      .eng-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .eng-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .eng-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.7rem;
+      }
+      .eng-media-item {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .eng-media-frame {
+        background: #0d1117;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+      }
+      .eng-media-frame.is-light {
+        background: #ffffff;
+      }
+      .eng-media-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .eng-media-cap {
+        padding: 0.45rem 0.6rem;
+        font-size: 0.75rem;
+        line-height: 1.4;
+        color: var(--muted-foreground);
+        border-top: 1px solid var(--border);
+      }
+    `}</style>
+    <svg viewBox="0 0 820 205" role="img" aria-label="Flowchart comparing medical image AI training pipeline and inference pipeline">
+      <defs>
+        <marker id="eng-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      <text x="16" y="25" font-size="11.5" font-weight="800" fill="var(--accent)">TRAINING FLOW (Multi-Center Data + Domain Augmentation)</text>
+      <rect x="16" y="36" width="118" height="48" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="75" y="57" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Images + Labels</text>
+      <text x="75" y="73" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Multi-site &amp; vendor</text>
+
+      <rect x="156" y="36" width="116" height="48" rx="9" fill="var(--surface-subtle)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="214" y="57" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">Pre-processing</text>
+      <text x="214" y="73" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">ROI crop &amp; filter</text>
+
+      <rect x="294" y="36" width="120" height="48" rx="9" fill="var(--accent)" />
+      <text x="354" y="57" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">Augmentation</text>
+      <text x="354" y="73" text-anchor="middle" font-size="10" fill="var(--accent-foreground)">Rotate · Zoom · Gamma</text>
+
+      <rect x="436" y="36" width="116" height="48" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="494" y="57" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Model Training</text>
+      <text x="494" y="73" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">PyTorch / TF</text>
+
+      <rect x="574" y="36" width="118" height="48" rx="9" fill="var(--surface-subtle)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="633" y="57" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">Post-processing</text>
+      <text x="633" y="73" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Split · Ensemble</text>
+
+      <rect x="714" y="36" width="90" height="48" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="759" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Validation</text>
+
+      <line x1="134" y1="60" x2="152" y2="60" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eng-arr)" />
+      <line x1="272" y1="60" x2="290" y2="60" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eng-arr)" />
+      <line x1="414" y1="60" x2="432" y2="60" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eng-arr)" />
+      <line x1="552" y1="60" x2="570" y2="60" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eng-arr)" />
+      <line x1="692" y1="60" x2="710" y2="60" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eng-arr)" />
+
+      <text x="16" y="128" font-size="11.5" font-weight="800" fill="var(--foreground)">INFERENCE FLOW (Target Environment Optimization + External Validation)</text>
+      <rect x="16" y="139" width="136" height="48" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="84" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">New Image (DICOM)</text>
+      <text x="84" y="176" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">External site test</text>
+
+      <rect x="178" y="139" width="136" height="48" rx="9" fill="var(--surface-subtle)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="246" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">Pre-processing</text>
+      <text x="246" y="176" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Same rules as train</text>
+
+      <rect x="340" y="139" width="160" height="48" rx="9" fill="var(--accent)" />
+      <text x="420" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">Optimized Model</text>
+      <text x="420" y="176" text-anchor="middle" font-size="10" fill="var(--accent-foreground)">TensorRT · OpenVINO · ONNX</text>
+
+      <rect x="526" y="139" width="136" height="48" rx="9" fill="var(--surface-subtle)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="594" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">Post-processing</text>
+      <text x="594" y="176" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Threshold &amp; refine</text>
+
+      <rect x="688" y="139" width="116" height="48" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="746" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Result (EMR/PACS)</text>
+      <text x="746" y="176" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">DICOM SR · SEG</text>
+
+      <line x1="152" y1="163" x2="174" y2="163" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eng-arr)" />
+      <line x1="314" y1="163" x2="336" y2="163" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eng-arr)" />
+      <line x1="500" y1="163" x2="522" y2="163" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eng-arr)" />
+      <line x1="662" y1="163" x2="684" y2="163" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#eng-arr)" />
+    </svg>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. Preprocessing, Domain Augmentation & Post-Processing Techniques
+
+Switch between the tabs below to inspect production techniques used in clinical imaging AI: **automated ROI cropping**, **four ultrasound-specific augmentations**, and **instance separation with multi-task ensembling**.
+
+<HtmlBlock
+  title="Interactive Field Notes: Preprocessing, Domain Augmentation & Post-Processing"
+  caption="Source: Medical image deep learning lecture materials (thyroid ultrasound and diabetic retinopathy OCTA examples)"
+>
+  <div class="eng-tabs-wrap" id="eng-pipe-tabs">
+    <style>{`
+      .eng-tabs-wrap {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .eng-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .eng-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .eng-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .eng-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+        display: grid;
+        gap: 0.8rem;
+      }
+      .eng-panel[hidden] {
+        display: none;
+      }
+      .eng-desc {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.55;
+        color: var(--foreground);
+      }
+      .eng-steps-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        align-items: center;
+      }
+      .eng-chip {
+        padding: 0.25rem 0.6rem;
+        border-radius: 0.4rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--foreground);
+      }
+      .eng-chip.is-accent {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+    `}</style>
+
+    <div class="eng-tabs" role="tablist" aria-label="Pipeline stage selection">
+      <button type="button" class="eng-tab" role="tab" aria-selected="true" data-eng-tab="pre">1. Preprocessing (Auto ROI Crop)</button>
+      <button type="button" class="eng-tab" role="tab" aria-selected="false" data-eng-tab="aug">2. Domain Augmentation (4 Types)</button>
+      <button type="button" class="eng-tab" role="tab" aria-selected="false" data-eng-tab="post">3. Post-Processing (Split &amp; Ensemble)</button>
+    </div>
+
+    <div class="eng-panel" data-eng-panel="pre">
+      <p class="eng-desc">Because each scanner vendor embeds different UI text, margins, and markers, pipelines must <strong>automatically isolate only the clinically valid imaging region</strong>. The six-step classical image-processing sequence below normalizes inputs across devices.</p>
+      <div class="eng-steps-row">
+        <span class="eng-chip">1. Thresholding (cutoff=6)</span>
+        <span class="eng-chip">2. Erosion (kernel=5)</span>
+        <span class="eng-chip">3. External Contour Extraction</span>
+        <span class="eng-chip">4. Largest-Area Contour Selection</span>
+        <span class="eng-chip">5. Restore Pre-Erosion Bounds</span>
+        <span class="eng-chip is-accent">6. ROI Cropping Complete</span>
+      </div>
+      <div class="eng-media-grid">
+        <figure class="eng-media-item">
+          <div class="eng-media-frame"><img src={img("pre-auto-crop-box.png")} alt="Original ultrasound scan with a green bounding box automatically detecting the valid imaging region excluding vendor UI and black margins" loading="lazy" /></div>
+          <figcaption class="eng-media-cap">Raw ultrasound scan with automated ROI detection (green box)</figcaption>
+        </figure>
+        <figure class="eng-media-item">
+          <div class="eng-media-frame"><img src={img("pre-auto-crop-result.png")} alt="Clean ultrasound diagnostic region extracted after automated ROI cropping" loading="lazy" /></div>
+          <figcaption class="eng-media-cap">Preprocessed output: vendor UI stripped, core scan preserved</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="eng-panel" data-eng-panel="aug" hidden>
+      <p class="eng-desc">Augmentation is not merely about inflating dataset size; its core goal is <strong>preventing overfitting and building cross-site robustness</strong>. Always verify that <em>target lesions are never clipped outside the frame</em>.</p>
+      <div class="eng-media-grid">
+        <figure class="eng-media-item">
+          <div class="eng-media-frame"><img src={img("aug-rotation.png")} alt="Thyroid ultrasound scan with rotation augmentation applied" loading="lazy" /></div>
+          <figcaption class="eng-media-cap"><strong>Rotation (±15°)</strong>: Simulates patient posture and probe angle shifts</figcaption>
+        </figure>
+        <figure class="eng-media-item">
+          <div class="eng-media-frame"><img src={img("aug-zoom.png")} alt="Ultrasound scan with 1.5x zoom-in augmentation centered on the lesion" loading="lazy" /></div>
+          <figcaption class="eng-media-cap"><strong>Zoom-in (1.5×)</strong>: Simulates organ size variation and operator magnification</figcaption>
+        </figure>
+        <figure class="eng-media-item">
+          <div class="eng-media-frame"><img src={img("aug-bilateral.png")} alt="Ultrasound scan smoothed with a bilateral filter while preserving lesion edges" loading="lazy" /></div>
+          <figcaption class="eng-media-cap"><strong>Bilateral Filter</strong>: Simulates vendor post-processing filters while keeping edges sharp</figcaption>
+        </figure>
+        <figure class="eng-media-item">
+          <div class="eng-media-frame"><img src={img("aug-gamma.png")} alt="Ultrasound scan with gamma correction adjusting brightness and contrast" loading="lazy" /></div>
+          <figcaption class="eng-media-cap"><strong>Gamma Correction</strong>: Simulates brightness and contrast shifts across scanner presets</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="eng-panel" data-eng-panel="post" hidden>
+      <p class="eng-desc">Rather than exposing raw network outputs directly, combining <strong>classical post-processing with multi-task ensembling</strong> markedly improves clinical accuracy and stability.</p>
+      <div class="eng-steps-row">
+        <span class="eng-chip">Semantic Segmentation → Connected-Component Contour Split (lightweight instance separation)</span>
+        <span class="eng-chip is-accent">Lesion Segmentation Features + Classification Ensemble</span>
+      </div>
+      <div class="eng-media-grid">
+        <figure class="eng-media-item">
+          <div class="eng-media-frame is-light"><img src={img("post-drac-lesions.png")} alt="OCTA retinal scan segmenting NPA, IRMA, and NV vascular lesions" loading="lazy" /></div>
+          <figcaption class="eng-media-cap">1. Retinal vascular lesion segmentation (NPA, IRMA, NV)</figcaption>
+        </figure>
+        <figure class="eng-media-item">
+          <div class="eng-media-frame is-light"><img src={img("post-drac-grades.png")} alt="Diabetic retinopathy severity grading examples" loading="lazy" /></div>
+          <figcaption class="eng-media-cap">2. Combining segmentation masks with classification for severity grading</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initEngTabs() {
+    const root = document.getElementById("eng-pipe-tabs");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = root.querySelectorAll("[data-eng-tab]");
+    const panels = root.querySelectorAll("[data-eng-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-eng-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-eng-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+---
+
+## 3. Target Deployment Environment & On-Device Inference Optimization
+
+Models are typically trained in **PyTorch or TensorFlow**, then exported to **dedicated inference runtimes (ONNX Runtime, OpenVINO, TensorRT)** to balance latency, privacy, and operating cost.
+
+| Comparison Axis | On-Device (Edge / Embedded) | On-Premise (Hospital GPU Server) | Cloud-Based (External Cloud API) |
+| :--- | :--- | :--- | :--- |
+| **Hardware** | Standard PC or embedded scanner CPU/GPU | Dedicated GPU server inside the hospital network | High-capacity cloud GPU clusters |
+| **Strengths** | **Ultra-low latency**, offline operation, strong privacy, zero per-call fees | Keeps patient data inside hospital perimeter while running heavier models | Immediate access to **LLMs and large foundation models** |
+| **Limitations** | Tight compute/memory budget requires aggressive model compression | Upfront hardware purchase and ongoing server maintenance | Usage-based billing, **strict PHI transfer and security review required** |
+| **Preferred Runtimes** | **OpenVINO** (CPU), **TensorRT** (GPU), **ONNX Runtime** | TensorRT, TorchScript, vLLM | REST/gRPC APIs behind a security gateway |
+| **Typical Use Cases** | Real-time ultrasound measurement/enhancement, portable scanners | Multi-department screening, air-gapped hospital LLMs | Non-clinical admin automation, pseudonymized research analytics |
+
+### Practical Model Hubs, Datasets & Three Core Engineer Competencies
+
+- **Model Hubs & Open Frameworks**: Hugging Face (`transformers`, `timm`), **Project MONAI** (medical imaging standard), OpenMMLab, Ollama (local LLMs), Artificial Analysis (performance vs. model-size benchmarks)
+- **Public Dataset Starting Points**: Kaggle, Hugging Face Datasets, AI Hub *(datasets containing sensitive patient information still require formal application, IRB/ethics review, and secure compute environments)*
+- **Three Core Competencies for Medical Image AI Engineers**: (1) **Domain & Academic Fluency** (clinical literature, biostatistics, anatomy), (2) **Classical Image Processing** (filters, morphological erosion/dilation, contour and convex-hull analysis), and (3) **Production Engineering** (Python/C++ inference engines, C#/web UI integration, PACS and DICOM server connectivity)
+
+---
+
+## Key Takeaways
+
+Commercial medical AI gains clinical adoption when engineered not as a **"black box replacing clinicians"** but as a **"reliable assistive tool that eliminates repetitive work and supports interpretation."** Product roadmaps should also account for the **typical 2- to 3-year lag** between releasing an AI feature inside a medical device and seeing its impact reflected in field reputation and revenue.
+
+> **Further Optimization & Generative Vision Reading:** For ONNX graph optimization, FP16/INT8 PTQ and QAT, TensorRT/OpenVINO/CoreML deployment pipelines, and general augmentation (MixUp, CutMix, Mosaic), see [Generative Vision, Multimodal VLMs & Inference Optimization](/en/posts/cv-generation-vlm-and-deployment/).
+
+> **Sources & Basis:** Reorganized and generalized from graduate medical image deep learning lectures, practitioner seminars, and public documentation for PyTorch, MONAI, ONNX Runtime, OpenVINO, and TensorRT.

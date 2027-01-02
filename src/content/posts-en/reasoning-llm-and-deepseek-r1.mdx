@@ -1,0 +1,496 @@
+---
+title: "Reasoning LLMs: Test-Time Compute & DeepSeek-R1 5-Stage Training"
+pubDatetime: 2027-01-01T16:00:00+09:00
+description: "How test-time compute overcomes train-time scaling limits: ORM/PRM verifiers, proposal distribution, STaR, DeepSeek-R1 5-stage training, distillation, and dynamic quantization."
+tags:
+  - llm
+  - reasoning
+  - deepseek-r1
+  - rl
+  - distillation
+  - quantization
+  - series
+category: "tech-dev"
+subcategory: "llm-foundations"
+summary:
+  - "Reasoning LLMs allocate Test-Time Compute to decompose, verify, and revise intermediate steps before answering, excelling on complex math, coding, and logic problems."
+  - "Test-time scaling follows two main approaches: Search Against Verifiers (ORM final grading vs PRM step-level grading) and Modifying the Proposal Distribution (CoT, STaR, and RL to favor reasoning tokens)."
+  - "DeepSeek-R1 resolves R1-Zero's readability and language-mixing issues through a 5-stage pipeline: Cold Start → Reasoning RL → Rejection Sampling (800K) → SFT → All-Scenario RL."
+  - "Distilling a 671B reasoning model into 32B/70B student models or applying dynamic quantization (720GB → 131GB) makes high-accuracy reasoning practical on modest GPU infrastructure."
+audience: "LLM engineers, AI architects, and technical decision-makers"
+readingTime: "11 min"
+series: "llm-foundations-guide"
+seriesTitle: "LLM Architecture, Reasoning & Fine-Tuning"
+seriesOrder: 3
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/reasoning-llm-and-deepseek-r1/${name}`);
+
+Following OpenAI's o1 in late 2024 and DeepSeek-R1 in early 2025, LLM scaling expanded beyond train-time compute into **Test-Time Compute**. This guide examines how reasoning models work, dissects DeepSeek-R1's five-stage training pipeline, and covers distillation and dynamic quantization for practical deployment.
+
+---
+
+## 1. From Train-Time to Test-Time Compute
+
+As scaling pre-training data and parameter counts (**Train-Time Compute**) began encountering diminishing returns in 2024, researchers shifted focus from *"what answer to output"* to **"how to think before answering."** **Test-Time Compute** spends additional inference tokens—and compute—on structured reasoning before committing to a final response.
+
+<HtmlBlock
+  title="Regular LLM vs Reasoning LLM"
+  caption="Decomposing problems into intermediate thought steps and verifying before emitting a final answer"
+>
+  <div class="rsn-svg-wrap">
+    <style>{`
+      .rsn-svg-wrap {
+        overflow-x: auto;
+        padding: 0.25rem 0;
+      }
+      .rsn-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 640px;
+        height: auto;
+      }
+      .rsn-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .rsn-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.05rem;
+      }
+      .rsn-card.is-accent {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .rsn-card h4 {
+        margin: 0 0 0.45rem;
+        font-size: 0.95rem;
+        color: var(--foreground);
+      }
+      .rsn-card p,
+      .rsn-card ul {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.58;
+        color: var(--muted-foreground);
+      }
+      .rsn-card ul {
+        padding-left: 1.1rem;
+      }
+      .rsn-card li + li {
+        margin-top: 0.25rem;
+      }
+      .rsn-figure {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .rsn-figure .rsn-img-box {
+        background: #ffffff;
+        padding: 0.7rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+      }
+      .rsn-figure img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        border-radius: 0.3rem;
+      }
+      .rsn-figure figcaption {
+        padding: 0.68rem 0.85rem;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        color: var(--muted-foreground);
+      }
+      .rsn-figure figcaption strong {
+        color: var(--foreground);
+      }
+      .rsn-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.42rem;
+        margin-bottom: 0.85rem;
+      }
+      .rsn-step-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--foreground);
+        border-radius: 999px;
+        padding: 0.4rem 0.85rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .rsn-step-btn:hover {
+        border-color: var(--accent);
+      }
+      .rsn-step-btn[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .rsn-step-panel {
+        display: none;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        padding: 0.95rem;
+      }
+      .rsn-step-panel.is-active {
+        display: block;
+      }
+      .rsn-badge {
+        display: inline-block;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        margin-bottom: 0.45rem;
+      }
+      .rsn-img-frame {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 0.55rem;
+        padding: 0.65rem;
+        margin: 0.55rem 0 0.7rem;
+        text-align: center;
+      }
+      .rsn-img-frame img {
+        max-width: 100%;
+        max-height: 400px;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+      }
+      .rsn-timeline {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.55rem;
+        margin-top: 0.75rem;
+      }
+      .rsn-t-item {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface-subtle);
+        padding: 0.6rem 0.75rem;
+        font-size: 0.8rem;
+        line-height: 1.45;
+      }
+      .rsn-t-item strong {
+        display: block;
+        color: var(--accent);
+        font-size: 0.78rem;
+        margin-bottom: 0.18rem;
+      }
+    `}</style>
+    <svg viewBox="0 0 780 185" role="img" aria-label="Regular LLM vs Reasoning LLM execution flow">
+      <rect x="20" y="14" width="330" height="156" rx="12" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="185" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Regular LLM (Direct Answer)</text>
+      <rect x="105" y="54" width="160" height="30" rx="6" fill="var(--surface)" stroke="var(--border)" />
+      <text x="185" y="73" text-anchor="middle" font-size="10.5" fill="var(--foreground)">Question</text>
+      <line x1="185" y1="84" x2="185" y2="100" stroke="var(--muted-foreground)" stroke-width="1.8" />
+      <polygon points="185,102 180,95 190,95" fill="var(--muted-foreground)" />
+      <rect x="90" y="102" width="190" height="24" rx="6" fill="var(--surface)" stroke="var(--border)" />
+      <text x="185" y="118" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Single-pass probability decoding</text>
+      <line x1="185" y1="126" x2="185" y2="138" stroke="var(--muted-foreground)" stroke-width="1.8" />
+      <polygon points="185,140 180,133 190,133" fill="var(--muted-foreground)" />
+      <rect x="115" y="140" width="140" height="22" rx="6" fill="var(--surface)" stroke="var(--foreground)" />
+      <text x="185" y="155" text-anchor="middle" font-size="10" font-weight="700" fill="var(--foreground)">Answer (Fast)</text>
+
+      <rect x="400" y="14" width="360" height="156" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="580" y="38" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent)">Reasoning LLM (Think Then Answer)</text>
+      <rect x="430" y="54" width="110" height="28" rx="6" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="485" y="72" text-anchor="middle" font-size="10.5" fill="var(--foreground)">Question</text>
+      <line x1="540" y1="68" x2="562" y2="68" stroke="var(--accent)" stroke-width="1.8" />
+      <polygon points="564,68 557,63 557,73" fill="var(--accent)" />
+      <rect x="564" y="50" width="174" height="36" rx="6" fill="var(--surface-subtle)" stroke="var(--accent)" />
+      <text x="651" y="66" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">Thought Process 1 → 2 → n</text>
+      <text x="651" y="79" text-anchor="middle" font-size="8.8" fill="var(--muted-foreground)">Decompose · Verify · Self-correct</text>
+      <line x1="651" y1="86" x2="651" y2="108" stroke="var(--accent)" stroke-width="1.8" />
+      <polygon points="651,110 646,103 656,103" fill="var(--accent)" />
+      <rect x="460" y="110" width="240" height="44" rx="8" fill="var(--accent)" />
+      <text x="580" y="130" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent-foreground)">Verified Answer (Higher Precision)</text>
+      <text x="580" y="145" text-anchor="middle" font-size="8.8" fill="var(--accent-foreground)">More reasoning tokens = higher logical accuracy</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Reasoning vs Non-Reasoning Performance Gap & Token Scaling"
+  caption="Source: Artificial Analysis Intelligence Index (early 2025) — reasoning models (purple) lead the top rankings"
+>
+  <div class="rsn-two-col" style="align-items:start;">
+    <figure class="rsn-figure">
+      <div class="rsn-img-box">
+        <img src={img("aa-intelligence-index.png")} alt="Artificial Analysis Intelligence Index comparing reasoning and non-reasoning models" loading="lazy" />
+      </div>
+      <figcaption><strong>Intelligence Index (Early 2025)</strong>: o3-mini (high), Grok 3 Reasoning, o1, DeepSeek-R1, and QwQ-32B occupy the top tier.</figcaption>
+    </figure>
+    <figure class="rsn-figure">
+      <div class="rsn-img-box">
+        <img src={img("test-time-compute-tokens.png")} alt="Step-by-step reasoning accuracy scaling with test-time compute tokens" loading="lazy" />
+      </div>
+      <figcaption><strong>Test-Time Token Scaling</strong>: Allocating <code>6</code>–<code>15</code> intermediate reasoning tokens instead of a single direct token markedly improves answer reliability.</figcaption>
+    </figure>
+  </div>
+  <div class="rsn-timeline">
+    <div class="rsn-t-item"><strong>2024.09</strong>OpenAI <code>o1-preview</code> · <code>o1-mini</code></div>
+    <div class="rsn-t-item"><strong>2024.12</strong><code>o1</code> GA · Gemini 2.0 Flash Thinking</div>
+    <div class="rsn-t-item"><strong>2025.01</strong><strong>DeepSeek-R1</strong> (first frontier open reasoning model)</div>
+    <div class="rsn-t-item"><strong>2025.02</strong><code>o3-mini</code> · Claude 3.7 Sonnet Thinking · Grok-3</div>
+    <div class="rsn-t-item"><strong>2025.03–04</strong><code>QwQ-32B</code> · Gemini 2.5 Pro (Exp)</div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. Two Core Mechanisms of Test-Time Compute
+
+Techniques for getting a model to think longer and more accurately fall into two categories: **1. Search Against Verifiers** and **2. Modifying the Proposal Distribution**.
+
+<HtmlBlock
+  title="1. Search Against Verifiers: ORM vs PRM"
+  caption="Generating multiple candidate solutions at inference time and selecting the best path with a verifier model"
+>
+  <figure class="rsn-figure">
+    <div class="rsn-img-box">
+      <img src={img("orm-vs-prm.png")} alt="Outcome Reward Model vs Process Reward Model comparison" loading="lazy" />
+    </div>
+    <figcaption>
+      An <strong>ORM (Outcome Reward Model)</strong> scores only the final answer (Weighted Best-of-N), whereas a <strong>PRM (Process Reward Model)</strong> grades every intermediate step (<code>Thought 1, 2, ...</code>) to identify the most logically sound reasoning path.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+<HtmlBlock
+  title="2. Modifying Proposal Distribution & STaR (Self-Taught Reasoner)"
+  caption="Shifting token probabilities from immediate answers ('5') toward reasoning-starter tokens ('Adding', 'If')"
+>
+  <div class="rsn-two-col">
+    <figure class="rsn-figure">
+      <div class="rsn-img-box">
+        <img src={img("proposal-distribution.png")} alt="Proposal distribution shift toward reasoning starter tokens" loading="lazy" />
+      </div>
+      <figcaption><strong>Proposal Distribution Shift</strong>: Chain-of-Thought prompting or fine-tuning raises the probability of <em>reasoning-starter tokens</em> over immediate guesses.</figcaption>
+    </figure>
+    <figure class="rsn-figure">
+      <div class="rsn-img-box">
+        <img src={img("star-reasoner.png")} alt="STaR Self-Taught Reasoner iterative training loop" loading="lazy" />
+      </div>
+      <figcaption><strong>STaR Loop</strong>: Correct <code>(Q, Reasoning, A)</code> traces are kept; on errors, the model receives the answer as a hint to rationalize <em>why</em> it is right, then iterates via SFT.</figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+---
+
+## 3. DeepSeek-R1 Anatomy: From R1-Zero to the 5-Stage Pipeline
+
+### Starting Point: DeepSeek-R1-Zero (Pure RL Experiment)
+
+**DeepSeek-R1-Zero** skipped supervised fine-tuning entirely, applying **GRPO (Group Relative Policy Optimization)** directly to `DeepSeek-V3-Base`. Rather than training a neural reward model, it relied strictly on **rule-based rewards**: **Format Reward** (wrapping reasoning in `<think></think>` and `<answer></answer>`) and **Accuracy Reward** (verifying mathematical answers or code test cases).
+
+<HtmlBlock
+  title="DeepSeek-R1-Zero Reinforcement Learning Architecture"
+  caption="Pure rule-based GRPO training induced longer reasoning traces (<think>) automatically as accuracy reward rose"
+>
+  <div class="rsn-two-col" style="align-items:center;">
+    <figure class="rsn-figure">
+      <div class="rsn-img-box">
+        <img src={img("deepseek-r1-zero.png")} alt="DeepSeek-R1-Zero GRPO rule-based reward training diagram" loading="lazy" />
+      </div>
+      <figcaption>Format + Accuracy rule rewards alone reached 71.0% on <code>AIME 2024 pass@1</code> and 95.9% on <code>MATH-500</code>.</figcaption>
+    </figure>
+    <div class="rsn-card">
+      <h4>Limitations Surfaced by R1-Zero</h4>
+      <ul>
+        <li><strong>Poor readability</strong>: Optimizing solely for reward produced dense, hard-to-follow thought traces.</li>
+        <li><strong>Language mixing</strong>: Responses to English prompts occasionally mixed Chinese or other languages mid-thought.</li>
+        <li><strong>Resolution</strong>: These issues motivated the <strong>5-stage hybrid pipeline</strong> (SFT + multi-stage RL) used for DeepSeek-R1.</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+### DeepSeek-R1 Five-Stage Training Pipeline (Interactive Stepper)
+
+Step through **Stage 1 (Cold Start)** to **Stage 5 (All-Scenario RL)** below to see how each stage addresses readability, language consistency, and general-purpose alignment.
+
+<HtmlBlock
+  title="DeepSeek-R1 Five-Stage Training Pipeline"
+  caption="Sequential resolution of R1-Zero's readability, language-mixing, and general-task limitations"
+>
+  <div class="rsn-widget" id="rsn-r1-stepper">
+    <div class="rsn-steps" role="tablist" aria-label="DeepSeek-R1 five stages">
+      <button type="button" class="rsn-step-btn" role="tab" aria-selected="true" data-tab="s1">1. Cold Start</button>
+      <button type="button" class="rsn-step-btn" role="tab" aria-selected="false" data-tab="s2">2. Reasoning RL</button>
+      <button type="button" class="rsn-step-btn" role="tab" aria-selected="false" data-tab="s3">3. Rejection Sampling</button>
+      <button type="button" class="rsn-step-btn" role="tab" aria-selected="false" data-tab="s4">4. SFT (800K)</button>
+      <button type="button" class="rsn-step-btn" role="tab" aria-selected="false" data-tab="s5">5. All-Scenario RL</button>
+    </div>
+
+    <div class="rsn-step-panel is-active" role="tabpanel" data-panel="s1">
+      <span class="rsn-badge">Step 1 · Cold Start (Readability)</span>
+      <div class="rsn-img-frame">
+        <img src={img("r1-step1-cold-start.png")} alt="DeepSeek-R1 Stage 1 Cold Start SFT" loading="lazy" />
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <code>DeepSeek-V3-Base</code> is first fine-tuned on <strong>~5,000 curated CoT examples</strong> (human-edited for clean formatting) across verifiable math, coding, and science problems. This prevents R1-Zero's <em>unreadable output patterns</em> from the start.
+      </p>
+    </div>
+
+    <div class="rsn-step-panel" role="tabpanel" data-panel="s2">
+      <span class="rsn-badge">Step 2 · Reasoning-Oriented RL (Language Consistency)</span>
+      <div class="rsn-img-frame">
+        <img src={img("r1-step2-reasoning-rl.png")} alt="DeepSeek-R1 Stage 2 Reasoning-Oriented RL" loading="lazy" />
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        Adds a <strong>Language Consistency Reward</strong> (ratio of target-language words) alongside Format and Accuracy rewards during RL, curbing language mixing while driving strong math and coding gains.
+      </p>
+    </div>
+
+    <div class="rsn-step-panel" role="tabpanel" data-panel="s3">
+      <span class="rsn-badge">Step 3 · Rejection Sampling (800K Synthetic Samples)</span>
+      <div class="rsn-img-frame">
+        <img src={img("r1-step3-rejection-sampling.png")} alt="DeepSeek-R1 Stage 3 Rejection Sampling 800K dataset" loading="lazy" />
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        Samples candidate traces from the Stage 2 checkpoint and filters for correct outputs to gather <strong>600,000 reasoning samples</strong>, then merges <strong>200,000 non-reasoning samples</strong> (writing, translation, factual QA from V3) for <strong>800,000 total examples</strong>.
+      </p>
+    </div>
+
+    <div class="rsn-step-panel" role="tabpanel" data-panel="s4">
+      <span class="rsn-badge">Step 4 · Supervised Fine-Tuning (Reasoning + General)</span>
+      <div class="rsn-img-frame">
+        <img src={img("r1-step4-sft.png")} alt="DeepSeek-R1 Stage 4 800K SFT" loading="lazy" />
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        Re-trains <code>DeepSeek-V3-Base</code> from scratch on the <strong>800,000 mixed dataset</strong>, unifying mathematical/logical reasoning with everyday writing and general dialogue.
+      </p>
+    </div>
+
+    <div class="rsn-step-panel" role="tabpanel" data-panel="s5">
+      <span class="rsn-badge">Step 5 · Reinforcement Learning for All Scenarios</span>
+      <div class="rsn-img-frame">
+        <img src={img("r1-step5-all-scenario-rl.png")} alt="DeepSeek-R1 Stage 5 All-Scenario RL" loading="lazy" />
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        Combines rule-based rewards (Format and Accuracy) with <strong>human preference Reward Models (Helpfulness and Harmlessness)</strong> and structured thought summaries to produce the final <strong>DeepSeek-R1</strong> checkpoint.
+      </p>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 4. Distillation, Benchmarks & Dynamic Quantization
+
+Serving the full 671B (37B active MoE) DeepSeek-R1 model requires a multi-node GPU cluster. **Distillation** and **dynamic quantization**, however, bring comparable reasoning strength to single-node or smaller GPU setups.
+
+<HtmlBlock
+  title="Reasoning Distillation & Official Benchmarks"
+  caption="Training smaller student models (e.g., Qwen-32B) on 800K teacher traces from 671B R1 transfers reasoning behavior efficiently"
+>
+  <div class="rsn-two-col" style="align-items:start;">
+    <figure class="rsn-figure">
+      <div class="rsn-img-box">
+        <img src={img("r1-distill-distribution.png")} alt="Token probability distribution distillation from DeepSeek-R1 to Qwen-32B" loading="lazy" />
+      </div>
+      <figcaption><strong>Distribution Distillation</strong>: A compact model that previously favored direct guesses (<code>5</code>) shifts probability mass toward reasoning starters (<code>Adding</code>, <code>If</code>).</figcaption>
+    </figure>
+    <figure class="rsn-figure">
+      <div class="rsn-img-box">
+        <img src={img("r1-benchmarks.png")} alt="Official benchmarks comparing DeepSeek-R1, OpenAI o1, Claude 3.5 Sonnet, and GPT-4o" loading="lazy" />
+      </div>
+      <figcaption><strong>Flagship Benchmarks</strong>: DeepSeek-R1 (671B / 37B active) matches <code>o1-1217</code> on AIME 2024 (79.8%) and MATH-500 (97.3%).</figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+| Model (Source: DeepSeek-R1 Technical Report) | AIME 2024 (pass@1) | MATH-500 | GPQA Diamond | LiveCodeBench |
+| :--- | ---: | ---: | ---: | ---: |
+| **GPT-4o (non-reasoning)** | 9.3% | 74.6% | 49.9% | 32.9% |
+| **Claude 3.5 Sonnet (non-reasoning)** | 16.0% | 78.3% | 65.0% | 38.9% |
+| **OpenAI o1-mini** | 63.6% | 90.0% | 60.0% | 53.8% |
+| **DeepSeek-R1-Distill-Qwen-7B** | 55.5% | 92.8% | 49.1% | 37.6% |
+| **DeepSeek-R1-Distill-Qwen-32B** | **72.6%** | **94.3%** | 62.1% | 57.2% |
+| **DeepSeek-R1-Distill-Llama-70B** | 70.0% | 94.5% | **65.2%** | **57.5%** |
+
+<HtmlBlock
+  title="Dynamic Quantization & Production Deployment Checklist"
+  caption="Open-source dynamic quantization footprints and operational guidelines for reasoning models"
+>
+  <div class="rsn-two-col">
+    <div class="rsn-card is-accent">
+      <h4>Dynamic Quantization (Unsloth Case)</h4>
+      <p style="margin-bottom:0.5rem;">Preserving sensitive layers at <strong>4-bit</strong> while compressing less sensitive MoE layers to <strong>1.5–2-bit</strong> shrinks the 720GB checkpoint by up to 80%.</p>
+      <table style="width:100%;font-size:0.8rem;margin:0;">
+        <thead>
+          <tr><th>MoE Bits</th><th>Disk Size</th><th>Format</th><th>Quality</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1.58-bit</td><td><strong>131GB</strong></td><td><code>IQ1_S</code></td><td>Fair</td></tr>
+          <tr><td>1.73-bit</td><td>158GB</td><td><code>IQ1_M</code></td><td>Good</td></tr>
+          <tr><td>2.22-bit</td><td>183GB</td><td><code>IQ2_XXS</code></td><td>Better</td></tr>
+          <tr><td>2.51-bit</td><td>212GB</td><td><code>Q2_K_XL</code></td><td>Best</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="rsn-card">
+      <h4>Production Deployment Guidelines</h4>
+      <ul>
+        <li><strong>Prefer Zero-Shot prompts</strong>: Long few-shot examples can interfere with a reasoning model's internal thought trajectory and lower accuracy.</li>
+        <li><strong>Guard against language mixing</strong>: Models tuned primarily on English and Chinese may mix languages on Korean or other queries; enforce language constraints in system prompts and output checks.</li>
+        <li><strong>Post-training bias &amp; safety tuning</strong>: For open models with regional censorship or policy restrictions, post-training efforts like <em>R1-1776 (Perplexity AI)</em> illustrate how to restore factual neutrality without degrading reasoning scores.</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    document.querySelectorAll('.rsn-widget').forEach(function (root) {
+      if (root.dataset.rsnBound === 'true') return;
+      root.dataset.rsnBound = 'true';
+      var buttons = root.querySelectorAll('.rsn-step-btn');
+      var panels = root.querySelectorAll('.rsn-step-panel');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('is-active', p.getAttribute('data-panel') === target);
+          });
+        });
+      });
+    });
+  })();
+`} />
+
+---
+
+## Key Takeaways
+
+Reasoning LLMs combine **Test-Time Compute**, **rule-based reinforcement learning (GRPO)**, and **knowledge distillation** to push past train-time scaling limits on multi-step mathematics, programming, and analytical reasoning.
+
+> **Sources & Notes**: Reconstructed from 2025 reasoning-model lecture materials and public references (*DeepSeek-R1 Technical Report*, *Artificial Analysis*, *Unsloth Dynamic Quantization*, *Perplexity R1-1776*). Benchmark figures and release timelines reflect early-2025 public data and include no proprietary organizational information.

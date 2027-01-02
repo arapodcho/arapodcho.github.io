@@ -1,0 +1,365 @@
+---
+title: "Computer Vision Deep Learning: CNN, ConvNeXt, ViT, Swin, YOLO, RT-DETR & SAM2"
+pubDatetime: 2027-01-02T10:00:00+09:00
+description: "Guide to modern vision backbones (ResNet, ConvNeXt, ViT, Swin), transfer learning, object detection (Faster R-CNN, YOLO11, RT-DETR), segmentation (U-Net, DeepLabV3+, SAM2), and key metrics."
+tags:
+  - computer-vision
+  - deep-learning
+  - cnn
+  - vit
+  - yolo
+  - segmentation
+  - series
+category: "tech-dev"
+subcategory: "computer-vision"
+summary:
+  - "Vision backbones evolved from CNNs (ResNet) and modernized CNNs (ConvNeXt: 7x7 depthwise conv, patchify stem, GELU/LN) to global attention (ViT, O(N²)) and hierarchical window attention (Swin Transformer, O(N))."
+  - "Transfer learning from large pre-trained models follows three strategies based on dataset size—Full Fine-tuning, Partial Unfreeze, and Linear Probing—with VLM backbones like CoCa and CLIP leading ImageNet benchmarks."
+  - "Object detection progressed from two-stage models (Faster R-CNN) to two modern pillars: real-time one-stage detectors (YOLO11: C3k2, C2PSA, DFL) and NMS-free end-to-end Transformers (RT-DETR: AIFI + CCFM)."
+  - "Image segmentation expanded beyond U-Net (Skip Connections) and DeepLabV3+ (ASPP) to SAM2, a promptable foundation model uniting image and video tracking via Streaming Memory and Object Pointers."
+audience: "Computer vision engineers, deep learning developers, and AI architects"
+readingTime: "11 min"
+series: "computer-vision-guide"
+seriesTitle: "Computer Vision Deep Learning & Systems"
+seriesOrder: 1
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/cv-backbone-detection-segmentation/${name}`);
+
+Since AlexNet in 2012, deep learning for computer vision has progressed rapidly from **pure convolutional networks (CNNs) to Vision Transformers (ViTs), hybrid real-time detectors (RT-DETR and YOLO11), and promptable segmentation foundation models (SAM2)**.
+
+This guide breaks down the core architectures—backbones, transfer learning, object detection, and segmentation—along with their structural trade-offs, loss functions, and evaluation metrics.
+
+---
+
+## 1. Vision Backbone Evolution: CNN → ConvNeXt → ViT → Swin
+
+A vision model's accuracy and inference speed are governed by its **backbone**, which extracts multi-scale feature maps from raw pixels. Modern backbones emerged as **CNN architectures (local inductive bias)** and **Transformer architectures (global self-attention)** absorbed each other's strongest design elements.
+
+<HtmlBlock caption="Figure 1. Local receptive fields in CNNs vs. global patch self-attention in Vision Transformers">
+  <div class="cv1-arch-tabs" id="cv1-backbone-widget">
+    <div class="cv1-tab-bar" role="tablist" aria-label="Select vision backbone comparison">
+      <button type="button" class="cv1-tab is-active" data-bb="resnet">ResNet (Classic CNN)</button>
+      <button type="button" class="cv1-tab" data-bb="convnext">ConvNeXt (Modern CNN)</button>
+      <button type="button" class="cv1-tab" data-bb="vit">ViT (Pure Transformer)</button>
+      <button type="button" class="cv1-tab" data-bb="swin">Swin Transformer (Hierarchical)</button>
+    </div>
+
+    <div class="cv1-panel is-active" data-bb-panel="resnet">
+      <div class="cv1-meta-grid">
+        <div class="cv1-box"><strong>Core Structure</strong>3x3 Conv + Residual Skip Connection + BatchNorm + ReLU</div>
+        <div class="cv1-box"><strong>Complexity &amp; Bias</strong>Linear O(N) in resolution with built-in translation equivariance</div>
+        <div class="cv1-box"><strong>Production Role</strong>Reliable baseline for small datasets and edge devices</div>
+      </div>
+    </div>
+
+    <div class="cv1-panel" data-bb-panel="convnext">
+      <div class="cv1-meta-grid">
+        <div class="cv1-box"><strong>ViT-Inspired Design</strong>4x4 Patchify Stem, 3:3:9:3 stage ratios, Inverted Bottleneck, GELU + LayerNorm</div>
+        <div class="cv1-box"><strong>Modernized Convolutions</strong>7x7 Depthwise Convolution (replacing 3x3) for wider receptive fields</div>
+        <div class="cv1-box"><strong>Production Role</strong>Matches Swin/ViT accuracy with pure CNN inference speed</div>
+      </div>
+    </div>
+
+    <div class="cv1-panel" data-bb-panel="vit">
+      <div class="cv1-meta-grid">
+        <div class="cv1-box"><strong>Core Structure</strong>16x16 patch sequence → Linear Projection + Position Embedding → MSA</div>
+        <div class="cv1-box"><strong>Complexity &amp; Limits</strong>Quadratic O(N²) over patch count N; heavy for high-res dense prediction</div>
+        <div class="cv1-box"><strong>Production Role</strong>Standard vision encoder for large-scale pre-training (CLIP, SigLIP, DINOv2, VLMs)</div>
+      </div>
+    </div>
+
+    <div class="cv1-panel" data-bb-panel="swin">
+      <div class="cv1-meta-grid">
+        <div class="cv1-box"><strong>Core Structure</strong>Local Window Attention (W-MSA) + Shifted Window Attention (SW-MSA)</div>
+        <div class="cv1-box"><strong>Complexity &amp; Strengths</strong>Linear O(N) complexity + hierarchical pyramid feature maps (FPN-compatible)</div>
+        <div class="cv1-box"><strong>Production Role</strong>General-purpose backbone for high-resolution detection and segmentation</div>
+      </div>
+    </div>
+  </div>
+  <figure class="cv1-fig">
+    <img src={img("cnn-vs-vit.png")} alt="Comparison diagram of feature extraction in CNNs and Vision Transformers" loading="lazy" />
+    <figcaption>Hierarchical local feature extraction in CNNs vs. global cross-patch self-attention in ViT</figcaption>
+  </figure>
+</HtmlBlock>
+
+---
+
+## 2. Image Classification, Transfer Learning Strategies & ImageNet Benchmarks
+
+Training a vision model from scratch is rare in practice. The standard workflow starts with a **pre-trained backbone**—trained on ImageNet-21K, JFT, or LAION to capture universal edges, textures, and shapes—and adapts it to the target domain via **Transfer Learning**.
+
+<HtmlBlock caption="Figure 2. Transfer learning concept (left) and three fine-tuning strategies by dataset scale (right)">
+  <div class="cv1-img-2">
+    <figure class="cv1-fig">
+      <img src={img("transfer-learning-idea.png")} alt="Diagram showing knowledge transfer from a large source dataset to a small target dataset" loading="lazy" />
+      <figcaption>Transferring general visual representations from a pre-trained backbone to a small target task</figcaption>
+    </figure>
+    <figure class="cv1-fig">
+      <img src={img("transfer-learning-strategies.png")} alt="Three transfer learning strategies: full fine-tuning, partial unfreeze, and linear probing" loading="lazy" />
+      <figcaption>Strategy 1 (Full Fine-tuning), Strategy 2 (Partial Unfreeze), and Strategy 3 (Frozen Backbone + Head)</figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+### Major Classification Benchmarks (ImageNet)
+
+| Model | Training Paradigm | Backbone | Parameters | Key Characteristics |
+| :--- | :--- | :--- | :--- | :--- |
+| **ResNet-50** | Supervised | CNN | 25.6M | ~76.2% · Lightweight, fast standard baseline |
+| **ConvNeXt-V2-H** | Self-Supervised + FT | CNN | 660M | ~88.9% · Flagship modernized pure CNN |
+| **EVA-02 Large** | MIM + Supervised | Transformer | 305M | ~90.1% · High-efficiency ViT via Masked Image Modeling |
+| **CoCa (Zero-shot / FT)** | Contrastive + Captioning | Transformer (VLM) | 2,100M | Zero-shot 86.3% / FT 91.0% · Strong generalization via text alignment |
+
+> **Classification Head & Loss Function Selection:**
+> - **Binary Classification**: 1 output node + Sigmoid + `BCEWithLogitsLoss`
+> - **Multi-class Classification** (mutually exclusive, sum = 1): Softmax + `CrossEntropyLoss`
+> - **Multi-label Classification** (co-occurring attributes): Independent per-class Sigmoid + `BCE` (add **Focal Loss** under severe class imbalance)
+
+---
+
+## 3. Object Detection: Faster R-CNN vs. YOLO11 vs. RT-DETR
+
+Object detection jointly predicts **"what" (classification)** and **"where" (bounding box regression)**. Architectures fall into three generations: **Two-Stage**, **One-Stage (YOLO family)**, and **End-to-End Transformer (DETR family)**.
+
+<HtmlBlock caption="Figure 3. Three object detection paradigms and YOLO v1–v11 evolution timeline">
+  <div class="cv1-svg-wrap">
+    <svg viewBox="0 0 860 225" role="img" aria-label="Comparison of 2-stage Faster R-CNN, 1-stage YOLO11, and NMS-free RT-DETR pipelines" class="cv1-svg">
+      <defs>
+        <marker id="cv1-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      {/* Row 1: 2-Stage */}
+      <text x="14" y="24" fill="var(--muted-foreground)" font-size="11.5" font-weight="700">1) Two-Stage (Faster R-CNN)</text>
+      <rect x="14" y="34" width="130" height="40" rx="7" fill="var(--surface)" stroke="var(--border)" />
+      <text x="79" y="58" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">Backbone + FPN</text>
+      <line x1="144" y1="54" x2="180" y2="54" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="186" y="34" width="160" height="40" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="266" y="58" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">RPN (Region Proposals)</text>
+      <line x1="346" y1="54" x2="382" y2="54" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="388" y="34" width="150" height="40" rx="7" fill="var(--surface)" stroke="var(--border)" />
+      <text x="463" y="58" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">RoI Align + Head</text>
+      <line x1="538" y1="54" x2="574" y2="54" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="580" y="34" width="120" height="40" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="640" y="58" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">NMS Post-proc</text>
+      <text x="716" y="58" fill="var(--muted-foreground)" font-size="11">High accuracy / slower</text>
+
+      {/* Row 2: 1-Stage YOLO11 */}
+      <text x="14" y="100" fill="var(--accent)" font-size="11.5" font-weight="700">2) One-Stage (YOLO11 — C3k2 + C2PSA)</text>
+      <rect x="14" y="110" width="170" height="40" rx="7" fill="var(--surface)" stroke="var(--accent)" />
+      <text x="99" y="134" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">C3k2 Backbone + SPPF</text>
+      <line x1="184" y1="130" x2="220" y2="130" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="226" y="110" width="170" height="40" rx="7" fill="var(--surface-subtle)" stroke="var(--accent)" />
+      <text x="311" y="134" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">PANet Neck + C2PSA</text>
+      <line x1="396" y1="130" x2="432" y2="130" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="438" y="110" width="160" height="40" rx="7" fill="var(--surface)" stroke="var(--accent)" />
+      <text x="518" y="134" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">Decoupled Head (DFL)</text>
+      <line x1="598" y1="130" x2="634" y2="130" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="640" y="110" width="102" height="40" rx="7" fill="var(--accent)" />
+      <text x="691" y="134" text-anchor="middle" fill="var(--accent-foreground)" font-size="11.5" font-weight="700">Ultra-Fast</text>
+      <text x="754" y="134" fill="var(--muted-foreground)" font-size="11">Edge-optimal</text>
+
+      {/* Row 3: RT-DETR */}
+      <text x="14" y="174" fill="var(--accent)" font-size="11.5" font-weight="700">3) End-to-End Transformer (RT-DETR — NMS-Free)</text>
+      <rect x="14" y="182" width="150" height="38" rx="7" fill="var(--surface)" stroke="var(--border)" />
+      <text x="89" y="205" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">Backbone (S3–S5)</text>
+      <line x1="164" y1="201" x2="200" y2="201" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="206" y="182" width="190" height="38" rx="7" fill="var(--surface-subtle)" stroke="var(--accent)" />
+      <text x="301" y="205" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">Hybrid Encoder (AIFI+CCFM)</text>
+      <line x1="396" y1="201" x2="432" y2="201" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="438" y="182" width="180" height="38" rx="7" fill="var(--surface)" stroke="var(--border)" />
+      <text x="528" y="205" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">IoU-Aware Query + Decoder</text>
+      <line x1="618" y1="201" x2="654" y2="201" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="660" y="182" width="186" height="38" rx="7" fill="var(--accent)" />
+      <text x="753" y="205" text-anchor="middle" fill="var(--accent-foreground)" font-size="11.5" font-weight="700">Direct Boxes (No NMS)</text>
+    </svg>
+  </div>
+  <figure class="cv1-fig">
+    <img src={img("yolo-evolution-table.png")} alt="Summary table of YOLO evolution from YOLOv1 (2015) to YOLOv11 (2024)" loading="lazy" />
+    <figcaption>YOLO timeline (2015–2024): Progression from anchor-based heads to anchor-free DFL, C3k2/C2PSA blocks, and multi-task support (detect, segment, pose, OBB)</figcaption>
+  </figure>
+</HtmlBlock>
+
+### Key Detection Engineering Details
+- **IoU & Box Regression Losses**: Instead of raw L1/L2 coordinate errors, modern detectors optimize **GIoU, DIoU, or CIoU Loss** to account for box overlap, center distance, and aspect ratio simultaneously.
+- **Eliminating the NMS Bottleneck**: Traditional one-stage detectors pay latency and tuning penalties for Non-Maximum Suppression (NMS). **YOLOv10 (Dual Assignment)** and **RT-DETR (Hungarian Matching)** remove NMS entirely for end-to-end inference.
+- **mAP@0.5 vs. mAP@0.5:0.95**: The COCO benchmark `mAP@0.5:0.95` averages precision across IoU thresholds from 0.50 to 0.95 in 0.05 increments, enforcing tight localization accuracy rather than rough bounding boxes.
+
+---
+
+## 4. Image Segmentation: U-Net, DeepLabV3+, Mask2Former & SAM2
+
+Segmentation is a **dense prediction** problem that assigns a label to every pixel in an image:
+- **Semantic Segmentation**: Assigns the same class ID to all pixels of a category (e.g., road, sky, liver).
+- **Instance Segmentation**: Separates individual objects within the same class (e.g., person 1 vs. person 2).
+- **Panoptic Segmentation**: Unifies semantic background regions (Stuff) and countable foreground instances (Thing).
+
+| Architecture | Core Mechanism | Strengths & Primary Use Cases |
+| :--- | :--- | :--- |
+| **U-Net / nnU-Net** | Symmetric Encoder-Decoder + **Skip Connections** | Recovers fine spatial boundaries lost during downsampling; standard for small datasets and high-precision boundaries (medical, satellite, defect inspection) |
+| **DeepLabV3+** | **Atrous (Dilated) Conv + ASPP** (multi-scale pyramid) | Expands receptive fields without extra parameters; widely used in autonomous driving and urban scenes |
+| **Mask2Former** | **Masked Cross-Attention** query decoder | Unified architecture handling Semantic, Instance, and Panoptic segmentation |
+| **Meta SAM / SAM2** | **Promptable Segmentation + Streaming Memory Bank** | Zero-shot segmentation via point, box, or mask prompts; SAM2 adds Object Pointers for real-time video tracking (up to 6x faster image inference than SAM) |
+
+<HtmlBlock
+  title="U-Net Symmetric Encoder-Decoder Architecture & Biomedical Cell Segmentation"
+  caption="High-resolution feature maps from the contracting path transfer via Copy-and-Crop skip connections to restore sharp boundaries (Source: Ronneberger et al., 2015, arXiv:1505.04597)"
+  badge="Visual"
+>
+  <div class="cv1-img-2">
+    <figure class="cv1-fig">
+      <img
+        src={img("unet-architecture.png")}
+        alt="Original U-Net architecture diagram with 572x572 input, 2x2 max pooling contracting path, 2x2 up-convolution expanding path, and copy-and-crop skip connections"
+        loading="lazy"
+      />
+      <figcaption>Original U-Net structure: Contracting path (feature extraction) linked to expanding path (localization) via gray skip connections</figcaption>
+    </figure>
+    <figure class="cv1-fig">
+      <img
+        src={img("unet-cell-segmentation.jpg")}
+        alt="Phase-contrast microscopy HeLa cell segmentation results comparing predicted colored masks against yellow ground-truth contours"
+        loading="lazy"
+      />
+      <figcaption>HeLa cell segmentation: Separating tightly touching cells with pixel-level color masks vs. ground-truth yellow contours</figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+> **Standard Segmentation Loss Formula:** Under heavy pixel class imbalance, combining **`Cross-Entropy + Dice Loss`** (or **`Focal + Dice Loss`**) outperforms Cross-Entropy alone by jointly optimizing global pixel calibration and small-object boundary overlap (`Dice = 2·TP / (2·TP + FP + FN)`).
+
+---
+
+## Key Takeaways
+
+Designing a modern visual recognition system requires matching four architectural choices to task constraints: **backbone selection (CNN, ConvNeXt, ViT, Swin)**, **transfer learning depth**, **detector paradigm (YOLO11 vs. RT-DETR)**, and **segmentation architecture (U-Net vs. SAM2)**.
+
+<style>{`
+  .cv1-arch-tabs {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem;
+    margin-bottom: 0.85rem;
+  }
+  .cv1-tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.8rem;
+  }
+  .cv1-tab {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--foreground);
+    border-radius: 8px;
+    padding: 0.42rem 0.82rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cv1-tab.is-active {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    border-color: var(--accent);
+  }
+  .cv1-panel {
+    display: none;
+  }
+  .cv1-panel.is-active {
+    display: block;
+  }
+  .cv1-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.65rem;
+  }
+  .cv1-box {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.72rem 0.85rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--foreground);
+  }
+  .cv1-box strong {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--accent);
+    margin-bottom: 0.2rem;
+  }
+  .cv1-img-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.85rem;
+  }
+  .cv1-fig {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem;
+    text-align: center;
+  }
+  .cv1-fig img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    background: #ffffff;
+  }
+  .cv1-fig figcaption {
+    margin-top: 0.55rem;
+    font-size: 0.79rem;
+    line-height: 1.45;
+    color: var(--muted-foreground);
+  }
+  .cv1-svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem;
+    margin-bottom: 0.85rem;
+  }
+  .cv1-svg {
+    display: block;
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+  }
+`}</style>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("cv1-backbone-widget");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = root.querySelectorAll(".cv1-tab");
+    const panels = root.querySelectorAll(".cv1-panel");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        const key = tab.getAttribute("data-bb");
+        tabs.forEach(function (t) {
+          t.classList.toggle("is-active", t === tab);
+        });
+        panels.forEach(function (p) {
+          p.classList.toggle("is-active", p.getAttribute("data-bb-panel") === key);
+        });
+      });
+    });
+  })();
+`} />

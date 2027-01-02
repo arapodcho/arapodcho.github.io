@@ -1,0 +1,14 @@
+---
+import type { GetStaticPaths } from "astro";
+import CategoryPage from "@/pages/categories/[category]/index.astro";
+import { TAXONOMY } from "@/data/taxonomy";
+
+export const getStaticPaths = (() => {
+  return TAXONOMY.map(category => ({
+    params: { category: category.id },
+    props: { category },
+  }));
+}) satisfies GetStaticPaths;
+---
+
+<CategoryPage {...Astro.props} />

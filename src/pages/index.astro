@@ -1,5 +1,4 @@
 ---
-import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import IconRss from "@/assets/icons/IconRss.svg";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
@@ -9,18 +8,19 @@ import Footer from "@/components/Footer.astro";
 import Socials from "@/components/Socials.astro";
 import Card from "@/components/Card.astro";
 import LinkButton from "@/components/LinkButton.astro";
-import { TAXONOMY } from "@/data/taxonomy";
-import { getSortedPosts } from "@/utils/getSortedPosts";
+import { TAXONOMY, getCatDesc, getCatShortLabel } from "@/data/taxonomy";
+import { getLocalePosts, getSiteMeta, isEnglish } from "@/utils/i18nSite";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
 const { site, socials, posts: postsConfig } = config;
 
 const locale = Astro.currentLocale ?? site.lang;
+const en = isEnglish(locale);
+const siteMeta = getSiteMeta(locale);
 const t = useTranslations(locale);
 
-const posts = await getCollection("posts");
-const sortedPosts = getSortedPosts(posts);
+const sortedPosts = await getLocalePosts(locale);
 const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
 const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
 const homePath = getRelativeLocaleUrl(locale, "");
@@ -36,36 +36,56 @@ const seriesMeta = [
     index: "01",
     seriesId: "healthcare-it-guide",
     category: "healthcare",
-    title: "의료 산업·병원 IT·규제 완전 가이드",
-    desc: "의료전달체계, 의료기기·SaMD, HIS·EMR·PACS, 데이터 표준, 인허가·수가·보안",
+    title: en
+      ? "Healthcare Industry, Hospital IT & Regulation Guide"
+      : "의료 산업·병원 IT·규제 완전 가이드",
+    desc: en
+      ? "Care delivery, medical devices & SaMD, HIS·EMR·PACS, data standards, regulatory approval & security"
+      : "의료전달체계, 의료기기·SaMD, HIS·EMR·PACS, 데이터 표준, 인허가·수가·보안",
   },
   {
     index: "02",
     seriesId: "medical-ai-ax-guide",
     category: "medical-ai",
-    title: "의료 AI와 병원 AX 실전 가이드",
-    desc: "의료영상 딥러닝 원리·개발 노하우, 임상 AI 상용화, 쉬운 LLM 입문, 병원 AX",
+    title: en
+      ? "Medical AI & Hospital AX Field Guide"
+      : "의료 AI와 병원 AX 실전 가이드",
+    desc: en
+      ? "Medical imaging deep learning, clinical AI commercialization, accessible LLM guide, and hospital AX"
+      : "의료영상 딥러닝 원리·개발 노하우, 임상 AI 상용화, 쉬운 LLM 입문, 병원 AX",
   },
   {
     index: "03",
     seriesId: "llm-foundations-guide",
     category: "tech-dev",
-    title: "LLM 아키텍처와 추론·파인튜닝 완전 정복",
-    desc: "Transformer·GPT, SFT·RLHF·DPO·양자화, DeepSeek-R1, LoRA·프레임워크",
+    title: en
+      ? "LLM Architecture, Reasoning & Fine-Tuning"
+      : "LLM 아키텍처와 추론·파인튜닝 완전 정복",
+    desc: en
+      ? "Transformer & GPT, SFT·RLHF·DPO & quantization, DeepSeek-R1 reasoning, LoRA & serving frameworks"
+      : "Transformer·GPT, SFT·RLHF·DPO·양자화, DeepSeek-R1, LoRA·프레임워크",
   },
   {
     index: "04",
     seriesId: "enterprise-agent-guide",
     category: "tech-dev",
-    title: "RAG와 실전 AI 에이전트 구축",
-    desc: "Vector RAG·LLM Wiki·GraphRAG, 워크플로우 설계, MCP·SKILL·A2A, 노코드 도구",
+    title: en
+      ? "RAG & Production AI Agent Systems"
+      : "RAG와 실전 AI 에이전트 구축",
+    desc: en
+      ? "Vector RAG·LLM Wiki·GraphRAG, workflow design, MCP·SKILL·A2A protocols, and no-code builders"
+      : "Vector RAG·LLM Wiki·GraphRAG, 워크플로우 설계, MCP·SKILL·A2A, 노코드 도구",
   },
   {
     index: "05",
     seriesId: "computer-vision-guide",
     category: "tech-dev",
-    title: "컴퓨터 비전 딥러닝 아키텍처 & 실전 가이드",
-    desc: "ConvNeXt·ViT·Swin, YOLO11·RT-DETR·SAM2, Diffusion·DiT·VLM, 3D 정합·최적화",
+    title: en
+      ? "Computer Vision Deep Learning & Systems"
+      : "컴퓨터 비전 딥러닝 아키텍처 & 실전 가이드",
+    desc: en
+      ? "ConvNeXt·ViT·Swin, YOLO11·RT-DETR·SAM2, Diffusion·DiT·VLM, and real-time 3D ultrasound fusion"
+      : "ConvNeXt·ViT·Swin, YOLO11·RT-DETR·SAM2, Diffusion·DiT·VLM, 3D 정합·최적화",
   },
 ];
 
@@ -115,15 +135,40 @@ const seriesTracks = seriesMeta.map(item => {
       <h1
         class="text-foreground text-3xl leading-[1.18] font-bold tracking-tight sm:text-5xl"
       >
-        {site.title}
+        {siteMeta.title}
       </h1>
 
       <p
         class="text-muted-foreground mt-4 max-w-2xl text-base leading-relaxed sm:text-lg"
       >
-        <strong class="text-foreground font-semibold">병원 현장의 IT·규제</strong>부터
-        최신 <strong class="text-foreground font-semibold">LLM·에이전트·컴퓨터 비전</strong>까지,
-        복잡한 기술을 그림과 실무의 시선으로 쉽고 명료하게 풀어냅니다.
+        {
+          en ? (
+            <>
+              From{" "}
+              <strong class="text-foreground font-semibold">
+                hospital IT &amp; medical regulations
+              </strong>{" "}
+              to modern{" "}
+              <strong class="text-foreground font-semibold">
+                LLMs, AI agents &amp; computer vision
+              </strong>
+              , complex technologies explained clearly through visuals and
+              hands-on field experience.
+            </>
+          ) : (
+            <>
+              <strong class="text-foreground font-semibold">
+                병원 현장의 IT·규제
+              </strong>
+              부터 최신{" "}
+              <strong class="text-foreground font-semibold">
+                LLM·에이전트·컴퓨터 비전
+              </strong>
+              까지, 복잡한 기술을 그림과 실무의 시선으로 쉽고 명료하게
+              풀어냅니다.
+            </>
+          )
+        }
       </p>
 
       <div class="mt-6 flex flex-wrap items-center gap-3">
@@ -131,14 +176,14 @@ const seriesTracks = seriesMeta.map(item => {
           href={getRelativeLocaleUrl(locale, "topics")}
           class="bg-accent text-accent-foreground hover:bg-accent/90 inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium no-underline transition-colors"
         >
-          <span>분야별 전체 목록</span>
+          <span>{en ? "Browse All Topics" : "분야별 전체 목록"}</span>
           <IconArrowRight class="size-4 rtl:-rotate-180" />
         </LinkButton>
         <LinkButton
           href={getRelativeLocaleUrl(locale, "posts")}
           class="border-border bg-surface text-foreground hover:border-accent hover:text-accent inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-sm font-medium no-underline transition-colors"
         >
-          <span>최신순 전체 글</span>
+          <span>{en ? "Latest Posts" : "최신순 전체 글"}</span>
         </LinkButton>
         <LinkButton
           href={getRelativeLocaleUrl(locale, "html")}
@@ -171,14 +216,17 @@ const seriesTracks = seriesMeta.map(item => {
                   </span>
                 </div>
                 <h2 class="text-foreground group-hover:text-accent mt-1.5 text-sm font-semibold transition-colors">
-                  {area.shortLabel}
+                  {getCatShortLabel(area, locale)}
                 </h2>
                 <p class="text-muted-foreground mt-1 line-clamp-2 text-xs leading-relaxed">
-                  {area.description}
+                  {getCatDesc(area, locale)}
                 </p>
               </div>
               <span class="text-muted-foreground/80 group-hover:text-accent mt-2.5 font-mono text-[10px] transition-colors">
-                {area.subcategories.length}개 세부 주제 &rarr;
+                {en
+                  ? `${area.subcategories.length} subtopics`
+                  : `${area.subcategories.length}개 세부 주제`}{" "}
+                &rarr;
               </span>
             </a>
           ))
@@ -194,14 +242,14 @@ const seriesTracks = seriesMeta.map(item => {
             Series Tracks
           </p>
           <h2 class="mt-0.5 text-2xl font-bold tracking-tight">
-            핵심 연재 시리즈
+            {en ? "Featured Series" : "핵심 연재 시리즈"}
           </h2>
         </div>
         <LinkButton
           href={getRelativeLocaleUrl(locale, "topics")}
           class="text-muted-foreground hover:text-accent text-xs font-medium no-underline transition-colors"
         >
-          전체 목록 보기 &rarr;
+          {en ? "Browse All Topics" : "전체 목록 보기"} &rarr;
         </LinkButton>
       </div>
       <ul class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -218,7 +266,7 @@ const seriesTracks = seriesMeta.map(item => {
                       SERIES {track.index}
                     </span>
                     <span class="border-border bg-surface-subtle text-foreground rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium">
-                      {track.count}편
+                      {en ? `${track.count} parts` : `${track.count}편`}
                     </span>
                   </div>
                   <h3 class="text-foreground group-hover:text-accent text-sm font-bold tracking-tight transition-colors">
@@ -229,7 +277,7 @@ const seriesTracks = seriesMeta.map(item => {
                   </p>
                 </div>
                 <span class="text-accent mt-3 font-mono text-[11px] font-medium">
-                  1편부터 읽기 &rarr;
+                  {en ? "Start Part 1" : "1편부터 읽기"} &rarr;
                 </span>
               </a>
             </li>
@@ -260,7 +308,7 @@ const seriesTracks = seriesMeta.map(item => {
               href={getRelativeLocaleUrl(locale, "topics")}
               class="text-muted-foreground hover:text-accent text-xs font-medium no-underline transition-colors"
             >
-              분야별 목록 보기 &rarr;
+              {en ? "Browse by Topic" : "분야별 목록 보기"} &rarr;
             </LinkButton>
           </div>
           <ul class="grid grid-cols-1 gap-5 sm:grid-cols-2">

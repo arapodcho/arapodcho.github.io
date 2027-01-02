@@ -1,7 +1,9 @@
 ---
 import type { HTMLAttributes } from "astro/types";
+import { getRelativeLocaleUrl } from "astro:i18n";
 import Socials from "./Socials.astro";
 import { useTranslations } from "@/i18n";
+import { isEnglish } from "@/utils/i18nSite";
 import config from "@/config";
 
 type Props = {
@@ -10,10 +12,12 @@ type Props = {
 
 const { noMarginTop = false, class: className, ...attrs } = Astro.props;
 
-const t = useTranslations(Astro.currentLocale);
+const locale = Astro.currentLocale ?? config.site.lang;
+const en = isEnglish(locale);
+const t = useTranslations(locale);
 const currentYear = new Date().getFullYear();
 const rssHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`;
-const privacyHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}privacy/`;
+const privacyHref = getRelativeLocaleUrl(locale, "privacy");
 ---
 
 <footer
@@ -28,7 +32,7 @@ const privacyHref = `${import.meta.env.BASE_URL.replace(/\/?$/, "/")}privacy/`;
         href={privacyHref}
         class="hover:text-accent transition-colors"
       >
-        개인정보처리방침
+        {en ? "Privacy Policy" : "개인정보처리방침"}
       </a>
       <a
         href={rssHref}

@@ -1,0 +1,831 @@
+---
+title: "Medical Devices and Clinical Data Map: Imaging, Biosignals & SaMD"
+pubDatetime: 2027-01-01T10:30:00+09:00
+description: "A visual overview of medical device classes (1–4) and SaMD, X-ray/CT/MRI/ultrasound comparisons, ECG/NIBP biosignals, therapy devices, and clinical data flows."
+tags:
+  - healthcare
+  - medical-devices
+  - samd
+  - imaging
+  - series
+category: "healthcare"
+subcategory: "devices-regulation"
+summary:
+  - "Medical devices encompass both hardware and standalone software intended for diagnosis or treatment (SaMD), classified by risk from Class 1 (notification) to Class 4 (approval)."
+  - "The four core imaging modalities (X-ray, CT, MRI, ultrasound) differ in radiation exposure, soft-tissue contrast, and real-time capability, generating hundreds of MB to several GB of DICOM data per exam."
+  - "Biosignal monitors (ECG, NIBP, SpO2, EEG) produce continuous streaming waveforms, while in vitro diagnostics (IVD) output lab values connected to PACS, LIS, and EMR."
+  - "Healthcare technology is shifting rapidly toward software and connectivity—including DTx, remote patient monitoring (RPM), surgical/physical AI robotics, and BCI."
+audience: "Medical IT & AI newcomers, healthcare planners, engineers, and business leads"
+readingTime: "10 min"
+series: "healthcare-it-guide"
+seriesTitle: "Healthcare Industry, Hospital IT & Regulation Guide"
+seriesOrder: 2
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/medical-devices-and-data-map/${name}`);
+
+Many customers in medical IT and medical AI either **operate or manufacture medical devices**. Because each device works differently and generates distinct **clinical data (large-scale imaging, continuous waveforms, quantitative lab results)**, understanding the equipment clarifies what network, storage, AI, and integration architecture a hospital needs.
+
+> **Developer Deep Dive:** For DICOM file structure, the 4-level hierarchy, and DICOMweb REST API integration details, see [Tech & Development · Medical Data Standards Developer Guide](/en/posts/fhir-dicom-hl7-developer-guide/).
+
+## 1. Domestic Medical & Digital Medical Device Market by the Numbers
+
+South Korea's medical device sector combines a **hardware export surplus** with rapid growth in **software-driven digital medical devices**, led by AI ultrasound and PACS.
+
+<HtmlBlock
+  title="Domestic Medical & Digital Medical Device Indicators (2024–2026 Public Data)"
+  caption="Sources: MFDS 2025 Medical Device Production/Export/Import Report (May 2026), Digital Medical Device Output (2024), DTx & Cumulative Approvals (Jul 2025)"
+>
+  <div class="mdm-kpi-grid">
+    <style>{`
+      .mdm-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 0.75rem;
+      }
+      .mdm-kpi-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.9rem 1rem;
+      }
+      .mdm-kpi-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--muted-foreground);
+      }
+      .mdm-kpi-val {
+        margin-top: 0.25rem;
+        font-size: 1.42rem;
+        font-weight: 800;
+        color: var(--accent);
+        line-height: 1.2;
+      }
+      .mdm-kpi-sub {
+        margin-top: 0.3rem;
+        font-size: 0.76rem;
+        color: var(--foreground);
+        line-height: 1.45;
+      }
+    `}</style>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">Domestic Device Market (2025)</div>
+      <div class="mdm-kpi-val">KRW 11.9T</div>
+      <div class="mdm-kpi-sub">+12.6% YoY growth</div>
+    </div>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">Production / Export (2025)</div>
+      <div class="mdm-kpi-val">12.4T / 7.6T</div>
+      <div class="mdm-kpi-sub">Exports USD 5.37B · 6 consecutive years of trade surplus</div>
+    </div>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">Digital Device Output (2024)</div>
+      <div class="mdm-kpi-val">KRW 547.2B</div>
+      <div class="mdm-kpi-sub">+32.4% YoY (Exports +45.4%) · #1 AI ultrasound, #2 PACS</div>
+    </div>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">Cumulative Digital Approvals</div>
+      <div class="mdm-kpi-val">388 cases</div>
+      <div class="mdm-kpi-sub">From first approval in 2017 through July 2025</div>
+    </div>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">DTx Approvals</div>
+      <div class="mdm-kpi-val">9 cases</div>
+      <div class="mdm-kpi-sub">As of July 2025 · SW therapy for insomnia, depression, etc.</div>
+    </div>
+    <div class="mdm-kpi-card">
+      <div class="mdm-kpi-label">Innovative Device Designations</div>
+      <div class="mdm-kpi-val">133 total</div>
+      <div class="mdm-kpi-sub">45 designated in 2025 alone (heavy AI &amp; big-data share)</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. Legal Definition, Risk Classes (1–4), and SaMD Criteria
+
+Under Article 2 of the Medical Devices Act, a medical device is any instrument, machine, apparatus, material, or **software** used to **diagnose, treat, alleviate, cure, or prevent** disease or injury, **examine, replace, or modify** anatomical structures or functions, or control pregnancy. For IT teams, the critical rule is that **standalone software without hardware qualifies as a medical device (SaMD, Software as a Medical Device)** whenever it serves a clinical purpose.
+
+<HtmlBlock
+  title="Medical Device Risk Classes (1–4) and SaMD Classification Matrix"
+  caption="Regulatory scope depends on intended use (clinical diagnosis/treatment vs. hospital administration) rather than AI technology type"
+>
+  <div class="mdm-svg-wrap">
+    <style>{`
+      .mdm-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .mdm-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+    `}</style>
+    <svg viewBox="0 0 820 270" role="img" aria-label="Medical device risk spectrum from Class 1 to Class 4 and SaMD vs non-device distinction">
+      <text x="16" y="28" font-size="12" font-weight="700" fill="var(--accent)" letter-spacing="0.04em">RISK &amp; REGULATORY REVIEW SPECTRUM</text>
+
+      <rect x="16" y="42" width="186" height="118" rx="12" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" />
+      <rect x="30" y="56" width="58" height="22" rx="6" fill="var(--surface)" stroke="var(--border)" />
+      <text x="59" y="71" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Class 1</text>
+      <text x="98" y="71" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">Notification</text>
+      <text x="30" y="98" font-size="12" font-weight="700" fill="var(--foreground)">Minimal Risk</text>
+      <text x="30" y="118" font-size="10.5" fill="var(--muted-foreground)">Surgical scissors, bandages,</text>
+      <text x="30" y="135" font-size="10.5" fill="var(--muted-foreground)">medical exam gloves</text>
+
+      <rect x="216" y="42" width="186" height="118" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <rect x="230" y="56" width="58" height="22" rx="6" fill="var(--surface-subtle)" stroke="var(--accent)" />
+      <text x="259" y="71" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">Class 2</text>
+      <text x="296" y="71" font-size="10.5" font-weight="700" fill="var(--accent)">Cert. (some Appr.)</text>
+      <text x="230" y="98" font-size="12" font-weight="700" fill="var(--foreground)">Low Potential Risk</text>
+      <text x="230" y="118" font-size="10.5" fill="var(--muted-foreground)">BP monitors, ultrasound,</text>
+      <text x="230" y="135" font-size="10.5" fill="var(--muted-foreground)">many imaging analysis SW</text>
+
+      <rect x="416" y="42" width="186" height="118" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <rect x="430" y="56" width="58" height="22" rx="6" fill="var(--accent)" />
+      <text x="459" y="71" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-foreground)">Class 3</text>
+      <text x="498" y="71" font-size="10.5" font-weight="700" fill="var(--accent)">Approval</text>
+      <text x="430" y="98" font-size="12" font-weight="700" fill="var(--foreground)">Moderate Risk</text>
+      <text x="430" y="118" font-size="10.5" fill="var(--muted-foreground)">Ventilators, AI diagnostic aids,</text>
+      <text x="430" y="135" font-size="10.5" fill="var(--muted-foreground)">digital therapeutics (DTx)</text>
+
+      <rect x="616" y="42" width="188" height="118" rx="12" fill="var(--surface-subtle)" stroke="var(--accent)" stroke-width="2" />
+      <rect x="630" y="56" width="58" height="22" rx="6" fill="var(--accent)" />
+      <text x="659" y="71" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-foreground)">Class 4</text>
+      <text x="698" y="71" font-size="10.5" font-weight="700" fill="var(--accent)">Approval</text>
+      <text x="630" y="98" font-size="12" font-weight="700" fill="var(--foreground)">High Risk</text>
+      <text x="630" y="118" font-size="10.5" fill="var(--muted-foreground)">Cardiac pacemakers,</text>
+      <text x="630" y="135" font-size="10.5" fill="var(--muted-foreground)">artificial heart valves, implants</text>
+
+      <rect x="16" y="180" width="386" height="74" rx="12" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="34" y="205" font-size="12" font-weight="700" fill="var(--foreground)">Non-Device SW (Admin &amp; Operations)</text>
+      <text x="34" y="226" font-size="10.5" fill="var(--muted-foreground)">Booking call centers, OR scheduling, hospital guidance &amp; admin</text>
+      <text x="34" y="243" font-size="10.5" font-weight="600" fill="var(--accent)">→ No diagnostic/treatment role · faster hospital deployment</text>
+
+      <rect x="416" y="180" width="388" height="74" rx="12" fill="var(--accent)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="434" y="205" font-size="12" font-weight="700" fill="var(--accent-foreground)">Medical Device SW (SaMD · Digital Medical Device)</text>
+      <text x="434" y="226" font-size="10.5" fill="var(--accent-foreground)">Lesion detection/CAD, draft radiology report AI, DTx apps</text>
+      <text x="434" y="243" font-size="10.5" font-weight="700" fill="var(--accent-foreground)">→ Subject to MFDS review &amp; Digital Medical Products Act</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+> **Practical Caution**: Even with identical deep learning or LLM models, if the **Intended Use** is *"estimating disease probability to assist diagnosis,"* it is a medical device; if it is *"organizing appointments, schedules, or administrative notes,"* it is generally a non-device. Always check MFDS classification criteria at the start of product planning.
+
+<HtmlBlock
+  title="Overview of 10 Representative Medical Device Categories"
+  caption="Conceptual illustration of major hospital medical devices"
+>
+  <div class="mdm-full-img">
+    <style>{`
+      .mdm-full-img img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        background: #ffffff;
+        border: 1px solid var(--border);
+      }
+      .mdm-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+        gap: 0.65rem;
+        margin-top: 0.2rem;
+      }
+      .mdm-media-item {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .mdm-media-frame {
+        background: #0d1117;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+      }
+      .mdm-media-frame.is-light {
+        background: #ffffff;
+      }
+      .mdm-media-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .mdm-media-cap {
+        padding: 0.45rem 0.6rem;
+        font-size: 0.75rem;
+        line-height: 1.4;
+        color: var(--muted-foreground);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.35rem;
+      }
+      .mdm-gif-badge {
+        flex-shrink: 0;
+        display: inline-block;
+        padding: 0.08rem 0.4rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+      }
+    `}</style>
+    <img src={img("devices-overview.png")} alt="Illustration of 10 major medical device categories: CT, MRI, X-ray, ultrasound, patient monitor, surgical robot, endoscope, IVD, wearables, and SaMD/DTx" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+---
+
+## 3. Comparison of the 4 Core Imaging Modalities (X-ray · CT · MRI · Ultrasound)
+
+The four most widely used modalities in radiology and screening centers differ in **physical principle, radiation exposure, real-time capability, and primary clinical roles**. Select each tab below to compare device traits and data characteristics.
+
+<HtmlBlock
+  title="Interactive Comparison of the 4 Core Medical Imaging Modalities"
+  caption="Each exam produces hundreds of MB to several GB of DICOM data, driving PACS, storage, and imaging AI demand"
+>
+  <div class="mdm-mod" id="mdm-modalities">
+    <style>{`
+      .mdm-mod {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .mdm-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .mdm-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .mdm-tab:hover {
+        border-color: var(--accent);
+      }
+      .mdm-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .mdm-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1.1rem 1.2rem;
+        display: grid;
+        gap: 0.85rem;
+      }
+      .mdm-card[hidden] {
+        display: none;
+      }
+      .mdm-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .mdm-card-title {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: var(--foreground);
+      }
+      .mdm-pill {
+        display: inline-block;
+        padding: 0.18rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.73rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+      }
+      .mdm-pill-safe {
+        display: inline-block;
+        padding: 0.18rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.73rem;
+        font-weight: 700;
+        background: var(--surface);
+        color: var(--accent);
+        border: 1px solid var(--accent);
+      }
+      .mdm-principle {
+        margin: 0;
+        font-size: 0.88rem;
+        line-height: 1.6;
+        color: var(--foreground);
+      }
+      .mdm-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.7rem;
+      }
+      .mdm-subbox {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        padding: 0.75rem 0.9rem;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--foreground);
+      }
+      .mdm-subbox strong {
+        display: block;
+        margin-bottom: 0.25rem;
+        font-size: 0.76rem;
+        color: var(--accent);
+      }
+    `}</style>
+
+    <div class="mdm-tabs" role="tablist" aria-label="Imaging Modality Selector">
+      <button type="button" class="mdm-tab" role="tab" aria-selected="true" data-mdm-mod="xray">X-ray (DR)</button>
+      <button type="button" class="mdm-tab" role="tab" aria-selected="false" data-mdm-mod="ct">CT</button>
+      <button type="button" class="mdm-tab" role="tab" aria-selected="false" data-mdm-mod="mri">MRI</button>
+      <button type="button" class="mdm-tab" role="tab" aria-selected="false" data-mdm-mod="us">Ultrasound (US)</button>
+    </div>
+
+    <div class="mdm-card" data-mdm-mod-panel="xray">
+      <div class="mdm-card-head">
+        <span class="mdm-card-title">X-ray (Digital Radiography)</span>
+        <span class="mdm-pill">Low Radiation · 2D Projection</span>
+      </div>
+      <p class="mdm-principle"><strong>Principle</strong>: Electromagnetic X-rays pass through the body onto a digital detector, forming a single superimposed image based on tissue absorption—dense bone appears bright while air-filled lungs appear dark.</p>
+      <div class="mdm-two-col">
+        <div class="mdm-subbox"><strong>Strengths &amp; Primary Uses</strong>Fastest, lowest-cost first-line exam. Chest X-ray (lungs/heart), fractures/orthopedics, mammography, and C-arm fluoroscopy.</div>
+        <div class="mdm-subbox"><strong>Limits &amp; Data Profile</strong>Low soft-tissue contrast and 3D overlap. Single high-resolution 2D DICOM images make it the most active area for high-volume screening AI.</div>
+      </div>
+      <div class="mdm-media-grid">
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("xray-mammography.png")} alt="Sample mammography X-ray image" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Mammography</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("xray-dental.png")} alt="Sample dental panoramic X-ray image" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Dental Panoramic X-ray</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("xray-fluoroscopy.gif")} alt="Animated continuous X-ray fluoroscopy GIF" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Continuous Fluoroscopy</span><span class="mdm-gif-badge">GIF</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="mdm-card" data-mdm-mod-panel="ct" hidden>
+      <div class="mdm-card-head">
+        <span class="mdm-card-title">CT (Computed Tomography)</span>
+        <span class="mdm-pill">Higher Radiation · 3D Cross-Section</span>
+      </div>
+      <p class="mdm-principle"><strong>Principle</strong>: An X-ray tube and detector rotate 360° around the patient as the table translates, computationally reconstructing cross-sectional 3D slices. Contrast agents sharpen vascular and tumor boundaries.</p>
+      <div class="mdm-two-col">
+        <div class="mdm-subbox"><strong>Strengths &amp; Primary Uses</strong>Rapid 3D internal visualization; compatible with metallic implants (e.g., artificial joints). Chest, abdomen, spine, cancer screening (338.7 exams/1,000 in Korea, highest in OECD).</div>
+        <div class="mdm-subbox"><strong>Limits &amp; Data Profile</strong>Higher radiation dose than X-ray. Hundreds of slices per study drive major demand for PACS storage, bandwidth, and 3D imaging AI.</div>
+      </div>
+      <div class="mdm-media-grid">
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("ct-scan-360.gif")} alt="Animated 360-degree CT rotation scan principle GIF" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>CT 360° Rotation Principle</span><span class="mdm-gif-badge">GIF</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("ct-chest-slices.gif")} alt="Chest CT axial slice scroll animation GIF" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Chest CT Slice Scroll</span><span class="mdm-gif-badge">GIF</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("ct-chest-mpr.jpeg")} alt="Chest CT multi-planar reconstruction (Axial, Coronal, Sagittal)" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Multi-Planar (Axial·Coronal·Sagittal)</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("ct-cervical-3d.jpeg")} alt="Cervical spine CT 3D volume reconstruction and sagittal view" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Cervical Spine 3D CT</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="mdm-card" data-mdm-mod-panel="mri" hidden>
+      <div class="mdm-card-head">
+        <span class="mdm-card-title">MRI (Magnetic Resonance Imaging)</span>
+        <span class="mdm-pill-safe">No Radiation · High Soft-Tissue Detail</span>
+      </div>
+      <p class="mdm-principle"><strong>Principle</strong>: A strong magnetic field aligns hydrogen protons in the body; radiofrequency (RF) pulses (T1/T2) excite them, and emitted signals are spatially encoded via X/Y/Z gradient coils.</p>
+      <div class="mdm-two-col">
+        <div class="mdm-subbox"><strong>Strengths &amp; Primary Uses</strong>Zero ionizing radiation with superior multi-plane soft-tissue detail. Brain, nerves, muscles/ligaments/discs, and abdominal oncology.</div>
+        <div class="mdm-subbox"><strong>Limits &amp; Data Profile</strong>Long scan time, narrow bore, acoustic noise, and contraindications for certain metallic implants. Generates large multi-sequence 3D volumes.</div>
+      </div>
+      <div class="mdm-media-grid">
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("mri-abdomen-c.png")} alt="Abdominal liver MRI contrast sequence C sample" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Abdominal (Liver) MRI Seq. 1</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("mri-abdomen-d.png")} alt="Abdominal liver MRI contrast sequence D sample" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Abdominal (Liver) MRI Seq. 2</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="mdm-card" data-mdm-mod-panel="us" hidden>
+      <div class="mdm-card-head">
+        <span class="mdm-card-title">Ultrasound (Sonography)</span>
+        <span class="mdm-pill-safe">No Radiation · Real-Time Imaging</span>
+      </div>
+      <p class="mdm-principle"><strong>Principle</strong>: High-frequency sound waves enter the body and reflect, absorb, or refract off organs to render live images. Doppler mode visualizes blood flow velocity and direction.</p>
+      <div class="mdm-two-col">
+        <div class="mdm-subbox"><strong>Strengths &amp; Primary Uses</strong>Safe, low-cost, and real-time. Obstetrics (fetal), cardiology (echocardiography), abdomen (liver/kidney), thyroid, and biopsy needle guidance.</div>
+        <div class="mdm-subbox"><strong>Limits &amp; Data Profile</strong>Poor penetration through bone or air-filled lungs. High operator dependence drives strong demand for auto-measurement, live detection, and image-enhancement AI (#1 digital device output).</div>
+      </div>
+      <div class="mdm-media-grid">
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("us-biopsy.gif")} alt="Real-time ultrasound biopsy needle guidance GIF" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Real-Time Biopsy Guidance</span><span class="mdm-gif-badge">GIF</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame"><img src={img("us-fetal-2d.gif")} alt="2D real-time fetal ultrasound motion GIF" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>2D Real-Time Fetal Ultrasound</span><span class="mdm-gif-badge">GIF</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initMdmModalities() {
+    const root = document.getElementById("mdm-modalities");
+    if (!root) return;
+    const tabs = root.querySelectorAll("[data-mdm-mod]");
+    const panels = root.querySelectorAll("[data-mdm-mod-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-mdm-mod");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-mdm-mod-panel") === key) {
+            p.removeAttribute("hidden");
+          } else {
+            p.setAttribute("hidden", "");
+          }
+        });
+      });
+    });
+  })();
+`}
+/>
+
+<HtmlBlock
+  title="Clinical Imaging & Biosignal Samples (X-ray vs. CT · Anonymized DICOM)"
+  caption="Sources: Processed anonymized pydicom public test samples and X-ray vs. CT reference comparison (not for diagnostic use)"
+>
+  <div class="mdm-media-grid">
+    <figure class="mdm-media-item">
+      <div class="mdm-media-frame is-light"><img src={img("clinical-samples.png")} alt="Sample CT, MRI, Doppler ultrasound images and ECG biosignal waveform" loading="lazy" /></div>
+      <figcaption class="mdm-media-cap"><span>CT · MRI · Doppler US · ECG (Anonymized DICOM)</span></figcaption>
+    </figure>
+    <figure class="mdm-media-item">
+      <div class="mdm-media-frame is-light"><img src={img("xray-vs-ct-foot.png")} alt="Comparison of superimposed foot X-ray vs. 3D cross-sectional CT" loading="lazy" /></div>
+      <figcaption class="mdm-media-cap"><span>X-ray (2D Projection) vs. CT (Slice Separation)</span></figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+### Specialized Medical Imaging Modalities
+
+| Modality | Core Principle | Primary Clinical Use |
+| :--- | :--- | :--- |
+| **PET/CT** | Visualizes glucose metabolism via radiotracers | Whole-body cancer detection, staging, and metastasis checks |
+| **fMRI** | Tracks localized increases in blood oxygenation | Brain function and activity region mapping |
+| **Endoscopy** | Optical camera directly captures internal surfaces | Mucosal lesion inspection in GI tract (stomach, colon) |
+| **Digital Pathology (WSI)** | Ultra-high-resolution scanning of glass microscope slides | Cellular/tissue malignancy diagnosis and telepathology |
+| **Fundus Camera / OCT** | Captures retinal vasculature and cross-sectional layers | Ophthalmology screening (diabetic retinopathy, glaucoma) |
+
+---
+
+## 4. Clinical Data Map: From Medical Devices to Hospital IT
+
+Medical devices are the **origin point of clinical data**. Mapping which equipment produces which data format—and where it lands—clarifies exactly where hospital IT and AI systems connect.
+
+<HtmlBlock
+  title="6 Medical Device Domains Mapped to Clinical Data and Hospital IT"
+  caption="Flow of imaging, waveforms, lab values, and logs into PACS, monitoring servers, LIS, EMR, and cloud AI platforms"
+>
+  <div class="mdm-svg-wrap">
+    <svg viewBox="0 0 820 330" role="img" aria-label="Map connecting 6 medical device categories to their generated clinical data and hospital IT systems">
+      <defs>
+        <marker id="mdm-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      <text x="16" y="24" font-size="11.5" font-weight="700" fill="var(--muted-foreground)">1. Medical Device (Data Source)</text>
+      <text x="292" y="24" font-size="11.5" font-weight="700" fill="var(--muted-foreground)">2. Generated Data Profile</text>
+      <text x="562" y="24" font-size="11.5" font-weight="700" fill="var(--accent)">3. Hospital IT &amp; AI Touchpoint</text>
+
+      <rect x="16" y="38" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="62" font-size="11.5" font-weight="700" fill="var(--foreground)">Imaging (X-ray·CT·MRI·US)</text>
+      <rect x="292" y="38" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="306" y="62" font-size="11.5" fill="var(--foreground)">DICOM · 100s MB to GBs</text>
+      <rect x="562" y="38" width="242" height="40" rx="8" fill="var(--accent)" />
+      <text x="576" y="62" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">PACS · Storage · Imaging AI</text>
+      <line x1="252" y1="58" x2="288" y2="58" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="58" x2="558" y2="58" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+
+      <rect x="16" y="86" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="110" font-size="11.5" font-weight="700" fill="var(--foreground)">Biosignals / Monitors (ECG·NIBP)</text>
+      <rect x="292" y="86" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="306" y="110" font-size="11.5" fill="var(--foreground)">Live waveforms &amp; alerts</text>
+      <rect x="562" y="86" width="242" height="40" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="576" y="110" font-size="11.5" font-weight="700" fill="var(--accent)">Wi-Fi/5G · RPM · Predictive AI</text>
+      <line x1="252" y1="106" x2="288" y2="106" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="106" x2="558" y2="106" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+
+      <rect x="16" y="134" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="158" font-size="11.5" font-weight="700" fill="var(--foreground)">Therapy / Surgery (Robot·RT)</text>
+      <rect x="292" y="134" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="306" y="158" font-size="11.5" fill="var(--foreground)">Surgical video &amp; control logs</text>
+      <rect x="562" y="134" width="242" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="576" y="158" font-size="11.5" font-weight="700" fill="var(--foreground)">Video Archive · OR Scheduling</text>
+      <line x1="252" y1="154" x2="288" y2="154" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="154" x2="558" y2="154" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+
+      <rect x="16" y="182" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="206" font-size="11.5" font-weight="700" fill="var(--foreground)">In Vitro Diagnostics (IVD·PCR)</text>
+      <rect x="292" y="182" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="306" y="206" font-size="11.5" fill="var(--foreground)">Quantitative lab values &amp; reports</text>
+      <rect x="562" y="182" width="242" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="576" y="206" font-size="11.5" font-weight="700" fill="var(--foreground)">LIS Link · Remote Quality Control</text>
+      <line x1="252" y1="202" x2="288" y2="202" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="202" x2="558" y2="202" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+
+      <rect x="16" y="230" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="254" font-size="11.5" font-weight="700" fill="var(--foreground)">Dental (Implants·Scanner·CBCT)</text>
+      <rect x="292" y="230" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="306" y="254" font-size="11.5" fill="var(--foreground)">3D scan meshes &amp; dental CT</text>
+      <rect x="562" y="230" width="242" height="40" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="576" y="254" font-size="11.5" font-weight="700" fill="var(--foreground)">Digital Dentistry · 3D CAD/Print</text>
+      <line x1="252" y1="250" x2="288" y2="250" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="250" x2="558" y2="250" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+
+      <rect x="16" y="278" width="236" height="40" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="30" y="302" font-size="11.5" font-weight="700" fill="var(--accent)">Digital Devices (SaMD·DTx)</text>
+      <rect x="292" y="278" width="230" height="40" rx="8" fill="var(--surface-subtle)" stroke="var(--accent)" />
+      <text x="306" y="302" font-size="11.5" fill="var(--foreground)">AI inference &amp; patient app logs</text>
+      <rect x="562" y="278" width="242" height="40" rx="8" fill="var(--accent)" />
+      <text x="576" y="302" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">EMR (FHIR) · Cloud · PHR Link</text>
+      <line x1="252" y1="298" x2="288" y2="298" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+      <line x1="522" y1="298" x2="558" y2="298" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#mdm-arr)" />
+    </svg>
+  </div>
+</HtmlBlock>
+
+---
+
+## 5. Biosignal Monitoring, Therapeutic/Implantable Devices, and Next-Gen Tech
+
+Beyond imaging, clinical care relies on real-time vital sign monitors, targeted therapeutic systems, and emerging connected devices. Select each tab to explore their principles and representative examples.
+
+<HtmlBlock
+  title="Biosignal, Therapeutic/Implantable, and Next-Gen Medical Technology Explorer"
+  caption="Conceptual diagrams of ECG P-QRS-T waveforms and NIBP oscillometric blood pressure measurement"
+>
+  <div class="mdm-explore" id="mdm-explore">
+    <style>{`
+      .mdm-explore {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .mdm-ex-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .mdm-ex-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .mdm-ex-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .mdm-ex-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+        display: grid;
+        gap: 0.85rem;
+      }
+      .mdm-ex-panel[hidden] {
+        display: none;
+      }
+      .mdm-item-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.65rem;
+      }
+      .mdm-item {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.8rem 0.95rem;
+      }
+      .mdm-item-name {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .mdm-item-desc {
+        margin-top: 0.3rem;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+      .mdm-wave-wrap {
+        width: 100%;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.6rem;
+      }
+      .mdm-wave-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 560px;
+        height: auto;
+      }
+    `}</style>
+
+    <div class="mdm-ex-tabs" role="tablist" aria-label="Medical Technology Category">
+      <button type="button" class="mdm-ex-tab" role="tab" aria-selected="true" data-mdm-ex="bio">1. Biosignals (ECG·NIBP)</button>
+      <button type="button" class="mdm-ex-tab" role="tab" aria-selected="false" data-mdm-ex="therapy">2. Oncology &amp; Implants</button>
+      <button type="button" class="mdm-ex-tab" role="tab" aria-selected="false" data-mdm-ex="next">3. Next-Gen (DTx·RPM·BCI)</button>
+    </div>
+
+    <div class="mdm-ex-panel" data-mdm-ex-panel="bio">
+      <div class="mdm-wave-wrap">
+        <svg viewBox="0 0 640 120" role="img" aria-label="ECG P-QRS-T waveform and NIBP cuff pressure oscillation diagram">
+          <rect x="8" y="8" width="300" height="104" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="20" y="26" font-size="11" font-weight="700" fill="var(--accent)">ECG — P-QRS-T Waveform</text>
+          <path d="M 24 72 L 62 72 Q 74 58 84 72 L 106 72 L 114 82 L 126 32 L 138 92 L 146 72 L 170 72 Q 186 52 204 72 L 240 72 L 248 82 L 260 32 L 272 92 L 280 72 L 296 72" fill="none" stroke="var(--accent)" stroke-width="2.2" />
+          <text x="72" y="99" font-size="10" fill="var(--muted-foreground)">P</text>
+          <text x="115" y="102" font-size="10" font-weight="700" fill="var(--foreground)">QRS</text>
+          <text x="184" y="99" font-size="10" fill="var(--muted-foreground)">T</text>
+
+          <rect x="332" y="8" width="300" height="104" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="344" y="26" font-size="11" font-weight="700" fill="var(--accent)">NIBP — Cuff Deflation + Oscillations</text>
+          <line x1="352" y1="38" x2="612" y2="96" stroke="var(--muted-foreground)" stroke-width="1.6" stroke-dasharray="4 3" />
+          <path d="M 352 84 L 382 84 L 392 78 L 402 84 L 414 70 L 424 84 L 436 58 L 446 84 L 458 52 L 468 84 L 480 62 L 490 84 L 502 74 L 512 84 L 524 80 L 534 84 L 612 84" fill="none" stroke="var(--accent)" stroke-width="2" />
+          <text x="400" y="48" font-size="10" font-weight="700" fill="var(--foreground)">Systolic</text>
+          <text x="498" y="66" font-size="10" font-weight="700" fill="var(--foreground)">Diastolic</text>
+        </svg>
+      </div>
+      <div class="mdm-media-grid">
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame is-light"><img src={img("ecg-holter.jpeg")} alt="Holter portable ECG monitor electrode placement diagram" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>Holter Long-Term ECG Lead Placement</span></figcaption>
+        </figure>
+        <figure class="mdm-media-item">
+          <div class="mdm-media-frame is-light"><img src={img("nibp-oscillometric.png")} alt="Graph of NIBP cuff pressure deflation and arterial oscillation amplitude" loading="lazy" /></div>
+          <figcaption class="mdm-media-cap"><span>NIBP Cuff Pressure &amp; Oscillation Principle</span></figcaption>
+        </figure>
+      </div>
+      <div class="mdm-item-grid">
+        <div class="mdm-item">
+          <div class="mdm-item-name">ECG &amp; Holter Monitor</div>
+          <div class="mdm-item-desc">Measures cardiac electrical signals (P-QRS-T) via 12-lead electrodes. Compact wearable Holter patches monitor arrhythmias over extended periods.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">NIBP (Non-Invasive Blood Pressure)</div>
+          <div class="mdm-item-desc">Gradually deflates a cuff while a pressure sensor tracks arterial pulse oscillations to compute systolic and diastolic pressures automatically.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">EEG · EMG · SpO2</div>
+          <div class="mdm-item-desc">Quantifies neurological, muscular, and respiratory status via brainwaves (EEG), muscle activity (EMG), and optical blood oxygen saturation (SpO2).</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">Patient Monitor</div>
+          <div class="mdm-item-desc">Continuously collects ECG, SpO2, BP, and temperature with threshold alerts—serving as the data foundation for cardiac-arrest prediction AI.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mdm-ex-panel" data-mdm-ex-panel="therapy" hidden>
+      <div class="mdm-item-grid">
+        <div class="mdm-item">
+          <div class="mdm-item-name">Radiotherapy &amp; Gamma Knife</div>
+          <div class="mdm-item-desc">Delivers focused high-energy radiation (gamma, X-ray, proton) to damage and destroy tumor DNA while sparing surrounding tissue.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">HIFU (High-Intensity Focused Ultrasound)</div>
+          <div class="mdm-item-desc">Concentrates ultrasound energy at a single focal point to thermally ablate tumors, guided by real-time MRI thermometry.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">RFA (Radiofrequency Ablation)</div>
+          <div class="mdm-item-desc">Inserts an electrode needle into the tumor core to ablate it with heat, guided by real-time ultrasound fused with CT/MRI.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">Cardiac Pacemaker</div>
+          <div class="mdm-item-desc">A representative Class 4 implantable device that detects abnormal heart rhythms and delivers electrical pulses to maintain normal beats.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">DBS (Deep Brain Stimulation)</div>
+          <div class="mdm-item-desc">An implantable neurostimulator delivering precise electrical pulses to targeted brain regions for Parkinson's and movement disorders.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">Cochlear Implant</div>
+          <div class="mdm-item-desc">Converts external sound into electrical signals that directly stimulate auditory nerve electrodes inside the cochlea.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mdm-ex-panel" data-mdm-ex-panel="next" hidden>
+      <div class="mdm-item-grid">
+        <div class="mdm-item">
+          <div class="mdm-item-name">Digital Therapeutics (DTx)</div>
+          <div class="mdm-item-desc">Evidence-based software treating conditions such as insomnia and depression, with dedicated prescription and assessment fee pathways (9 approved as of Jul 2025).</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">Remote Monitoring &amp; Wearables (RPM)</div>
+          <div class="mdm-item-desc">ECG patches and continuous glucose monitors (CGM) extend care beyond hospital walls, converging with telemedicine and integrated care policies.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">Precision Medicine &amp; Genomics</div>
+          <div class="mdm-item-desc">Combines genomic sequencing with clinical records for tailored therapy, requiring high-throughput GPU and storage infrastructure.</div>
+        </div>
+        <div class="mdm-item">
+          <div class="mdm-item-name">Robotics, Physical AI &amp; BCI</div>
+          <div class="mdm-item-desc">Spans surgical, rehabilitation, and hospital logistics robots as well as brain-computer interfaces (BCI) and EMG-controlled prosthetics.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initMdmExplore() {
+    const root = document.getElementById("mdm-explore");
+    if (!root) return;
+    const tabs = root.querySelectorAll("[data-mdm-ex]");
+    const panels = root.querySelectorAll("[data-mdm-ex-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-mdm-ex");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-mdm-ex-panel") === key) {
+            p.removeAttribute("hidden");
+          } else {
+            p.setAttribute("hidden", "");
+          }
+        });
+      });
+    });
+  })();
+`}
+/>
+
+---
+
+## Core Summary
+
+Medical devices are expanding from **hardware-centric equipment (imaging, biosignals, therapy, IVD)** toward **software- and connectivity-driven products (SaMD, DTx, wearables, physical AI)**. Understanding the volume, latency, and format of the data each device generates makes it clear what hospital IT infrastructure and AI workflows are required.
+
+> **Reference & Sources**: Statistics, regulatory frameworks, and device classifications are generalized from public **2025–2026 sources** (MFDS, MOHW, Medical Devices Act Art. 2, Digital Medical Products Act, OECD Health Statistics 2026). Because risk classes and rules depend on intended use and updated notices, always consult official MFDS guidance for formal reviews.

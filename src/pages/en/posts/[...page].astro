@@ -1,0 +1,13 @@
+---
+import type { GetStaticPaths } from "astro";
+import PostsPage from "@/pages/posts/[...page].astro";
+import { getLocalePosts } from "@/utils/i18nSite";
+import config from "@/config";
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const sorted = (await getLocalePosts("en")).filter(({ data }) => !data.draft);
+  return paginate(sorted, { pageSize: config.posts.perPage });
+}) satisfies GetStaticPaths;
+---
+
+<PostsPage {...Astro.props} />

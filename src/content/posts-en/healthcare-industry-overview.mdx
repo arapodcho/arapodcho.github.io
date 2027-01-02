@@ -1,0 +1,917 @@
+---
+title: "What Makes Healthcare Different: Structure, Delivery & Decisions"
+pubDatetime: 2027-01-01T10:00:00+09:00
+description: "A visual guide to South Korea's healthcare structure, hospital IT decision-making by tier, six core industry ecosystems, and B2B market entry strategy."
+tags:
+  - healthcare
+  - industry
+  - hospital-it
+  - b2b
+  - series
+category: "healthcare"
+subcategory: "industry-biz"
+summary:
+  - "Healthcare is a regulated, public-insurance-driven industry where the user (clinician), buyer (hospital leadership), payer (NHIS/patient), and regulator (MOHW/MFDS/HIRA) are structurally separated."
+  - "Hospitals make IT investment decisions in only three languages: revenue up (reimbursement), cost down (time and staff), and risk down (safety, security, and certification)."
+  - "In South Korea, IT governance and procurement vary sharply by facility tier (47 tertiary hospitals to 37,514 clinics), and a single tertiary hospital contract typically involves 5–8 departments."
+  - "B2B success depends on ecosystem partnerships with EMR, medical AI, and device vendors, staged rollouts (PoC → pilot → scale), and upfront compliance and security design."
+audience: "Healthcare IT & business planners, B2B engineers and sales newcomers"
+readingTime: "10 min"
+series: "healthcare-it-guide"
+seriesTitle: "Healthcare Industry, Hospital IT & Regulation Guide"
+seriesOrder: 1
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+
+Entering the healthcare and medical IT market presents barriers that rarely appear in general B2B software. Even with strong technology and enthusiastic clinician feedback, missing a single piece of **reimbursement, budget, security, or governance** can stall a deal indefinitely. Here is how money, rules, core statistics, hospital tier decision-making, and B2B entry workflows operate in South Korea's healthcare system.
+
+## 1. Flow of Money and Rules: Why Hospitals Are Unique Customers
+
+In standard markets, **the user = the buyer = the payer**, and vendors set prices according to supply and demand. In healthcare, **four distinct actors are separated**. Understanding this split explains why hospitals' first question about new technology is almost always: *"Is it reimbursed?"*
+
+<HtmlBlock
+  title="Stakeholders, Money Flow, and Regulatory Structure in Korean Healthcare"
+  caption="Role separation across MOHW, HIPC, MFDS, HIRA, and NHIS based on public institutional frameworks"
+>
+  <div class="hio-svg-wrap">
+    <style>{`
+      .hio-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .hio-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+    `}</style>
+    <svg viewBox="0 0 820 340" role="img" aria-label="Four-way diagram of regulatory and financial flows in South Korean healthcare">
+      <defs>
+        <marker id="hio-arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+        <marker id="hio-arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+        </marker>
+      </defs>
+
+      <rect x="16" y="14" width="788" height="96" rx="14" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="6 4" />
+      <text x="34" y="38" font-size="12" font-weight="700" fill="var(--accent)" letter-spacing="0.04em">RULE MAKERS (REGULATORS)</text>
+
+      <rect x="40" y="50" width="230" height="46" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="155" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">MFDS (Food &amp; Drug Safety)</text>
+      <text x="155" y="87" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Medical device &amp; SaMD approval, safety</text>
+
+      <rect x="296" y="50" width="248" height="46" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="420" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">MOHW &amp; HIPC</text>
+      <text x="420" y="87" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Medical Service Act, coverage &amp; fee schedule</text>
+
+      <rect x="570" y="50" width="210" height="46" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="675" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">NECA &amp; PIPC</text>
+      <text x="675" y="87" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">New Health Tech Assessment &amp; privacy</text>
+
+      <line x1="155" y1="96" x2="155" y2="148" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#hio-arr-muted)" />
+      <line x1="420" y1="96" x2="420" y2="148" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#hio-arr-muted)" />
+      <line x1="675" y1="96" x2="675" y2="148" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#hio-arr-muted)" />
+      <text x="275" y="131" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">Approval &amp; clinical standards</text>
+      <text x="540" y="131" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">Fee notices &amp; security rules</text>
+
+      <rect x="28" y="156" width="165" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="110" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">CONSUMER · CO-PAYER</text>
+      <text x="110" y="204" text-anchor="middle" font-size="16" font-weight="800" fill="var(--foreground)">Patient</text>
+      <text x="110" y="224" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Co-payments &amp; out-of-pocket</text>
+
+      <rect x="234" y="150" width="182" height="96" rx="12" fill="var(--accent)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="325" y="177" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent-foreground)">USER (MD) · BUYER (MGMT)</text>
+      <text x="325" y="202" text-anchor="middle" font-size="16" font-weight="800" fill="var(--accent-foreground)">Hospital (Provider)</text>
+      <text x="325" y="224" text-anchor="middle" font-size="10.5" fill="var(--accent-foreground)">Care delivery &amp; claim filing</text>
+
+      <rect x="456" y="156" width="160" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="536" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">REVIEW · QUALITY</text>
+      <text x="536" y="204" text-anchor="middle" font-size="15" font-weight="800" fill="var(--foreground)">HIRA</text>
+      <text x="536" y="224" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Claims Review &amp; Assessment</text>
+
+      <rect x="652" y="156" width="144" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="724" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">PAYER</text>
+      <text x="724" y="204" text-anchor="middle" font-size="15" font-weight="800" fill="var(--foreground)">NHIS</text>
+      <text x="724" y="224" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">National Health Insurance</text>
+
+      <line x1="193" y1="198" x2="230" y2="198" stroke="var(--accent)" stroke-width="2" marker-end="url(#hio-arr-accent)" />
+      <text x="211" y="186" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">Co-pay</text>
+
+      <line x1="416" y1="198" x2="452" y2="198" stroke="var(--accent)" stroke-width="2" marker-end="url(#hio-arr-accent)" />
+      <text x="434" y="186" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">Claim</text>
+
+      <line x1="616" y1="198" x2="648" y2="198" stroke="var(--accent)" stroke-width="2" marker-end="url(#hio-arr-accent)" />
+      <text x="632" y="186" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">Notice</text>
+
+      <path d="M 724 240 L 724 282 L 325 282 L 325 250" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#hio-arr-accent)" />
+      <rect x="405" y="269" width="240" height="24" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.2" />
+      <text x="525" y="285" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">Reimbursement (Official Fee Schedule)</text>
+
+      <path d="M 110 240 L 110 314 L 758 314 L 758 244" fill="none" stroke="var(--muted-foreground)" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#hio-arr-muted)" />
+      <rect x="295" y="302" width="246" height="22" rx="11" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1" />
+      <text x="418" y="317" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Health Insurance Premiums (Universal Mandatory)</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="General B2B/B2C Market vs. Healthcare Market Comparison"
+  caption="Structural differences in pricing authority, competition criteria, and consumer roles"
+>
+  <div class="hio-compare-grid">
+    <style>{`
+      .hio-compare-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.9rem;
+      }
+      .hio-compare-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+      }
+      .hio-compare-card.is-med {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+      .hio-compare-badge {
+        display: inline-block;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: var(--surface);
+        color: var(--muted-foreground);
+        border: 1px solid var(--border);
+      }
+      .hio-compare-card.is-med .hio-compare-badge {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .hio-compare-list {
+        margin: 0.75rem 0 0;
+        padding-left: 1.1rem;
+        font-size: 0.87rem;
+        line-height: 1.65;
+        color: var(--foreground);
+      }
+      .hio-compare-list li + li {
+        margin-top: 0.3rem;
+      }
+    `}</style>
+    <div class="hio-compare-card">
+      <span class="hio-compare-badge">General Market (B2B/B2C)</span>
+      <ul class="hio-compare-list">
+        <li><strong>Pricing</strong>: Set freely by sellers based on supply and demand</li>
+        <li><strong>Competition</strong>: Price, performance, design, brand recognition</li>
+        <li><strong>Purchasing Roles</strong>: User, buyer, and payer largely overlap</li>
+        <li><strong>Information</strong>: Consumers actively compare and choose options</li>
+      </ul>
+    </div>
+    <div class="hio-compare-card is-med">
+      <span class="hio-compare-badge">Healthcare Market</span>
+      <ul class="hio-compare-list">
+        <li><strong>Pricing</strong>: Covered fees set by government (HIPC); non-covered fees require reporting</li>
+        <li><strong>Competition</strong>: Clinical efficacy, safety, regulatory approval, reimbursement listing</li>
+        <li><strong>Purchasing Roles</strong>: Clinician (user), leadership (buyer), NHIS/patient (payer) are split</li>
+        <li><strong>Information</strong>: High asymmetry requires clinical expertise and regulatory trust</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+### 8 Defining Characteristics of the Healthcare Industry
+
+| Characteristic | On-the-Ground Reality | Business Implication |
+| :--- | :--- | :--- |
+| **1. Direct Life & Safety Impact** | Errors cause patient harm; downtime halts clinical care | *"Safe"* beats *"new"*. PoC, redundancy, and 24×365 operations are mandatory |
+| **2. Multi-Layer Regulation** | Medical Service Act, Medical Devices Act, Digital Medical Products Act, PIPA | Planning starts with regulatory review: confirm device status and legal data basis first |
+| **3. Single-Payer Public Insurance** | Universal mandatory coverage with government-set fee-for-service schedules | Prove value via *"does it earn reimbursement or cut cost/time?"* |
+| **4. Three-Way Role Split** | Clinicians use, executives buy, NHIS and patients pay | Prepare separate value cases for clinical efficacy, hospital ROI, and coverage logic |
+| **5. Expert-Led Organizations** | Department chairs hold strong autonomy; medical societies and KOLs carry weight | Securing a clinical champion plus conference papers/presentations drives adoption |
+| **6. High Data Sensitivity** | Clinical records are legally sensitive data; external export and secondary use are tightly restricted | Pseudonymization, network segmentation, cloud security certification, and access control are key evaluation criteria |
+| **7. Long Sales Cycles & Lock-In** | Replacing an HIS costs tens of billions of KRW, takes years, and lasts 10+ years | Enter via small pilots, government R&D grants, or add-on modules, then expand over time |
+| **8. Public Mission vs. Commerciality** | Ongoing public debate over telemedicine and health data monetization | Frame messaging around care access, patient safety, and reducing clinician burnout |
+
+---
+
+## 2. Korean Healthcare by the Numbers: Drivers of IT and AI Adoption
+
+Three structural forces drive IT and AI demand in Korean hospitals: **clinician time scarcity**, **surging imaging and clinical data**, and **super-aged society transition (entered December 2024)**.
+
+<HtmlBlock
+  title="Core Official Statistics on Korean Healthcare (2024–2026 Public Data)"
+  caption="Sources: MOHW & NHIS 2024 National Health Accounts (Sep 2026), MOHW OECD Health Statistics 2026 Analysis (Jul 2026), KDCA Chronic Disease Status 2025, MFDS Medical Device Approvals (Apr 2026)"
+>
+  <div class="hio-kpi-grid">
+    <style>{`
+      .hio-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 0.75rem;
+      }
+      .hio-kpi-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1rem;
+      }
+      .hio-kpi-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--muted-foreground);
+      }
+      .hio-kpi-val {
+        margin-top: 0.25rem;
+        font-size: 1.48rem;
+        font-weight: 800;
+        color: var(--accent);
+        line-height: 1.2;
+      }
+      .hio-kpi-sub {
+        margin-top: 0.35rem;
+        font-size: 0.77rem;
+        line-height: 1.45;
+        color: var(--foreground);
+      }
+    `}</style>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">Current Health Expenditure (2024)</div>
+      <div class="hio-kpi-val">KRW 216.6T</div>
+      <div class="hio-kpi-sub">8.5% of GDP (+8.5% CAGR; 2025 est. KRW 225.3T)</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">Annual Outpatient Visits / Capita</div>
+      <div class="hio-kpi-val">17.9 visits</div>
+      <div class="hio-kpi-sub">#1 in OECD (~2.7× OECD avg of 6.6) → brief consults, heavy charting load</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">Practicing Physicians / 1,000</div>
+      <div class="hio-kpi-val">2.6 MDs</div>
+      <div class="hio-kpi-sub">2nd lowest in OECD → growing demand for workflow automation &amp; AI</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">CT Exams / 1,000 Population</div>
+      <div class="hio-kpi-val">338.7 exams</div>
+      <div class="hio-kpi-sub">Highest in OECD → surging imaging volume, PACS &amp; imaging AI demand</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">Age 65+ Share of NHIS Spend</div>
+      <div class="hio-kpi-val">~45%</div>
+      <div class="hio-kpi-sub">KRW 52.2T of KRW 116.2T total (2024) · accelerating super-aged shift</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">Chronic Disease Share of Spend</div>
+      <div class="hio-kpi-val">80%+</div>
+      <div class="hio-kpi-sub">Expanding demand for continuous care &amp; remote patient monitoring (RPM)</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">EMR Adoption Rate (Ref.)</div>
+      <div class="hio-kpi-val">~92%</div>
+      <div class="hio-kpi-sub">Digital foundation is in place; standardization &amp; integration are the bottlenecks</div>
+    </div>
+    <div class="hio-kpi-card">
+      <div class="hio-kpi-label">Annual AI Device Approvals (2025)</div>
+      <div class="hio-kpi-val">157 cases</div>
+      <div class="hio-kpi-sub">62 (2023) → 108 (2024) → 157 (2025); 55 in Q1 2026 alone</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+Two structural shifts are also reshaping daily hospital operations:
+
+- **Tertiary Hospital Restructuring**: The government is steering tertiary general hospitals to reduce mild-case volume and raise severe, emergency, and rare-disease care to 70%, pairing a 5–15% general bed reduction with higher ICU reimbursement. As all 47 tertiary hospitals participate, demand is rising for **referral/back-referral health information exchange (HIE)** with partner hospitals and **critical care monitoring IT**.
+- **Workforce Reorganization**: Following the medical workforce dispute, 7,984 residents returned in late 2025 (roughly 76% of prior levels), yet shortages persist in essential specialties and non-capital regions. As care shifts toward specialist-plus-PA (physician assistant nurse) teams, demand for **AI that reduces charting, scheduling, and administrative overhead** has sharpened.
+
+---
+
+## 3. Healthcare Delivery System and Hospital Decision-Making Structure
+
+In healthcare B2B, *"hospitals"* are not a single customer segment. Under the Medical Service Act, facility count, clinical role, IT budget, and decision speed differ completely by tier. Use the explorer below to inspect **1. Facility tiers, 2. The 9 decision-making units in a university hospital, and 3. The 5-stage IT procurement process**.
+
+<HtmlBlock
+  title="Facility Tiers, University Hospital Governance & 5-Stage IT Procurement Explorer"
+  caption="Sources: NHIS Healthcare Institution Statistics (year-end 2025) and standard public/private procurement rules (negotiated SW contracts: 90% technical / 10% price)"
+>
+  <div class="hio-explorer" id="hio-explorer">
+    <style>{`
+      .hio-explorer {
+        display: grid;
+        gap: 1rem;
+      }
+      .hio-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .hio-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .hio-tab:hover {
+        border-color: var(--accent);
+      }
+      .hio-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .hio-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.1rem;
+        overflow-x: auto;
+      }
+      .hio-panel[hidden] {
+        display: none;
+      }
+      .hio-tbl {
+        width: 100%;
+        min-width: 600px;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+        color: var(--foreground);
+      }
+      .hio-tbl th,
+      .hio-tbl td {
+        border-bottom: 1px solid var(--border);
+        padding: 0.6rem 0.65rem;
+        text-align: left;
+        vertical-align: top;
+        line-height: 1.45;
+      }
+      .hio-tbl th {
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--muted-foreground);
+        background: var(--surface);
+      }
+      .hio-tbl tr:last-child td {
+        border-bottom: 0;
+      }
+      .hio-num {
+        font-weight: 700;
+        color: var(--accent);
+        white-space: nowrap;
+      }
+      .hio-org-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+        gap: 0.65rem;
+      }
+      .hio-org-card {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.75rem 0.9rem;
+      }
+      .hio-org-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--foreground);
+      }
+      .hio-org-role {
+        margin-top: 0.25rem;
+        font-size: 0.78rem;
+        color: var(--muted-foreground);
+      }
+      .hio-org-focus {
+        margin-top: 0.35rem;
+        font-size: 0.79rem;
+        color: var(--foreground);
+        line-height: 1.45;
+      }
+      .hio-steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.65rem;
+      }
+      .hio-step {
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+      .hio-step-idx {
+        display: inline-block;
+        align-self: flex-start;
+        padding: 0.1rem 0.45rem;
+        border-radius: 0.35rem;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.7rem;
+        font-weight: 700;
+      }
+      .hio-step-name {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--foreground);
+        margin-top: 0.2rem;
+      }
+      .hio-step-time {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .hio-step-desc {
+        font-size: 0.78rem;
+        color: var(--muted-foreground);
+        line-height: 1.45;
+      }
+    `}</style>
+
+    <div class="hio-tabs" role="tablist" aria-label="Hospital Structure Explorer">
+      <button type="button" class="hio-tab" role="tab" aria-selected="true" data-hio-tab="tiers">1. Facility Tiers (Year-End 2025)</button>
+      <button type="button" class="hio-tab" role="tab" aria-selected="false" data-hio-tab="orgs">2. 9 University Hospital Units</button>
+      <button type="button" class="hio-tab" role="tab" aria-selected="false" data-hio-tab="procure">3. 5-Stage IT Procurement</button>
+    </div>
+
+    <div class="hio-panel" data-hio-panel="tiers">
+      <table class="hio-tbl">
+        <thead>
+          <tr>
+            <th>Facility Tier</th>
+            <th>Count</th>
+            <th>Core Role</th>
+            <th>IT Decision Profile</th>
+            <th>B2B Entry Points</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Tertiary Hospital (3rd)</strong></td>
+            <td class="hio-num">47</td>
+            <td>Severe/rare care, teaching &amp; research (3-yr designation)</td>
+            <td>Medical Informatics Office (MD CIO) + IT team; custom builds &amp; large SI; multi-billion KRW budgets</td>
+            <td>Next-gen HIS, data platforms, AI hospitals, cloud/GPU, public pilot grants</td>
+          </tr>
+          <tr>
+            <td><strong>General Hospital (2nd)</strong></td>
+            <td class="hio-num">337</td>
+            <td>100+ beds, regional hub care</td>
+            <td>Small IT team, packaged HIS; strong focus on cost-effectiveness</td>
+            <td>Packaged AI &amp; cloud, managed security (SOC), AI call centers, referral networks</td>
+          </tr>
+          <tr>
+            <td><strong>Hospital (2nd)</strong></td>
+            <td class="hio-num">1,428</td>
+            <td>30+ beds, many specialty hospitals</td>
+            <td>Director decides directly; limited dedicated IT staff</td>
+            <td>Managed services (MSP), security/backup, bundled telecom offerings</td>
+          </tr>
+          <tr>
+            <td><strong>Long-Term Care Hospital</strong></td>
+            <td class="hio-num">1,306</td>
+            <td>Extended inpatient &amp; geriatric care</td>
+            <td>Highly cost-sensitive; caregiving &amp; fall-prevention priorities</td>
+            <td>Patient safety IoT (fall/wandering detection), family communication tools</td>
+          </tr>
+          <tr>
+            <td><strong>Clinic (1st)</strong></td>
+            <td class="hio-num">37,514</td>
+            <td>Outpatient primary care</td>
+            <td>Indirect purchasing via EMR vendors (cloud EMR, etc.)</td>
+            <td>EMR vendor partnerships (B2B2B), security, telemedicine &amp; booking links</td>
+          </tr>
+          <tr>
+            <td><strong>Public Health Center</strong></td>
+            <td class="hio-num">3,450</td>
+            <td>Local health centers &amp; branches</td>
+            <td>Municipal/MOHW budgets, public procurement</td>
+            <td>Public AI packages &amp; regional healthcare projects (expanding from 2027)</td>
+          </tr>
+          <tr>
+            <td><strong>Pharmacy</strong></td>
+            <td class="hio-num">25,497</td>
+            <td>Dispensing &amp; medication counseling</td>
+            <td>Via pharmacy billing/claims software vendors</td>
+            <td>E-prescriptions, digital indemnity claim links, tele-dispensing</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="hio-panel" data-hio-panel="orgs" hidden>
+      <div class="hio-org-grid">
+        <div class="hio-org-card">
+          <div class="hio-org-title">Hospital President / Board</div>
+          <div class="hio-org-role">Final approval &amp; long-term strategy</div>
+          <div class="hio-org-focus">Hospital brand, alignment with government policy, differentiation vs. peers</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">Planning &amp; Budget Office</div>
+          <div class="hio-org-role">Budgeting &amp; feasibility review</div>
+          <div class="hio-org-focus">ROI, reimbursement/revenue impact, funding mix (matching grants, etc.)</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">Medical Informatics / Digital Center</div>
+          <div class="hio-org-role">IT strategy (clinical professor CIO)</div>
+          <div class="hio-org-focus">Clinical fit, data standards, integration with legacy systems</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">IT Operations Team</div>
+          <div class="hio-org-role">Implementation, ops &amp; infrastructure</div>
+          <div class="hio-org-focus">Maintenance load, incident response, security, existing EMR interfaces</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">Clinical Department Chair (Champion)</div>
+          <div class="hio-org-role">End user &amp; clinical efficacy judge</div>
+          <div class="hio-org-focus">Consultation time savings, research output (papers), patient safety</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">Nursing Department</div>
+          <div class="hio-org-role">Ward &amp; outpatient daily operations</div>
+          <div class="hio-org-focus">Nursing workload reduction, fall/ulcer prevention, shift efficiency</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">Admissions &amp; Billing Review</div>
+          <div class="hio-org-role">Registration, billing &amp; claims</div>
+          <div class="hio-org-focus">Claim accuracy, lower denial rates, shorter patient wait times</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">Procurement &amp; Contracting</div>
+          <div class="hio-org-role">Tendering &amp; contract execution</div>
+          <div class="hio-org-focus">Procurement compliance, price reasonableness, SLA/maintenance terms</div>
+        </div>
+        <div class="hio-org-card">
+          <div class="hio-org-title">InfoSec (CISO/CPO) &amp; IRB</div>
+          <div class="hio-org-role">Security &amp; research ethics review</div>
+          <div class="hio-org-focus">Legal basis for data use, pseudonymization, external export, cloud security</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hio-panel" data-hio-panel="procure" hidden>
+      <div class="hio-steps">
+        <div class="hio-step">
+          <span class="hio-step-idx">STEP 1</span>
+          <div class="hio-step-name">ISP Planning</div>
+          <div class="hio-step-time">1–2 yrs before main project</div>
+          <div class="hio-step-desc">Current-state audit, target architecture, main project budget sizing</div>
+        </div>
+        <div class="hio-step">
+          <span class="hio-step-idx">STEP 2</span>
+          <div class="hio-step-name">Pre-Spec &amp; RFP</div>
+          <div class="hio-step-time">Bidding notice phase</div>
+          <div class="hio-step-desc">Public hospitals use KONEPS; private hospitals use selective internal tenders</div>
+        </div>
+        <div class="hio-step">
+          <span class="hio-step-idx">STEP 3</span>
+          <div class="hio-step-name">Proposal Evaluation</div>
+          <div class="hio-step-time">Tech 90 : Price 10</div>
+          <div class="hio-step-desc">Peer-tier references, multi-hospital track record, cloud &amp; security capability</div>
+        </div>
+        <div class="hio-step">
+          <span class="hio-step-idx">STEP 4</span>
+          <div class="hio-step-name">Build &amp; Migration</div>
+          <div class="hio-step-time">Typically 1–3 yrs</div>
+          <div class="hio-step-desc">Design, EMR/PACS interface build, data migration, validation &amp; training</div>
+        </div>
+        <div class="hio-step">
+          <span class="hio-step-idx">STEP 5</span>
+          <div class="hio-step-name">Ops &amp; Maintenance</div>
+          <div class="hio-step-time">Ongoing post-go-live</div>
+          <div class="hio-step-desc">Annual SLA maintenance or transition to cloud/AI subscription contracts</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initHioExplorer() {
+    const root = document.getElementById("hio-explorer");
+    if (!root) return;
+    const tabs = root.querySelectorAll("[data-hio-tab]");
+    const panels = root.querySelectorAll("[data-hio-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const target = tab.getAttribute("data-hio-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-hio-panel") === target) {
+            p.removeAttribute("hidden");
+          } else {
+            p.setAttribute("hidden", "");
+          }
+        });
+      });
+    });
+  })();
+`}
+/>
+
+> **Key Takeaway**: A single IT or AI contract at a university hospital typically involves **5–8 departments** and takes **over a year** from first meeting to signature. In the very first meeting, always confirm: *"Who is the final decision-maker and which unit owns the budget?"*
+
+---
+
+## 4. Market Scale and the 6 Healthcare IT Business Ecosystems
+
+South Korea's medical and digital health market combines a solid pharmaceutical and hardware foundation with fast-growing **digital medical devices and medical AI**.
+
+<HtmlBlock
+  title="Domestic Healthcare Market Scale Comparison (2024–2025 Public Figures)"
+  caption="Unit: KRW trillion (Global digital health est. USD 330.4B in 2025 · Sources: MOHW, MFDS May 2026 release, Research Nester Feb 2026)"
+>
+  <div class="hio-svg-wrap">
+    <svg viewBox="0 0 760 220" role="img" aria-label="Horizontal bar chart comparing domestic Korean healthcare market sizes">
+      <text x="16" y="34" font-size="12" font-weight="700" fill="var(--foreground)">Domestic Pharma Output (2025)</text>
+      <rect x="235" y="18" width="380" height="24" rx="6" fill="var(--accent)" />
+      <text x="625" y="35" font-size="11.5" font-weight="700" fill="var(--foreground)">33.8T (Export USD 10.4B)</text>
+
+      <text x="16" y="76" font-size="12" font-weight="700" fill="var(--foreground)">Domestic Pharma Market (2025)</text>
+      <rect x="235" y="60" width="356" height="24" rx="6" fill="var(--accent)" opacity="0.82" />
+      <text x="601" y="77" font-size="11.5" font-weight="700" fill="var(--foreground)">31.7T</text>
+
+      <text x="16" y="118" font-size="12" font-weight="700" fill="var(--foreground)">Medical Device Output (2025)</text>
+      <rect x="235" y="102" width="140" height="24" rx="6" fill="var(--accent)" opacity="0.65" />
+      <text x="385" y="119" font-size="11.5" font-weight="700" fill="var(--foreground)">12.4T (Export 7.6T)</text>
+
+      <text x="16" y="160" font-size="12" font-weight="700" fill="var(--foreground)">Medical Device Market (2025)</text>
+      <rect x="235" y="144" width="134" height="24" rx="6" fill="var(--accent)" opacity="0.52" />
+      <text x="379" y="161" font-size="11.5" font-weight="700" fill="var(--foreground)">11.9T (+12.6%)</text>
+
+      <text x="16" y="202" font-size="12" font-weight="700" fill="var(--foreground)">Digital Medical Devices (2024)</text>
+      <rect x="235" y="186" width="14" height="24" rx="4" fill="var(--accent)" />
+      <text x="259" y="203" font-size="11.5" font-weight="700" fill="var(--foreground)">547.2B (+32.4%, Export +45.4% · AI US &amp; PACS led)</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+The healthcare IT ecosystem spans **six core domains**. Rather than building every layer in-house, **infrastructure and platform providers typically partner with EMR, medical AI, and device vendors**.
+
+| Business Domain | Core Role | Representative Players (2026 Public Ref.) | ICT / Platform Perspective |
+| :--- | :--- | :--- | :--- |
+| **A. Hospital Info Systems (HIS/EMR)** | Core clinical, admissions, and billing systems (shifting to cloud &amp; AI) | ezCaretech, BIT Computer, UBcare, Eghis, major SI firms | **Core partnership** (cloud, infra, AI integration partners) |
+| **B. Medical AI** | Imaging reading aid, biosignal prediction, pathology, generative reporting | Lunit, VUNO, JLK, Coreline Soft, Deep Bio, AITRICS, Acryl | **Ecosystem bundling** (hosting on platform, joint bids) |
+| **C. Medical Devices &amp; Imaging** | CT, MRI, ultrasound, patient monitors, PACS | GE HealthCare, Siemens Healthineers, Philips, Samsung Medison, INFINITT | **Technical integration** (network, storage, remote maintenance) |
+| **D. Digital Health &amp; Platforms** | Telemedicine, booking, chronic care, DTx | Ddocdoc, DoctorNow, Namanui Doctor, Kakao Healthcare, etc. | **Selective partnership/competition** (data &amp; API linkage) |
+| **E. Cloud, Infra &amp; Security** | Hospital cloud, IDC/DR, SOC monitoring, dedicated networks | Major telecom &amp; cloud providers (CSP/MSP) | **Direct core battleground** |
+| **F. Health Data &amp; AX Platforms** | Data standardization/CDW, AI ops platforms, MyData | Hospital-built platforms, health data specialists, public Health Info Highway | **New strategic frontier** (reference models, joint pilots) |
+
+> **2026 Industry Direction**: Major tertiary/national university hospitals and ICT firms are launching **joint AI hospital and medical AX platform pilots**, coinciding with the government's **AI Basic Healthcare Strategy (Aug 2026)**, **public HIS AI-SaaS transition**, and **the first generative AI medical device approval (Apr 2026)**.
+
+---
+
+## 5. Healthcare B2B Entry Journey and Failure-Prevention Checklist
+
+Enterprise healthcare B2B engagements generally follow a **7-stage journey**. To avoid stalling at budget, operations, or security after a successful demo, map deliverables and risks ahead of time.
+
+<HtmlBlock
+  title="7-Stage Healthcare B2B Delivery Timeline"
+  caption="Typical timelines and deliverables for entering a new hospital account (enterprise B2B baseline)"
+>
+  <div class="hio-journey">
+    <style>{`
+      .hio-journey {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+        gap: 0.55rem;
+      }
+      .hio-j-card {
+        border: 1px solid var(--border);
+        border-top: 3px solid var(--accent);
+        border-radius: 0.65rem;
+        background: var(--surface-subtle);
+        padding: 0.7rem 0.75rem;
+      }
+      .hio-j-phase {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .hio-j-title {
+        margin-top: 0.15rem;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--foreground);
+      }
+      .hio-j-dur {
+        margin-top: 0.15rem;
+        font-size: 0.73rem;
+        color: var(--muted-foreground);
+      }
+      .hio-j-out {
+        margin-top: 0.45rem;
+        padding-top: 0.4rem;
+        border-top: 1px dashed var(--border);
+        font-size: 0.74rem;
+        color: var(--foreground);
+        line-height: 1.4;
+      }
+    `}</style>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">01 Discovery</div>
+      <div class="hio-j-title">Issues &amp; Tenders</div>
+      <div class="hio-j-dur">1–3 mos</div>
+      <div class="hio-j-out">Target hospital &amp; hypothesis</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">02 Engagement</div>
+      <div class="hio-j-title">Keyman Meetings</div>
+      <div class="hio-j-dur">3–6 mos</div>
+      <div class="hio-j-out">Stakeholder map</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">03 Scoping</div>
+      <div class="hio-j-title">Site Observation</div>
+      <div class="hio-j-dur">1–3 mos</div>
+      <div class="hio-j-out">Project charter &amp; KPIs</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">04 PoC / Pilot</div>
+      <div class="hio-j-title">IRB &amp; Security</div>
+      <div class="hio-j-dur">1–6 mos</div>
+      <div class="hio-j-out">PoC evaluation report</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">05 Bid / Deal</div>
+      <div class="hio-j-title">Budget &amp; Terms</div>
+      <div class="hio-j-dur">1–3 mos</div>
+      <div class="hio-j-out">Proposal &amp; contract</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">06 Build</div>
+      <div class="hio-j-title">Integration</div>
+      <div class="hio-j-dur">3–24 mos</div>
+      <div class="hio-j-out">Go-live &amp; stabilization</div>
+    </div>
+    <div class="hio-j-card">
+      <div class="hio-j-phase">07 Scale</div>
+      <div class="hio-j-title">Papers &amp; Cases</div>
+      <div class="hio-j-dur">Ongoing</div>
+      <div class="hio-j-out">References &amp; expansion</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+The interactive checklist below turns the **five most common field failure patterns** into concrete pre-proposal checks. Click each item to track readiness before launching a hospital proposal or PoC.
+
+<HtmlBlock
+  title="Healthcare B2B Failure-Prevention Checklist (Interactive)"
+  caption="Real-time readiness counter updated on item selection"
+>
+  <div class="hio-check" id="hio-check">
+    <style>{`
+      .hio-check {
+        display: grid;
+        gap: 0.7rem;
+      }
+      .hio-check-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.82rem;
+        color: var(--muted-foreground);
+      }
+      .hio-check-pill {
+        display: inline-block;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.75rem;
+        font-weight: 700;
+      }
+      .hio-check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.7rem;
+        width: 100%;
+        text-align: left;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface-subtle);
+        padding: 0.75rem 0.9rem;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        color: var(--foreground);
+      }
+      .hio-check-item:hover {
+        border-color: var(--accent);
+      }
+      .hio-check-item[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+      .hio-check-box {
+        flex: 0 0 1.25rem;
+        width: 1.25rem;
+        height: 1.25rem;
+        margin-top: 0.1rem;
+        border-radius: 0.35rem;
+        border: 1.5px solid var(--border);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        font-weight: 800;
+        background: var(--surface);
+        color: var(--foreground);
+      }
+      .hio-check-item[aria-pressed="true"] .hio-check-box {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .hio-check-copy {
+        display: block;
+        font-size: 0.85rem;
+        line-height: 1.48;
+      }
+      .hio-check-warn {
+        color: var(--accent);
+        font-weight: 700;
+      }
+    `}</style>
+    <div class="hio-check-head">
+      <span>5 Pre-Proposal / Pre-PoC Readiness Checks</span>
+      <span class="hio-check-pill" id="hio-check-count">0 / 5 Done</span>
+    </div>
+    <button type="button" class="hio-check-item" aria-pressed="false" data-hio-check-btn>
+      <span class="hio-check-box" aria-hidden="true"></span>
+      <span class="hio-check-copy"><span class="hio-check-warn">[Prevent Budget/Ops Disconnect]</span> Involved Planning/Budget and IT Operations early so deals do not stall after positive clinical demos.</span>
+    </button>
+    <button type="button" class="hio-check-item" aria-pressed="false" data-hio-check-btn>
+      <span class="hio-check-box" aria-hidden="true"></span>
+      <span class="hio-check-copy"><span class="hio-check-warn">[Design for Scale]</span> Agreed on PoC KPIs upfront and planned integration inside EMR/PACS workflows rather than as a standalone app.</span>
+    </button>
+    <button type="button" class="hio-check-item" aria-pressed="false" data-hio-check-btn>
+      <span class="hio-check-box" aria-hidden="true"></span>
+      <span class="hio-check-copy"><span class="hio-check-warn">[Proactive Security &amp; Regulation]</span> Included data flow diagrams, pseudonymization plans, cloud security certs, and a medical-device determination memo in the proposal.</span>
+    </button>
+    <button type="button" class="hio-check-item" aria-pressed="false" data-hio-check-btn>
+      <span class="hio-check-box" aria-hidden="true"></span>
+      <span class="hio-check-copy"><span class="hio-check-warn">[Validate Clinical Usability]</span> Verified through on-site observation whether clinician clicks and charting time actually decrease.</span>
+    </button>
+    <button type="button" class="hio-check-item" aria-pressed="false" data-hio-check-btn>
+      <span class="hio-check-box" aria-hidden="true"></span>
+      <span class="hio-check-copy"><span class="hio-check-warn">[Secure ROI Model]</span> Prepared non-reimbursement options such as quantified cost savings, public grants/vouchers, or outcome-linked pricing.</span>
+    </button>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initHioChecklist() {
+    const root = document.getElementById("hio-check");
+    if (!root) return;
+    const buttons = root.querySelectorAll("[data-hio-check-btn]");
+    const counter = document.getElementById("hio-check-count");
+    const update = () => {
+      let done = 0;
+      buttons.forEach(btn => {
+        const pressed = btn.getAttribute("aria-pressed") === "true";
+        if (pressed) done++;
+        const box = btn.querySelector(".hio-check-box");
+        if (box) box.textContent = pressed ? "✓" : "";
+      });
+      if (counter) counter.textContent = done + " / " + buttons.length + " Done";
+    };
+    buttons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const next = btn.getAttribute("aria-pressed") !== "true";
+        btn.setAttribute("aria-pressed", String(next));
+        update();
+      });
+    });
+    update();
+  })();
+`}
+/>
+
+> **Compliance Notice**: Staff at national/public university hospitals and faculty at private university hospitals fall under the Improper Solicitation and Graft Act, while medical device and pharmaceutical activities are subject to anti-kickback prohibitions on economic benefits. Verify applicable laws and internal compliance rules before any meals, gifts, or conference sponsorships.
+
+---
+
+## Core Summary
+
+Healthcare is a regulated, public-insurance-shaped ecosystem where users, buyers, and payers are structurally separated. Proposals succeed not by showcasing novel algorithms, but by answering three concrete questions: **how much clinician time it saves, how ROI is realized through reimbursement or cost reduction, and how safely it meets security, regulatory, and EMR integration requirements**.
+
+> **Reference & Sources**: Statistics, institutional frameworks, and market figures in this guide are generalized from public releases as of **October–December 2026** (MOHW, NHIS, HIRA, MFDS, KDCA, KONEPS, Research Nester). Because regulations and figures change periodically, verify the latest primary notices before citing them in official proposals or contracts.

@@ -1,14 +1,20 @@
 ---
 import type { GetStaticPaths } from "astro";
-import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Main from "@/components/Main.astro";
 import Card from "@/components/Card.astro";
-import { TAXONOMY, type CategoryDef } from "@/data/taxonomy";
-import { getSortedPosts } from "@/utils/getSortedPosts";
+import {
+  TAXONOMY,
+  getCatDesc,
+  getCatLabel,
+  getCatShortLabel,
+  getSubLabel,
+  type CategoryDef,
+} from "@/data/taxonomy";
+import { getLocalePosts, getSiteMeta, isEnglish } from "@/utils/i18nSite";
 import config from "@/config";
 
 export const getStaticPaths = (() => {
@@ -24,8 +30,10 @@ type Props = {
 
 const { category } = Astro.props;
 const locale = Astro.currentLocale ?? config.site.lang;
+const en = isEnglish(locale);
+const siteMeta = getSiteMeta(locale);
 
-const allPosts = getSortedPosts(await getCollection("posts"));
+const allPosts = await getLocalePosts(locale);
 const categoryPosts = allPosts.filter(
   p => (p.data.category ?? "practice-notes") === category.id
 );
@@ -37,14 +45,17 @@ const subCounts = category.subcategories.map(sub => ({
 ---
 
 <Layout
-  title={`${category.label} | ${config.site.title}`}
-  description={category.description}
+  title={`${getCatLabel(category, locale)} | ${siteMeta.title}`}
+  description={getCatDesc(category, locale)}
 >
   <Header />
-  <Main pageTitle={category.label} pageDesc={category.description}>
+  <Main
+    pageTitle={getCatLabel(category, locale)}
+    pageDesc={getCatDesc(category, locale)}
+  >
     <!-- Top Domain Switcher -->
     <nav
-      aria-label="분야 탐색"
+      aria-label={en ? "Browse domains" : "분야 탐색"}
       class="mb-6 flex flex-wrap items-center gap-2"
     >
       {
@@ -61,7 +72,7 @@ const subCounts = category.subcategories.map(sub => ({
               ]}
             >
               <span class="font-mono text-[10px] opacity-80">{cat.index}</span>
-              <span>{cat.shortLabel}</span>
+              <span>{getCatShortLabel(cat, locale)}</span>
             </a>
           );
         })
@@ -70,7 +81,7 @@ const subCounts = category.subcategories.map(sub => ({
         href={getRelativeLocaleUrl(locale, "topics")}
         class="border-border bg-surface-subtle text-muted-foreground hover:border-accent hover:text-accent ms-auto rounded-lg border px-3 py-1.5 font-mono text-xs no-underline transition-colors"
       >
-        전체 하이라키 &rarr;
+        {en ? "All Topics" : "전체 목록"} &rarr;
       </a>
     </nav>
 
@@ -81,7 +92,7 @@ const subCounts = category.subcategories.map(sub => ({
       <span
         class="bg-accent text-accent-foreground inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold"
       >
-        전체 ({categoryPosts.length})
+        {en ? `All (${categoryPosts.length})` : `전체 (${categoryPosts.length})`}
       </span>
       {
         subCounts.map(sub => (
@@ -92,7 +103,7 @@ const subCounts = category.subcategories.map(sub => ({
             )}
             class="border-border bg-surface text-foreground hover:border-accent hover:text-accent inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium no-underline transition-colors"
           >
-            <span>{sub.label}</span>
+            <span>{getSubLabel(sub, locale)}</span>
             <span class="text-muted-foreground font-mono text-[11px]">
               ({sub.count})
             </span>

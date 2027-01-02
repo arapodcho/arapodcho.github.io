@@ -1,18 +1,26 @@
 ---
-import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Main from "@/components/Main.astro";
 import Datetime from "@/components/Datetime.astro";
-import { TAXONOMY } from "@/data/taxonomy";
-import { getSortedPosts } from "@/utils/getSortedPosts";
+import {
+  TAXONOMY,
+  getCatDesc,
+  getCatLabel,
+  getCatShortLabel,
+  getSubDesc,
+  getSubLabel,
+} from "@/data/taxonomy";
+import { getLocalePosts, getSiteMeta, isEnglish } from "@/utils/i18nSite";
 import { getPostUrl } from "@/utils/getPostPaths";
 import config from "@/config";
 
 const locale = Astro.currentLocale ?? config.site.lang;
-const allPosts = getSortedPosts(await getCollection("posts"));
+const en = isEnglish(locale);
+const siteMeta = getSiteMeta(locale);
+const allPosts = await getLocalePosts(locale);
 
 const domainTree = TAXONOMY.map(cat => {
   const catPosts = allPosts.filter(
@@ -40,13 +48,21 @@ const totalSubcategories = TAXONOMY.reduce(
 ---
 
 <Layout
-  title={`전체 목록 | ${config.site.title}`}
-  description={`의료 산업·병원 IT, 의료 AI·병원 AX, 기술 및 개발(LLM·에이전트·엔지니어링), 실무 가이드·레퍼런스 4대 분야와 ${totalSubcategories}개 세부 주제의 전체 글 목록입니다.`}
+  title={`${en ? "All Topics" : "전체 목록"} | ${siteMeta.title}`}
+  description={
+    en
+      ? `Complete directory of 4 knowledge domains and ${totalSubcategories} subtopics covering healthcare IT, medical AI, LLMs, AI agents, and computer vision.`
+      : `의료 산업·병원 IT, 의료 AI·병원 AX, 기술 및 개발(LLM·에이전트·엔지니어링), 실무 가이드·레퍼런스 4대 분야와 ${totalSubcategories}개 세부 주제의 전체 글 목록입니다.`
+  }
 >
   <Header />
   <Main
-    pageTitle="전체 목록"
-    pageDesc={`4대 전문 분야와 ${totalSubcategories}개 세부 주제 분류로 전체 아티클과 연속 시리즈를 한눈에 찾아봅니다.`}
+    pageTitle={en ? "All Topics" : "전체 목록"}
+    pageDesc={
+      en
+        ? `Browse all articles and multi-part series organized across 4 domains and ${totalSubcategories} subtopics.`
+        : `4대 전문 분야와 ${totalSubcategories}개 세부 주제 분류로 전체 아티클과 연속 시리즈를 한눈에 찾아봅니다.`
+    }
   >
     <!-- Quick Domain Jump & Filter Controls -->
     <div
@@ -64,7 +80,7 @@ const totalSubcategories = TAXONOMY.reduce(
           data-hide-empty="false"
           class="border-border bg-background text-muted-foreground hover:border-accent hover:text-accent rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors"
         >
-          글이 있는 항목만 보기
+          {en ? "Show non-empty only" : "글이 있는 항목만 보기"}
         </button>
       </div>
 
@@ -76,7 +92,7 @@ const totalSubcategories = TAXONOMY.reduce(
               class="border-border bg-background hover:border-accent hover:text-accent inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium no-underline transition-colors"
             >
               <span class="text-accent font-mono text-[10px]">{cat.index}</span>
-              <span>{cat.shortLabel}</span>
+              <span>{getCatShortLabel(cat, locale)}</span>
               <span class="bg-surface-subtle text-muted-foreground rounded-full px-1.5 py-0.5 font-mono text-[10px]">
                 {cat.totalCount}
               </span>
@@ -102,21 +118,21 @@ const totalSubcategories = TAXONOMY.reduce(
                     {cat.index} / {cat.en}
                   </span>
                   <span class="bg-background border-border text-muted-foreground rounded-full border px-2 py-0.5 font-mono text-[11px]">
-                    {cat.totalCount}건
+                    {en ? `${cat.totalCount} posts` : `${cat.totalCount}건`}
                   </span>
                 </div>
                 <h2 class="text-foreground mt-1 text-xl font-bold tracking-tight">
-                  {cat.label}
+                  {getCatLabel(cat, locale)}
                 </h2>
                 <p class="text-muted-foreground mt-1 text-xs leading-relaxed sm:text-sm">
-                  {cat.description}
+                  {getCatDesc(cat, locale)}
                 </p>
               </div>
               <a
                 href={getRelativeLocaleUrl(locale, `categories/${cat.id}`)}
                 class="border-border bg-surface text-foreground hover:border-accent hover:text-accent shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium no-underline transition-colors"
               >
-                시간순 전체 보기 &rarr;
+                {en ? "Chronological view" : "시간순 전체 보기"} &rarr;
               </a>
             </div>
 
@@ -137,10 +153,10 @@ const totalSubcategories = TAXONOMY.reduce(
                       </span>
                       <div class="min-w-0">
                         <span class="text-foreground group-hover:text-accent font-semibold transition-colors">
-                          {sub.label}
+                          {getSubLabel(sub, locale)}
                         </span>
                         <span class="text-muted-foreground ms-2 hidden text-xs sm:inline">
-                          {sub.description}
+                          {getSubDesc(sub, locale)}
                         </span>
                       </div>
                     </div>
@@ -155,7 +171,7 @@ const totalSubcategories = TAXONOMY.reduce(
                         )}
                         class="text-muted-foreground hover:text-accent font-mono text-[11px] no-underline transition-colors"
                       >
-                        목록 &rarr;
+                        {en ? "List" : "목록"} &rarr;
                       </a>
                     </div>
                   </summary>

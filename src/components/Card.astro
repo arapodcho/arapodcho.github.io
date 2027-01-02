@@ -1,8 +1,13 @@
 ---
-import type { CollectionEntry } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import { getCategoryById, getSubcategoryById } from "@/data/taxonomy";
+import {
+  getCategoryById,
+  getSubcategoryById,
+  getCatShortLabel,
+  getSubLabel,
+} from "@/data/taxonomy";
 import { getPostUrl } from "@/utils/getPostPaths";
+import { isEnglish, type AnyPost } from "@/utils/i18nSite";
 import { toTransitionName } from "@/utils/toTransitionName";
 import Datetime from "./Datetime.astro";
 import config from "@/config";
@@ -10,7 +15,7 @@ import config from "@/config";
 type Props = {
   variant?: "h2" | "h3";
   layout?: "list" | "grid";
-} & CollectionEntry<"posts">;
+} & AnyPost;
 
 const {
   variant: Heading = "h2",
@@ -33,6 +38,7 @@ const {
   ...props
 } = data;
 const locale = Astro.currentLocale ?? config.site.lang;
+const en = isEnglish(locale);
 const isStandalone = contentType === "html-standalone" || Boolean(htmlPage);
 const isHybrid = contentType === "html-hybrid";
 const postHref = getPostUrl(id, filePath, locale);
@@ -59,7 +65,7 @@ const subHref = subDef
             href={catHref}
             class="border-accent/25 bg-accent/10 text-accent hover:bg-accent hover:text-accent-foreground rounded-md border px-2 py-0.5 font-medium no-underline transition-colors"
           >
-            {catDef.shortLabel}
+            {getCatShortLabel(catDef, locale)}
           </a>
           {
             subDef && subHref && (
@@ -67,14 +73,14 @@ const subHref = subDef
                 href={subHref}
                 class="bg-surface-subtle text-muted-foreground hover:text-accent rounded-md px-2 py-0.5 text-[11px] font-medium no-underline transition-colors"
               >
-                {subDef.label}
+                {getSubLabel(subDef, locale)}
               </a>
             )
           }
           {
             seriesTitle && seriesOrder && (
               <span class="border-border bg-background text-foreground inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold">
-                시리즈 &middot; {seriesOrder}편
+                {en ? `Series · Part ${seriesOrder}` : `시리즈 · ${seriesOrder}편`}
               </span>
             )
           }

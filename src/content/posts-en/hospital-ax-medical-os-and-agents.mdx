@@ -1,0 +1,472 @@
+---
+title: "From Diagnostic AI to Hospital AX: Medical OS, Claude, GPT, and FHIR MCP"
+pubDatetime: 2027-01-01T14:30:00+09:00
+description: "How healthcare AI is expanding from diagnostic tools to Hospital AX and Medical OS: Claude for Healthcare vs GPT for Health, ROI metrics, KOSTOM RAG, and FHIR MCP architecture."
+tags:
+  - medical-ai
+  - hospital-ax
+  - llm
+  - mcp
+  - fhir
+  - rag
+  - series
+category: "medical-ai"
+subcategory: "hospital-ax"
+summary:
+  - "Healthcare AI is expanding from regulated diagnostic 'Medical AI' into 'Hospital AX'—automating non-clinical documentation and administrative workflows for rapid operational deployment."
+  - "In January 2026, Anthropic (Claude for Healthcare: multi-cloud, MCP, payer/regulatory review) and OpenAI (GPT for Health: native Epic integration, ambient voice charting) both launched healthcare platforms, accelerating Medical OS competition."
+  - "Early global Hospital AX deployments report measurable ROI, including 1,500 administrative hours saved per month (Mayo Clinic), 50% lower charting time, and 70% lower clinician burnout."
+  - "Standardizing terminology and data exchange is the prerequisite for domestic Hospital AX, addressed in practice by KOSTOM terminology RAG and natural-language FHIR MCP servers."
+audience: "Hospital AX and digital transformation planners, medical LLM and agent architects"
+readingTime: "10 min"
+series: "medical-ai-ax-guide"
+seriesTitle: "Medical AI & Hospital AX Field Guide"
+seriesOrder: 5
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+
+Since 2026, the sharpest shift in healthcare AI has been the expansion from **diagnostic assistance (Medical AI)** to **Hospital AX (AI Transformation)**—re-engineering clinical documentation, coordination, and operations end to end. Below is a breakdown of the Medical OS shift, Claude vs. GPT healthcare platforms, verified ROI metrics, and two production integration patterns: KOSTOM RAG and FHIR MCP.
+
+## 1. Medical AI vs. Hospital AX: Why the Center of Gravity Is Shifting
+
+Documentation and administrative tasks consume **over 30% of clinician working hours**, driving burnout and eroding bedside focus. With the arrival of capable LLM agents, hospital adoption incentives have broadened from *"diagnostic accuracy"* to **"workforce productivity and operational efficiency."**
+
+<HtmlBlock
+  title="Medical AI (Diagnostic Support) vs. Hospital AX (Workflow Automation & Medical OS)"
+  caption="Parallel execution model combining long-cycle regulated Medical AI with rapid-deployment Hospital AX"
+>
+  <div class="hax-two-col">
+    <style>{`
+      .hax-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .hax-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.1rem;
+      }
+      .hax-card.is-accent {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .hax-badge {
+        display: inline-block;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+      .hax-card h4 {
+        margin: 0.5rem 0 0.4rem;
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--foreground);
+      }
+      .hax-card ul {
+        margin: 0;
+        padding-left: 1.1rem;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        color: var(--foreground);
+      }
+    `}</style>
+    <div class="hax-card">
+      <span class="hax-badge">Established Axis · Medical AI</span>
+      <h4>Diagnostic &amp; Therapeutic Support</h4>
+      <ul>
+        <li>X-ray, CT, MRI, and biosignal analysis; disease risk prediction</li>
+        <li><strong>Regulation</strong>: SaMD clearance, clinical trials, and reimbursement review</li>
+        <li><strong>Models</strong>: Clinically validated, task-specific models required</li>
+        <li><strong>Timeline</strong>: Long cycle from development through approval to rollout</li>
+      </ul>
+    </div>
+    <div class="hax-card is-accent">
+      <span class="hax-badge">Expanding Axis · Hospital AX</span>
+      <h4>Clinical &amp; Admin Automation (Medical OS)</h4>
+      <ul>
+        <li>Ambient charting, pre-visit intake, summaries, handoffs, billing-gap alerts</li>
+        <li><strong>Regulation</strong>: Non-clinical operations → <strong>often outside SaMD scope</strong></li>
+        <li><strong>Models</strong>: Security-hardened general LLMs + agents (RAG, MCP)</li>
+        <li><strong>Timeline</strong>: Converts passive EMRs into active operational assistants quickly</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+### Four Drivers Accelerating Hospital AX
+
+| Shift | Operational Change |
+| :--- | :--- |
+| **1. Passive EMR → Active Medical OS** | Ambient listening generates SOAP notes and proactively flags missed billing codes, turning the EMR from a passive ledger into an active assistant |
+| **2. Staffing Relief → Operational Efficiency** | Cuts charting and handoff overhead while auto-routing patient messages (*2026 healthcare expos saw voice EMR, intake, and chatbot tools outpace pure CAD booths*) |
+| **3. Unified Continuum of Care** | Connects pre-visit intake → outpatient/inpatient charting → post-discharge PHR management in one AI flow |
+| **4. Secure, Verified Enterprise LLMs** | Demands air-gapped or Zero-Data-Retention deployments paired with hospital-level validation to curb hallucination and privacy risks |
+
+---
+
+## 2. Global Healthcare AI Platforms & Verified ROI Metrics
+
+In January 2026, **Anthropic (Claude for Healthcare)** and **OpenAI (GPT for Health)** simultaneously unveiled dedicated healthcare platforms, intensifying competition over the next-generation Medical OS.
+
+<HtmlBlock
+  title="Verified Global Hospital AX KPIs (150+ Healthcare Organizations)"
+  caption="Source: KHF 2026 Open Seminar summary of publicly disclosed health-system deployments"
+>
+  <div class="hax-kpi-grid">
+    <style>{`
+      .hax-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 0.7rem;
+      }
+      .hax-kpi-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.9rem 1rem;
+      }
+      .hax-kpi-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--muted-foreground);
+      }
+      .hax-kpi-val {
+        margin-top: 0.25rem;
+        font-size: 1.48rem;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .hax-kpi-sub {
+        margin-top: 0.25rem;
+        font-size: 0.76rem;
+        color: var(--foreground);
+        line-height: 1.45;
+      }
+    `}</style>
+    <div class="hax-kpi-card">
+      <div class="hax-kpi-label">Mayo Clinic Admin Savings</div>
+      <div class="hax-kpi-val">1,500 hrs/mo</div>
+      <div class="hax-kpi-sub">Drafted patient message replies (30s saved per message across 24 departments)</div>
+    </div>
+    <div class="hax-kpi-card">
+      <div class="hax-kpi-label">Ambient Voice Charting (DAX)</div>
+      <div class="hax-kpi-val">50%↓</div>
+      <div class="hax-kpi-sub">Reduction in in-person and telehealth clinical documentation time</div>
+    </div>
+    <div class="hax-kpi-card">
+      <div class="hax-kpi-label">Clinician Burnout &amp; Fatigue</div>
+      <div class="hax-kpi-val">70%↓</div>
+      <div class="hax-kpi-sub">Reported capacity gain of ~5 additional patients per clinic day</div>
+    </div>
+    <div class="hax-kpi-card">
+      <div class="hax-kpi-label">Institutional Footprint</div>
+      <div class="hax-kpi-val">150+ Sites</div>
+      <div class="hax-kpi-sub">Production use across chart review, charting, and home-care coordination</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Global Platform Comparison: Claude for Healthcare vs. GPT for Health"
+  caption="Partner ecosystems, EHR integration patterns, security posture, clinical strengths, and notable deployments"
+>
+  <div class="hax-plat" id="hax-plat">
+    <style>{`
+      .hax-plat {
+        display: grid;
+        gap: 0.85rem;
+      }
+      .hax-p-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .hax-p-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .hax-p-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .hax-p-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+        display: grid;
+        gap: 0.65rem;
+      }
+      .hax-p-panel[hidden] {
+        display: none;
+      }
+      .hax-p-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.81rem;
+        background: var(--surface);
+        border-radius: 0.55rem;
+        overflow: hidden;
+      }
+      .hax-p-tbl th,
+      .hax-p-tbl td {
+        border: 1px solid var(--border);
+        padding: 0.52rem 0.65rem;
+        text-align: left;
+        line-height: 1.48;
+        color: var(--foreground);
+      }
+      .hax-p-tbl th {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-weight: 700;
+      }
+    `}</style>
+
+    <div class="hax-p-tabs" role="tablist" aria-label="Platform comparison view">
+      <button type="button" class="hax-p-tab" role="tab" aria-selected="true" data-hax-tab="compare">Platform Architecture Comparison</button>
+      <button type="button" class="hax-p-tab" role="tab" aria-selected="false" data-hax-tab="cases">Five Notable Deployments</button>
+    </div>
+
+    <div class="hax-p-panel" data-hax-panel="compare" style="overflow-x:auto;">
+      <table class="hax-p-tbl">
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Claude for Healthcare (Anthropic)</th>
+            <th>GPT for Health (OpenAI · MS · Epic)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Key Partners</strong></td>
+            <td>AWS Bedrock, GCP, Azure, Heidi Health, Brellium, Tomorrow Health</td>
+            <td>Microsoft Azure, Epic Systems, Nuance, Abridge, Mayo Clinic</td>
+          </tr>
+          <tr>
+            <td><strong>Data Connectors</strong></td>
+            <td>CMS coverage DB (LCD/NCD), 35M PubMed records, ICD-10, NPI Registry</td>
+            <td>Epic EHR (Haiku, In Basket), Azure OpenAI pipelines</td>
+          </tr>
+          <tr>
+            <td><strong>Core Workflows</strong></td>
+            <td>Prior authorization &amp; appeals, clinical data extraction, literature RAG</td>
+            <td>Ambient voice charting (DAX), patient message drafts (ART), nursing notes</td>
+          </tr>
+          <tr>
+            <td><strong>EHR Integration</strong></td>
+            <td>API-driven multi-cloud integration, <strong>vendor-neutral via MCP</strong></td>
+            <td><strong>Native Epic EHR embedding</strong> (tight desktop &amp; mobile UI integration)</td>
+          </tr>
+          <tr>
+            <td><strong>HIPAA &amp; Security</strong></td>
+            <td>Enterprise BAA, Zero Data Retention, regional residency (US/EU/APAC)</td>
+            <td>Azure OpenAI Enterprise BAA, Epic role-based access control sync</td>
+          </tr>
+          <tr>
+            <td><strong>Primary Strengths</strong></td>
+            <td>Logical reasoning, complex regulatory review, multi-cloud portability</td>
+            <td>Conversational speech capture, tight EHR UI flow, patient-facing tone</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="hax-p-panel" data-hax-panel="cases" hidden style="overflow-x:auto;">
+      <table class="hax-p-tbl">
+        <thead>
+          <tr>
+            <th>Organization</th>
+            <th>Ecosystem</th>
+            <th>Target Workflow</th>
+            <th>Reported Quantitative Outcome</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Mayo Clinic</strong></td>
+            <td>GPT (Epic ART)</td>
+            <td>Automated MyChart patient inquiry drafts</td>
+            <td>30s saved/message · <strong>1,500 hrs/mo saved</strong> (24 departments)</td>
+          </tr>
+          <tr>
+            <td><strong>UNC · Lifespan</strong></td>
+            <td>GPT (Nuance DAX)</td>
+            <td>In-person &amp; telehealth ambient voice charting</td>
+            <td><strong>Charting 50%↓ · Burnout 70%↓</strong> · +5 patients/day capacity</td>
+          </tr>
+          <tr>
+            <td><strong>Heidi Health</strong></td>
+            <td>Claude</td>
+            <td>Clinical data extraction &amp; charting workflows</td>
+            <td>Reduced charting load and faster deployment cycles</td>
+          </tr>
+          <tr>
+            <td><strong>Brellium</strong></td>
+            <td>Claude</td>
+            <td>Automated clinical chart review &amp; compliance auditing</td>
+            <td>Replaces manual chart audits, returning clinician time to care</td>
+          </tr>
+          <tr>
+            <td><strong>Tomorrow Health</strong></td>
+            <td>Claude</td>
+            <td>Home-based care coordination</td>
+            <td>Unifies fragmented post-acute and home-care workflows</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initHaxPlat() {
+    const root = document.getElementById("hax-plat");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = root.querySelectorAll("[data-hax-tab]");
+    const panels = root.querySelectorAll("[data-hax-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-hax-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-hax-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+---
+
+## 3. Production Integration Patterns: KOSTOM Terminology RAG & FHIR MCP
+
+The biggest obstacle to Hospital AX in Korea is **fragmented institution-specific terminology, forms, and local codes combined with strict security boundaries**. Two enterprise architecture patterns address this gap directly.
+
+<HtmlBlock
+  title="Two Core Hospital AX Integration Architectures (KOSTOM RAG & FHIR MCP)"
+  caption="Combining terminology standardization (KOSTOM Vector RAG) with standardized data access (EMR FHIR MCP server)"
+>
+  <div class="hax-svg-wrap">
+    <style>{`
+      .hax-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .hax-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+    `}</style>
+    <svg viewBox="0 0 820 265" role="img" aria-label="Architecture diagram of KOSTOM terminology RAG and FHIR MCP server with ReAct agent">
+      <defs>
+        <marker id="hax-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      <rect x="14" y="14" width="792" height="108" rx="12" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="36" font-size="11.5" font-weight="800" fill="var(--accent)">CASE 1 · Medical Terminology Standardization (KOSTOM RAG Orchestration)</text>
+
+      <rect x="30" y="50" width="160" height="56" rx="9" fill="var(--surface)" stroke="var(--border)" />
+      <text x="110" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Unstructured Notes</text>
+      <text x="110" y="90" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Site-specific local terms</text>
+
+      <rect x="218" y="50" width="168" height="56" rx="9" fill="var(--accent)" />
+      <text x="302" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">Term Extraction · LLM</text>
+      <text x="302" y="90" text-anchor="middle" font-size="10" fill="var(--accent-foreground)">Orchestration Chatbot</text>
+
+      <rect x="414" y="50" width="176" height="56" rx="9" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="502" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">KOSTOM Vector RAG</text>
+      <text x="502" y="90" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Standard terminology search</text>
+
+      <rect x="618" y="50" width="170" height="56" rx="9" fill="var(--surface)" stroke="var(--border)" />
+      <text x="703" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Standard Code Mapping</text>
+      <text x="703" y="90" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Normalized terms &amp; gloss</text>
+
+      <line x1="190" y1="78" x2="214" y2="78" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#hax-arr)" />
+      <line x1="386" y1="78" x2="410" y2="78" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#hax-arr)" />
+      <line x1="590" y1="78" x2="614" y2="78" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#hax-arr)" />
+
+      <rect x="14" y="140" width="792" height="108" rx="12" fill="var(--surface-subtle)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="30" y="162" font-size="11.5" font-weight="800" fill="var(--accent)">CASE 2 · Standardized Data Access (FHIR MCP Server + ReAct Agent)</text>
+
+      <rect x="30" y="176" width="160" height="56" rx="9" fill="var(--surface)" stroke="var(--border)" />
+      <text x="110" y="199" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Clinician NL Query</text>
+      <text x="110" y="216" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">"Summarize recent labs"</text>
+
+      <rect x="218" y="176" width="168" height="56" rx="9" fill="var(--accent)" />
+      <text x="302" y="199" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">LLM ReAct Agent</text>
+      <text x="302" y="216" text-anchor="middle" font-size="10" fill="var(--accent-foreground)">Tool-calling reasoning</text>
+
+      <rect x="414" y="176" width="176" height="56" rx="9" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="502" y="199" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">FHIR MCP Server</text>
+      <text x="502" y="216" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Auth · RBAC · API abstraction</text>
+
+      <rect x="618" y="176" width="170" height="56" rx="9" fill="var(--surface)" stroke="var(--border)" />
+      <text x="703" y="199" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">EMR / PACS (FHIR)</text>
+      <text x="703" y="216" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Patient · Observation · DICOM</text>
+
+      <line x1="190" y1="204" x2="214" y2="204" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#hax-arr)" />
+      <line x1="386" y1="204" x2="410" y2="204" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#hax-arr)" />
+      <line x1="590" y1="204" x2="614" y2="204" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#hax-arr)" />
+    </svg>
+  </div>
+</HtmlBlock>
+
+> **Implementation Deep Dive:** For detailed design, permission separation, and execution traces of **KOSTOM Terminology RAG** and **FHIR MCP Server + ReAct Agent**, see [KOSTOM Terminology RAG & FHIR MCP Server Architecture](/en/posts/kostom-rag-and-fhir-mcp-architecture/).
+>
+> **Related Tech & Development Guides:**
+> - Enterprise RAG architectures: [Knowledge Retrieval Architecture: Vector RAG, LLM Wiki & GraphRAG](/en/posts/enterprise-rag-wiki-graphrag/)
+> - MCP & agent protocol stack: [AI Agent Standard Protocol Stack: MCP, SKILL, A2A & AG-UI](/en/posts/agent-protocol-stack-mcp-skill-a2a/)
+> - FHIR REST API & SMART on FHIR: [Healthcare Data Standards Developer Guide](/en/posts/fhir-dicom-hl7-developer-guide/)
+
+---
+
+## 4. Hospital AX Priorities by Segment & Three Core Takeaways
+
+| Sector | Primary AX & Digital Transformation Priorities | First-Step Focus |
+| :--- | :--- | :--- |
+| **Tertiary / University Hospitals** | Severe-care specialization, AI hospital platforms, research CDWs, referral networks | Data standardization, GPU clouds, agent pilots |
+| **General / Community / Long-Term Care** | Staffing relief, cybersecurity, fall/pressure-ulcer prevention, cost control | Packaged AI tools, managed security/DR, IoT monitoring |
+| **Public Sector (National AI Basic Healthcare)** | Public-health-center AI packages (2027+), emergency AI, public AI data highway (72 sites by 2029), public HIS AI-SaaS | **CSAP & N2SF** compliance, KR Core standards, closing regional gaps |
+| **Pharma & Medical Devices** | Federated drug discovery (K-MELODY), decentralized trials (DCT), SaMD operations & cybersecurity | Pseudonymized RWD pipelines, connected-device fleet management |
+
+### Three Core Takeaways
+
+1. **AI Drafts; Clinicians Decide**: Both diagnostic Medical AI and Hospital AX exist to lighten clinician workload, while final clinical judgment and responsibility remain with healthcare professionals.
+2. **Terminology & Data Standards Come First**: Aligning local terms to KOSTOM, SNOMED CT, and LOINC—and exposing EMR interfaces through **FHIR**—is the foundation for scalable Hospital AX.
+3. **Run Medical AI and Hospital AX in Parallel**: Diagnostic AI requires multi-year regulatory and reimbursement cycles, whereas non-clinical Hospital AX workflows can deliver verifiable time-saving ROI immediately via agents and enterprise LLMs.
+
+---
+
+## Technical Deep-Dive Track
+
+For engineering deep dives into **LLM architectures (Transformer, GPT, SFT/RLHF/DPO, DeepSeek-R1), RAG and agent protocols (MCP, A2A), computer vision (ConvNeXt, Swin, YOLO11, SAM2, DiT), and FHIR/DICOMweb integration**, visit the [Tech & Development section](/en/categories/tech-dev/).
+
+> **Sources & Basis:** Generalized and reorganized from **KHF 2026 Open Seminar** materials and **2026 public announcements** (Korea's National AI Basic Healthcare Strategy and global healthcare AI platform launches). No proprietary corporate sales strategies or internal prompts are included.

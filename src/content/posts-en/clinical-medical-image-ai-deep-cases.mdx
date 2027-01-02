@@ -1,0 +1,288 @@
+---
+title: "Clinical Medical Image AI Quantitative Cases: Ultrasound to Pathology"
+pubDatetime: 2027-01-02T15:20:00+09:00
+description: "Quantitative clinical AI cases: automated ultrasound measurement, real-time nerve tracking, digital pathology PD-L1 TPS, 100-region brain MRI atrophy, fast MRI, and 12-lead ECG."
+tags:
+  - medical-ai
+  - clinical-ai
+  - imaging
+  - segmentation
+  - deep-learning
+category: "medical-ai"
+subcategory: "clinical-ai-cases"
+summary:
+  - "Automated measurement AI reduces uterine and endometrial ultrasound measurement time from 10s to under 0.5s, and cuts real-time nerve tracking time from 24.7s to 8.2s."
+  - "Computer-aided diagnosis (CAD) spans mammography (+5% cancer detection in dense breasts, +12% in non-dense), multi-finding chest X-ray scoring, digital pathology PD-L1 Tumor Proportion Score (TPS), and 100-region brain MRI atrophy quantification."
+  - "Clinical adoption has expanded into image enhancement (CycleGAN 3D ultrasound, accelerated low-quality MRI restoration) and multimodal/biosignal AI (chest X-ray draft reports, 500+ min/month saved via voice reporting, and 11-rhythm 12-lead ECG classification)."
+audience: "Medical AI product planners, clinical researchers, and hospital adoption leads"
+readingTime: "8 min"
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/clinical-medical-image-ai-deep-cases/${name}`);
+
+Production clinical AI tools now prove value well beyond binary lesion flags—delivering **shorter exam times, higher cancer detection rates, quantitative biomarkers, image restoration, and automated report drafts**.
+
+---
+
+## 1. Clinically Validated Quantitative Performance Metrics
+
+<HtmlBlock
+  title="Representative Quantitative KPIs Across Commercial Medical AI"
+  caption="Source: Graduate/practitioner lectures and public clinical disclosures by respective vendors"
+  badge="Visual"
+>
+  <div class="cmc-kpi-grid">
+    <style>{`
+      .cmc-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 0.7rem;
+      }
+      .cmc-kpi {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.9rem 1rem;
+      }
+      .cmc-kpi-lbl {
+        font-size: 0.73rem;
+        font-weight: 600;
+        color: var(--muted-foreground);
+      }
+      .cmc-kpi-val {
+        margin-top: 0.25rem;
+        font-size: 1.38rem;
+        font-weight: 800;
+        color: var(--accent);
+        line-height: 1.2;
+      }
+      .cmc-kpi-sub {
+        margin-top: 0.3rem;
+        font-size: 0.76rem;
+        color: var(--foreground);
+        line-height: 1.45;
+      }
+    `}</style>
+    <div class="cmc-kpi">
+      <div class="cmc-kpi-lbl">Uterine Ultrasound Auto-Measurement</div>
+      <div class="cmc-kpi-val">10s → 0.5s</div>
+      <div class="cmc-kpi-sub">One-click measurement via DeepLabV3+ segmentation and post-processing</div>
+    </div>
+    <div class="cmc-kpi">
+      <div class="cmc-kpi-lbl">Real-Time Nerve Tracking</div>
+      <div class="cmc-kpi-val">24.7s → 8.2s</div>
+      <div class="cmc-kpi-sub">Live nerve detection and tracking during ultrasound scanning (67% reduction)</div>
+    </div>
+    <div class="cmc-kpi">
+      <div class="cmc-kpi-lbl">Mammography Cancer Detection Gain</div>
+      <div class="cmc-kpi-val">+5% / +12%</div>
+      <div class="cmc-kpi-sub">+5% in dense breasts · +12% in non-dense breasts</div>
+    </div>
+    <div class="cmc-kpi">
+      <div class="cmc-kpi-lbl">Voice-Assisted Reporting</div>
+      <div class="cmc-kpi-val">500+ min/mo saved</div>
+      <div class="cmc-kpi-sub">Time reduction in radiology and clinical documentation</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. Five Clinical Medical AI Domains Explorer (Images & Live Video)
+
+Commercial medical AI tools cluster into five functional domains: **(1) Automated Measurement**, **(2) Computer-Aided Diagnosis (CAD)**, **(3) Real-Time Video Detection**, **(4) Image Quality Enhancement**, and **(5) Multimodal & Biosignal AI**. Select a tab below to inspect clinical screens and live demonstration videos.
+
+<HtmlBlock
+  title="Interactive Explorer of Five Clinical Medical AI Domains"
+  caption="Select a domain tab to view underlying deep learning methods alongside clinical screens and demo videos"
+  badge="Interactive"
+>
+  <div
+    class="cmc-exp"
+    id="cmc-case-exp"
+    data-base={getAssetPath("images/posts/clinical-medical-image-ai-deep-cases/")}
+  >
+    <style>{`
+      .cmc-exp {
+        display: grid;
+        gap: 0.85rem;
+      }
+      .cmc-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .cmc-tab {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.82rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .cmc-tab.is-active {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .cmc-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .cmc-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.9rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .cmc-card.is-featured {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .cmc-tag {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .cmc-name {
+        font-size: 0.94rem;
+        font-weight: 800;
+        color: var(--foreground);
+      }
+      .cmc-media {
+        background: #0d1117;
+        border-radius: 0.55rem;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        aspect-ratio: 16 / 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .cmc-media img,
+      .cmc-media video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .cmc-media img {
+        cursor: zoom-in;
+      }
+      .cmc-card p {
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+    `}</style>
+    <div class="cmc-tabs" role="tablist" aria-label="Clinical AI domain selection">
+      <button type="button" class="cmc-tab is-active" data-area="0">1. Auto-Measurement</button>
+      <button type="button" class="cmc-tab" data-area="1">2. CAD (PD-L1 · Brain MRI)</button>
+      <button type="button" class="cmc-tab" data-area="2">3. Real-Time Detection (VIDEO)</button>
+      <button type="button" class="cmc-tab" data-area="3">4. Enhancement (3D · MRI)</button>
+      <button type="button" class="cmc-tab" data-area="4">5. Multimodal &amp; ECG</button>
+    </div>
+    <div class="cmc-cards" id="cmc-cards-out" aria-live="polite">
+      <div class="cmc-card is-featured">
+        <div class="cmc-tag">DeepLabV3+ Segmentation + Post-Processing</div>
+        <div class="cmc-name">Automated Uterine &amp; Endometrial Measurement (UterineAssist)</div>
+        <div class="cmc-media"><img src={img("uterine-assist.png")} alt="Ultrasound screen showing automated uterine and endometrial length measurements" loading="lazy" /></div>
+        <p>Cuts manual uterine measurement from 10 seconds to under 0.5 seconds while computing endometrial thickness, length, and asymmetry automatically.</p>
+      </div>
+      <div class="cmc-card">
+        <div class="cmc-tag">U-Net 3D Semantic Segmentation</div>
+        <div class="cmc-name">3D Ovarian Follicle Auto-Counting (5D Follicle)</div>
+        <div class="cmc-media"><img src={img("follicle-5d.png")} alt="3D ultrasound screen segmenting multiple ovarian follicles by color with automated volume calculation" loading="lazy" /></div>
+        <p>Simultaneously segments multiple follicles inside 3D ultrasound volumes with U-Net and tallies sizes and counts to speed up OB/GYN and fertility exams.</p>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("cmc-case-exp");
+    const out = document.getElementById("cmc-cards-out");
+    if (!root || !out || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const base = root.getAttribute("data-base") || "";
+    const areas = [
+      [
+        { feat: true, tag: "DeepLabV3+ Segmentation + Post-Processing", name: "Automated Uterine & Endometrial Measurement (UterineAssist)", media: "uterine-assist.png", type: "img", desc: "Cuts manual uterine measurement from 10 seconds to under 0.5 seconds while computing endometrial thickness, length, and asymmetry automatically." },
+        { feat: false, tag: "U-Net 3D Semantic Segmentation", name: "3D Ovarian Follicle Auto-Counting (5D Follicle)", media: "follicle-5d.png", type: "img", desc: "Simultaneously segments multiple follicles inside 3D ultrasound volumes with U-Net and tallies sizes and counts to speed up OB/GYN and fertility exams." },
+      ],
+      [
+        { feat: true, tag: "Digital Pathology Cell Detection & Quantification", name: "PD-L1 Tumor Proportion Score (Scope PD-L1)", media: "scope-pdl1.png", type: "img", desc: "Automatically detects PD-L1-positive and negative tumor cells on whole-slide pathology images to compute a quantitative Tumor Proportion Score (Local TPS 58%)." },
+        { feat: false, tag: "100-Region 3D Brain MRI Parcellation", name: "Neurodegenerative Brain Atrophy Analysis (Med-DeepBrain)", media: "med-deepbrain.png", type: "img", desc: "Measures volume and normative percentiles across 100 anatomical brain MRI regions to assist diagnosis of Alzheimer's disease and dementia." },
+      ],
+      [
+        { feat: true, tag: "Real-Time Object Detection (24.7s → 8.2s)", name: "Real-Time Ultrasound Nerve Tracking (NerveTrack)", media: "nervetrack-realtime.mp4", type: "video", desc: "Detects and tracks nerve locations live during ultrasound scanning, reducing pre-anesthesia nerve-localization time by 67%." },
+        { feat: false, tag: "Lightweight Real-Time Lesion Detection", name: "Live Endoscopic Polyp & Lesion Detection (Waycen Endo)", media: "waycen-endo.mp4", type: "video", desc: "Flags suspected gastric and colonic lesions in real time on live endoscopy video, reducing operator variability and miss rates." },
+      ],
+      [
+        { feat: true, tag: "3D Ultrasound Generative Restoration", name: "3D Fetal Face Reconstruction (PortraitVue)", media: "portraitvue-3d.png", type: "img", desc: "Reconstructs blurred or occluded regions of 3D fetal ultrasound faces via deep learning, delivering clear Off/On visual gains." },
+        { feat: false, tag: "Accelerated MRI Deep Learning Reconstruction", name: "Fast Low-Quality MRI Enhancement (SwiftMR)", media: "swiftmr-compare.png", type: "img", desc: "Restores noisy, accelerated MRI acquisitions to high-resolution clarity, cutting patient scan time and claustrophobia burden." },
+      ],
+      [
+        { feat: true, tag: "Multimodal VLM · Draft Radiology Report", name: "Chest X-ray Preliminary Report Generation (Soombit AI)", media: "soombit-report.png", type: "img", desc: "Analyzes chest X-rays to draft structured preliminary findings covering cardiac silhouette, pulmonary lesions, and pneumothorax." },
+        { feat: false, tag: "12-Lead ECG Biosignal AI", name: "Smartphone 12-Lead ECG 11-Rhythm Classification (ECG Buddy)", media: "ecg-buddy.png", type: "img", desc: "Analyzes photographed paper or monitor 12-lead ECGs to classify 11 cardiac rhythms and flag acute emergency risks." },
+      ],
+    ];
+    const btns = root.querySelectorAll(".cmc-tab");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const idx = Number(btn.getAttribute("data-area") || 0);
+        const list = areas[idx];
+        if (!list) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        out.innerHTML = list
+          .map(function (c) {
+            const mediaHtml =
+              c.type === "video"
+                ? '<video src="' + base + c.media + '" autoplay loop muted playsinline controls></video>'
+                : '<img src="' + base + c.media + '" alt="' + c.name + '" loading="lazy" />';
+            return (
+              '<div class="cmc-card' +
+              (c.feat ? " is-featured" : "") +
+              '"><div class="cmc-tag">' +
+              c.tag +
+              '</div><div class="cmc-name">' +
+              c.name +
+              '</div><div class="cmc-media">' +
+              mediaHtml +
+              "</div><p>" +
+              c.desc +
+              "</p></div>"
+            );
+          })
+          .join("");
+      });
+    });
+  })();
+`} />
+
+---
+
+## Key Takeaways
+
+Clinical AI products that earn sustained hospital adoption share two traits: **measurable quantitative impact (time saved, higher detection rates, objective scores)** and **frictionless integration inside existing scanners, PACS, and EMR viewers**.
+
+> For revenue and business-model comparisons across listed medical AI firms, see [Clinical AI Commercialization Cases and Business Models](/en/posts/clinical-ai-cases-and-business-models/). For 3D image registration and ultrasound processing internals, see [Real-Time 3D Image Fusion & Ultrasound Signal Processing](/en/posts/realtime-3d-fusion-and-ultrasound-processing/).

@@ -1,0 +1,542 @@
+---
+title: "Healthcare Data Standards Developer Guide: HL7 FHIR, SMART, DICOMweb & HL7 v2"
+pubDatetime: 2027-01-02T11:00:00+09:00
+description: "Technical guide to HL7 FHIR R4 resource graphs, REST API queries, SMART on FHIR (OAuth 2.0/OIDC), DICOMweb (QIDO/WADO/STOW-RS), HL7 v2 parsing, SNOMED CT, LOINC, and API gateways."
+tags:
+  - fhir
+  - dicom
+  - snomed-ct
+  - loinc
+  - engineering
+  - api
+category: "tech-dev"
+subcategory: "software-dev"
+summary:
+  - "HL7 FHIR R4 (145 resources) models clinical records as a normalized graph centered on Patient (subject) and Encounter (encounter), linking Observation, Condition, and MedicationRequest via JSON REST references."
+  - "SMART on FHIR embeds external web and AI apps inside EMR workflows through EHR Launch, OAuth 2.0/OIDC authentication, least-privilege Scopes, and automatic Patient Context injection."
+  - "DICOM organizes medical imaging in a 4-level hierarchy (Patient → Study → Series → Instance); web and AI integrations rely on HTTP-based DICOMweb (STOW-RS, QIDO-RS, WADO-RS) and DICOM SR/SEG outputs."
+  - "Production hospital integration maps legacy HL7 v2 pipe-delimited messages (MSH, PID, OBR, OBX) and international terminologies (SNOMED CT, LOINC) into KR Core/FHIR at an EAI and API gateway layer."
+audience: "Backend healthcare integration developers, data engineers, and medical AI architects"
+readingTime: "12 min"
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/fhir-dicom-hl7-developer-guide/${name}`);
+
+For a high-level overview of healthcare data standards ("boxes and labels" analogy, KR CDI, KR Core, and clinical information exchange), see the [Healthcare Data Standards Guide](/en/posts/medical-data-standards-fhir-dicom/).
+
+This technical specification guide covers what engineers and architects need to integrate hospital systems, AI agents, and cloud platforms: **HL7 FHIR R4 reference graphs, JSON/REST queries, SMART on FHIR auth, DICOM/DICOMweb, HL7 v2 parsing, SNOMED CT and LOINC coding, and API gateway design**.
+
+---
+
+## 1. HL7 FHIR R4 Core: Resource Reference Graph Design
+
+HL7 FHIR R4 (the foundation of Korea's KR Core, comprising 145 resource types) normalizes clinical data into independent JSON resources connected via **Reference fields such as `subject`, `encounter`, `evidence.detail`, and `reasonReference`**.
+
+<HtmlBlock
+  title="FHIR R4 Resource Graph: Reference Links Centered on Patient and Encounter"
+  caption="Source: HL7 FHIR R4 Specification · Subject/Encounter hub references and clinical evidence/reasonReference causality links"
+>
+  <div class="fdg-rel">
+    <style>{`
+      .fdg-rel {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .fdg-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .fdg-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .fdg-tbl {
+        width: 100%;
+        min-width: 580px;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+        background: var(--surface);
+        border-radius: 0.6rem;
+        overflow: hidden;
+      }
+      .fdg-tbl th,
+      .fdg-tbl td {
+        border: 1px solid var(--border);
+        padding: 0.5rem 0.65rem;
+        text-align: left;
+        line-height: 1.45;
+        color: var(--foreground);
+      }
+      .fdg-tbl th {
+        background: var(--surface-subtle);
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: var(--muted-foreground);
+      }
+      .fdg-chip {
+        display: inline-block;
+        padding: 0.08rem 0.42rem;
+        border-radius: 0.35rem;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+      .fdg-full-img img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        background: #ffffff;
+        border: 1px solid var(--border);
+      }
+    `}</style>
+    <div class="fdg-svg-wrap">
+      <svg viewBox="0 0 820 390" role="img" aria-label="FHIR resource relationship graph connecting Patient, Encounter, Condition, Observation, and MedicationRequest via subject, encounter, evidence, and reasonReference">
+        <defs>
+          <marker id="fdg-subj" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+          </marker>
+          <marker id="fdg-enc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--foreground)" />
+          </marker>
+          <marker id="fdg-ev" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+          </marker>
+        </defs>
+
+        <rect x="16" y="12" width="788" height="34" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <line x1="34" y1="29" x2="72" y2="29" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#fdg-subj)" />
+        <text x="80" y="33" font-size="11" font-weight="700" fill="var(--accent)">subject → Patient/123</text>
+        <line x1="252" y1="29" x2="290" y2="29" stroke="var(--foreground)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#fdg-enc)" />
+        <text x="298" y="33" font-size="11" font-weight="600" fill="var(--foreground)">encounter → Encounter/456</text>
+        <line x1="510" y1="29" x2="548" y2="29" stroke="var(--muted-foreground)" stroke-width="1.6" stroke-dasharray="2 3" marker-end="url(#fdg-ev)" />
+        <text x="556" y="33" font-size="11" fill="var(--muted-foreground)">evidence / reasonReference (Clinical causality)</text>
+
+        <rect x="30" y="70" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--foreground)" stroke-width="2" />
+        <text x="48" y="96" font-size="14" font-weight="800" fill="var(--foreground)">Encounter</text>
+        <rect x="172" y="81" width="74" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="209" y="95" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/456</text>
+        <text x="48" y="118" font-size="12" fill="var(--foreground)">Outpatient Visit (Chest Pain)</text>
+        <text x="48" y="138" font-size="10.5" fill="var(--muted-foreground)">subject → Patient/123</text>
+
+        <rect x="558" y="70" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
+        <text x="576" y="96" font-size="14" font-weight="800" fill="var(--foreground)">Condition</text>
+        <rect x="700" y="81" width="74" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="737" y="95" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/789</text>
+        <text x="576" y="118" font-size="12" fill="var(--foreground)">Diagnosis: Acute MI (I21.9)</text>
+        <text x="576" y="138" font-size="10.5" fill="var(--muted-foreground)">subject · encounter · evidence</text>
+
+        <rect x="292" y="182" width="236" height="86" rx="14" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+        <text x="410" y="210" text-anchor="middle" font-size="16" font-weight="800" fill="var(--accent-foreground)">Patient</text>
+        <text x="410" y="232" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent-foreground)">ID: Patient/123</text>
+        <text x="410" y="251" text-anchor="middle" font-size="11" fill="var(--accent-foreground)">Patient (John Doe · 62M · Hub)</text>
+
+        <rect x="30" y="294" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
+        <text x="48" y="320" font-size="14" font-weight="800" fill="var(--foreground)">Observation</text>
+        <rect x="172" y="305" width="74" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="209" y="319" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/321</text>
+        <text x="48" y="342" font-size="12" fill="var(--foreground)">Lab: Troponin 2.8 ng/mL (H)</text>
+        <text x="48" y="362" font-size="10.5" fill="var(--muted-foreground)">subject · encounter</text>
+
+        <rect x="558" y="294" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
+        <text x="576" y="320" font-size="14" font-weight="800" fill="var(--foreground)">MedicationRequest</text>
+        <rect x="708" y="305" width="66" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="741" y="319" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/654</text>
+        <text x="576" y="342" font-size="12" fill="var(--foreground)">Rx: Aspirin (Antiplatelet)</text>
+        <text x="576" y="362" font-size="10.5" fill="var(--muted-foreground)">subject · encounter · reasonRef</text>
+
+        <path d="M 262 132 Q 290 156 308 180" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#fdg-subj)" />
+        <rect x="262" y="138" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="288" y="150" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <path d="M 558 132 Q 530 156 512 180" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#fdg-subj)" />
+        <rect x="506" y="138" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="532" y="150" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <path d="M 262 318 Q 290 294 308 270" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#fdg-subj)" />
+        <rect x="262" y="294" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="288" y="306" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <path d="M 558 318 Q 530 294 512 270" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#fdg-subj)" />
+        <rect x="506" y="294" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="532" y="306" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <line x1="558" y1="98" x2="266" y2="98" stroke="var(--foreground)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#fdg-enc)" />
+        <rect x="372" y="88" width="76" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="410" y="101" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">encounter</text>
+
+        <line x1="100" y1="294" x2="100" y2="158" stroke="var(--foreground)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#fdg-enc)" />
+        <rect x="62" y="216" width="76" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="100" y="229" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">encounter</text>
+
+        <path d="M 588 154 L 588 166 L 236 166 L 236 290" fill="none" stroke="var(--muted-foreground)" stroke-width="1.7" stroke-dasharray="3 3" marker-end="url(#fdg-ev)" />
+        <rect x="364" y="156" width="92" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="410" y="169" text-anchor="middle" font-size="10" font-weight="600" fill="var(--muted-foreground)">evidence.detail</text>
+
+        <path d="M 588 294 L 588 282 L 194 282 L 194 158" fill="none" stroke="var(--foreground)" stroke-width="1.5" stroke-dasharray="5 3" opacity="0.85" marker-end="url(#fdg-enc)" />
+        <rect x="372" y="272" width="76" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="410" y="285" text-anchor="middle" font-size="10" font-weight="700" fill="var(--foreground)">encounter</text>
+
+        <line x1="726" y1="294" x2="726" y2="158" stroke="var(--muted-foreground)" stroke-width="1.7" stroke-dasharray="3 3" marker-end="url(#fdg-ev)" />
+        <rect x="676" y="216" width="100" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="726" y="229" text-anchor="middle" font-size="9.8" font-weight="600" fill="var(--muted-foreground)">reasonReference</text>
+      </svg>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="fdg-tbl">
+        <thead>
+          <tr>
+            <th>Source Resource</th>
+            <th>Reference Field</th>
+            <th>Target Resource</th>
+            <th>Clinical &amp; Data Semantics</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Encounter</strong> (Visit)</td>
+            <td><span class="fdg-chip">subject</span></td>
+            <td><code>Patient/123</code></td>
+            <td>Identifies which patient the clinical visit belongs to</td>
+          </tr>
+          <tr>
+            <td><strong>Observation</strong> (Lab)</td>
+            <td><span class="fdg-chip">subject</span> · <code>encounter</code></td>
+            <td><code>Patient/123</code> · <code>Encounter/456</code></td>
+            <td>Links a lab measurement to both the patient and the specific visit</td>
+          </tr>
+          <tr>
+            <td><strong>Condition</strong> (Diagnosis)</td>
+            <td><span class="fdg-chip">subject</span> · <code>encounter</code> · <em>evidence.detail</em></td>
+            <td><code>Patient/123</code> · <code>Encounter/456</code> · <code>Observation/321</code></td>
+            <td>Tracks which lab evidence supported the diagnosis during the visit</td>
+          </tr>
+          <tr>
+            <td><strong>MedicationRequest</strong> (Rx)</td>
+            <td><span class="fdg-chip">subject</span> · <code>encounter</code> · <em>reasonReference</em></td>
+            <td><code>Patient/123</code> · <code>Encounter/456</code> · <code>Condition/789</code></td>
+            <td>Tracks the clinical diagnosis justifying the medication order</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. Three Transport Protocols Dissected: FHIR JSON, DICOMweb & HL7 v2
+
+Hospital integration projects almost always bridge **modern web/AI APIs (FHIR, DICOMweb)** with **legacy internal hospital feeds (HL7 v2, DICOM DIMSE)**. Switch tabs below to inspect actual payloads and call patterns.
+
+<HtmlBlock
+  title="Interactive Dissector of Three Core Transport Standards (FHIR JSON, DICOMweb, HL7 v2)"
+  caption="Synthetic IDs, clinical values, and UIDs shown for illustration"
+>
+  <div class="fdg-tabs-wrap" id="fdg-proto-tabs">
+    <style>{`
+      .fdg-tabs-wrap {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .fdg-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .fdg-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .fdg-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .fdg-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+        display: grid;
+        gap: 0.8rem;
+        overflow-x: auto;
+      }
+      .fdg-panel[hidden] {
+        display: none;
+      }
+      .fdg-code {
+        margin: 0;
+        padding: 0.85rem 1rem;
+        border-radius: 0.6rem;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        font-size: 0.78rem;
+        line-height: 1.55;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .fdg-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.65rem;
+      }
+      .fdg-box {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        padding: 0.75rem 0.9rem;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+      .fdg-box strong {
+        display: block;
+        color: var(--accent);
+        margin-bottom: 0.2rem;
+      }
+      .fdg-hl {
+        font-weight: 700;
+        color: var(--accent);
+      }
+    `}</style>
+
+    <div class="fdg-tabs" role="tablist" aria-label="Select transport standard">
+      <button type="button" class="fdg-tab" role="tab" aria-selected="true" data-fdg-tab="fhir">1. HL7 FHIR (JSON · REST · SMART)</button>
+      <button type="button" class="fdg-tab" role="tab" aria-selected="false" data-fdg-tab="dicom">2. DICOM &amp; DICOMweb</button>
+      <button type="button" class="fdg-tab" role="tab" aria-selected="false" data-fdg-tab="hl7v2">3. HL7 v2 Message Parsing</button>
+    </div>
+
+    <div class="fdg-panel" data-fdg-panel="fhir">
+      <pre class="fdg-code">{`{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {
+    "coding": [{
+      "system": "http://loinc.org",
+      "code": "10839-9",
+      "display": "Troponin I.cardiac [Mass/volume]"
+    }]
+  },
+  "subject": { "reference": "Patient/123" },
+  "encounter": { "reference": "Encounter/456" },
+  "effectiveDateTime": "2026-12-22T09:40:00+09:00",
+  "valueQuantity": {
+    "value": 2.8, "unit": "ng/mL",
+    "system": "http://unitsofmeasure.org"
+  },
+  "interpretation": [{ "coding": [{ "code": "H" }] }]
+}`}</pre>
+      <div class="fdg-two-col">
+        <div class="fdg-box"><strong>Core RESTful Search Queries</strong><code>GET /Patient/123</code><br /><code>GET /Observation?patient=123&amp;code=loinc|10839-9</code><br /><code>GET /Condition?encounter=456&amp;_include=Condition:evidence-detail</code><br /><code>GET /Group/[id]/$export</code> (Async Bulk Data Export)</div>
+        <div class="fdg-box"><strong>SMART on FHIR (EMR Embedded Apps)</strong>1) <strong>EHR Launch</strong> (passes launch token) → 2) <strong>OAuth 2.0 / OIDC</strong> auth → 3) <strong>Scopes</strong> (e.g., <code>patient/Observation.read</code>) least-privilege grant → 4) <strong>Patient Context</strong> auto-binding</div>
+      </div>
+    </div>
+
+    <div class="fdg-panel" data-fdg-panel="dicom" hidden>
+      <div class="fdg-full-img">
+        <img src={img("dicom-structure.png")} alt="DICOM 4-level hierarchy (Patient, Study, Series, Instance), metadata tag structure, and comparison of DICOM DIMSE vs. DICOMweb REST APIs" loading="lazy" />
+      </div>
+      <div class="fdg-two-col">
+        <div class="fdg-box"><strong>Classic DICOM DIMSE (Hospital LAN)</strong><code>C-STORE</code> (transfer), <code>C-FIND</code> (query), <code>C-MOVE</code> (retrieve), <code>MWL</code> (Modality Worklist). TCP socket transport using AE Title and IP allowlists.</div>
+        <div class="fdg-box"><strong>DICOMweb &amp; AI Result Writeback</strong>HTTP/REST <code>STOW-RS</code> (store), <code>QIDO-RS</code> (query), <code>WADO-RS</code> (retrieve). AI results return to PACS as <code>DICOM SR</code> (Structured Report) and <code>DICOM SEG</code> (Segmentation Mask).</div>
+      </div>
+    </div>
+
+    <div class="fdg-panel" data-fdg-panel="hl7v2" hidden>
+      <pre class="fdg-code">{`MSH|^~\\&|LIS|HOSP|EMR|HOSP|202612220940||ORU^R01|MSG0001|P|2.5
+PID|1||12345678^^^HOSP||HONG^GILDONG||19640315|M
+OBR|1||LAB2026-001|10839-9^Troponin I^LN|||202612220915
+OBX|1|NM|10839-9^Troponin I.cardiac^LN||2.8|ng/mL|<0.04|H|||F`}</pre>
+      <div class="fdg-two-col">
+        <div class="fdg-box"><strong>MSH &amp; PID Segments</strong><span class="fdg-hl">MSH</span>: Sender (LIS) → Receiver (EMR), message type <code>ORU^R01</code> (Observation Result)<br /><span class="fdg-hl">PID</span>: Patient MRN, name, birth date, sex</div>
+        <div class="fdg-box"><strong>OBR &amp; OBX Segments</strong><span class="fdg-hl">OBR</span>: Order header (<code>10839-9</code> Troponin I)<br /><span class="fdg-hl">OBX</span>: Numeric value (<code>NM</code>) <code>2.8 ng/mL</code>, reference <code>&lt;0.04</code>, flag <code>H</code>, status Final (<code>F</code>)</div>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initFdgTabs() {
+    const root = document.getElementById("fdg-proto-tabs");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = root.querySelectorAll("[data-fdg-tab]");
+    const panels = root.querySelectorAll("[data-fdg-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-fdg-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-fdg-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+---
+
+## 3. Terminology Architecture: SNOMED CT Ontology & LOINC 6-Axis Model
+
+FHIR `CodeableConcept` fields (`coding[].system` + `coding[].code`) primarily rely on two international coding systems: **SNOMED CT** (a clinical ontology with 350,000+ concepts) and **LOINC** (a 6-axis laboratory and clinical measurement standard with 100,000+ terms).
+
+<HtmlBlock
+  title="SNOMED CT Ontology Hierarchy & LOINC 6-Axis Decomposition"
+  caption="Comparison of SNOMED CT is-a/attribute graph and LOINC 6-axis disambiguation"
+>
+  <div class="fdg-term-grid">
+    <style>{`
+      .fdg-term-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 0.85rem;
+      }
+      .fdg-term-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.05rem;
+        display: grid;
+        gap: 0.55rem;
+      }
+      .fdg-term-head {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .fdg-tree {
+        margin: 0;
+        padding: 0.7rem 0.85rem;
+        border-radius: 0.55rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 0.79rem;
+        line-height: 1.6;
+        color: var(--foreground);
+      }
+      .fdg-loinc-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.74rem;
+        background: var(--surface);
+        border-radius: 0.5rem;
+        overflow: hidden;
+      }
+      .fdg-loinc-tbl th,
+      .fdg-loinc-tbl td {
+        border: 1px solid var(--border);
+        padding: 0.38rem 0.42rem;
+        text-align: center;
+        color: var(--foreground);
+      }
+      .fdg-loinc-tbl th {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-weight: 700;
+      }
+    `}</style>
+    <div class="fdg-term-card">
+      <div class="fdg-term-head">SNOMED CT: Concept &amp; Attribute Graph</div>
+      <div class="fdg-tree">
+        <strong>138875005</strong> SNOMED CT Concept<br />
+        └ <strong>404684003</strong> Clinical finding<br />
+        &nbsp;&nbsp;└ <strong>64572001</strong> Disease<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;└ <strong>22298006 Myocardial infarction</strong><br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├ Subtypes: <code>57054005</code> Acute / <code>1755008</code> Old<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├ <em>Finding site</em> → Myocardium (<code>74281007</code>)<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└ <em>Morphology</em> → Infarct (<code>55641003</code>)
+      </div>
+      <span style="font-size:0.78rem;color:var(--muted-foreground);">Expression Constraint Language (ECL) enables hierarchical queries such as "all myocardial disorders."</span>
+    </div>
+    <div class="fdg-term-card">
+      <div class="fdg-term-head">LOINC: 6-Axis Model (Component, Property, Time, System, Scale, Method)</div>
+      <div style="overflow-x:auto;">
+        <table class="fdg-loinc-tbl">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Component</th>
+              <th>Property</th>
+              <th>Time</th>
+              <th>System</th>
+              <th>Scale</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>10839-9</strong></td>
+              <td>Troponin I</td>
+              <td>MCnc</td>
+              <td>Pt</td>
+              <td>Ser/Plas</td>
+              <td>Qn</td>
+            </tr>
+            <tr>
+              <td><strong>2345-7</strong></td>
+              <td>Glucose</td>
+              <td>MCnc</td>
+              <td>Pt</td>
+              <td>Ser/Plas</td>
+              <td>Qn</td>
+            </tr>
+            <tr>
+              <td><strong>2339-0</strong></td>
+              <td>Glucose</td>
+              <td>MCnc</td>
+              <td>Pt</td>
+              <td>Bld</td>
+              <td>Qn</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <span style="font-size:0.78rem;color:var(--muted-foreground);">Distinguishing serum (<code>Ser/Plas</code>) from whole blood (<code>Bld</code>) glucose prevents silent analytical errors.</span>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 4. Production Integration Architecture: API Gateway & FHIR MCP
+
+Exposing internal hospital EMR (RDB / HL7 v2) and PACS (DICOM) systems to external web apps or AI agents follows a three-layer architecture: **1) EAI/Adapter transformation layer**, **2) FHIR and DICOMweb standard servers**, and **3) OAuth 2.0, consent, and audit logging gateway**.
+
+<HtmlBlock
+  title="FHIR & DICOMweb API Gateway Integration Architecture"
+  caption="Secure external EMR and PACS exposure via standard adapters and OAuth 2.0/consent/audit gateway"
+>
+  <div class="fdg-full-img">
+    <img src={img("fhir-dicomweb-api-arch.png")} alt="Architecture diagram showing an OAuth 2.0/SMART on FHIR API gateway connecting FHIR and DICOMweb servers to internal EMR and PACS" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+### Engineering Checklist for FHIR MCP & AI Agent Integration
+- **Read-Only First**: Expose read-only `Patient`, `Observation`, and `Condition` lookup tools first; gate any write operation such as creating or modifying a `MedicationRequest` behind mandatory **clinician approval (Human-in-the-Loop)**.
+- **Least-Privilege Scopes & PII Masking**: Filter unnecessary personal identifiers (national IDs, phone numbers) at the gateway before payloads enter an LLM context, and store immutable audit logs (caller, timestamp, accessed patient ID).
+- **CI Profile Validation**: Enforce **KR Core IG (27 profiles)** validation on HAPI FHIR or custom servers during CI to catch missing required elements and terminology codes (`KOSTOM`, `KCD-9`, `LOINC`).
+
+> For agent-to-API protocol details, see [AI Agent Protocol Stack: MCP, SKILL, A2A & AG-UI](/en/posts/agent-protocol-stack-mcp-skill-a2a/). For national healthcare standards and clinical exchange context, see [Healthcare Data Standards Guide](/en/posts/medical-data-standards-fhir-dicom/).

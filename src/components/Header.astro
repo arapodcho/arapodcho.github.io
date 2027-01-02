@@ -7,15 +7,20 @@ import IconSearch from "@/assets/icons/IconSearch.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
 import IconX from "@/assets/icons/IconX.svg";
 import LinkButton from "./LinkButton.astro";
-import { TAXONOMY } from "@/data/taxonomy";
+import { TAXONOMY, getCatLabel, getCatShortLabel } from "@/data/taxonomy";
 import { stripBase, stripLocale } from "@/utils/withBase";
+import { getSiteMeta, getSwitchLocaleUrl, isEnglish } from "@/utils/i18nSite";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
 
-const { site, features } = config;
+const { features } = config;
 
 const locale = Astro.currentLocale ?? config.site.lang;
+const en = isEnglish(locale);
+const siteMeta = getSiteMeta(locale);
 const t = useTranslations(locale);
+const koSwitchUrl = getSwitchLocaleUrl(Astro.url.pathname, locale, "ko");
+const enSwitchUrl = getSwitchLocaleUrl(Astro.url.pathname, locale, "en");
 
 const relativePath = stripBase(Astro.url.pathname);
 const pathWithoutTrailingSlash =
@@ -55,10 +60,10 @@ const isTopicsActive = isActive("/topics") || isActive("/categories");
         type="button"
         id="sidebar-toggle-btn"
         class="focus-outline border-border/80 bg-surface-subtle/70 text-foreground hover:border-accent hover:text-accent inline-flex size-8 shrink-0 items-center justify-center rounded-md border transition-colors"
-        aria-label="전체 목록 패널 열기/닫기"
+        aria-label={en ? "Toggle navigation sidebar" : "전체 목록 패널 열기/닫기"}
         aria-controls="hierarchy-sidebar"
         aria-expanded="true"
-        title="전체 목록 패널 열기/닫기"
+        title={en ? "Toggle navigation sidebar" : "전체 목록 패널 열기/닫기"}
       >
         <svg
           width="17"
@@ -84,7 +89,7 @@ const isTopicsActive = isActive("/topics") || isActive("/categories");
           class="bg-accent inline-block size-2 rounded-full transition-transform group-hover:scale-125"
         ></span>
         <span class="group-hover:text-accent transition-colors"
-          >{site.title}</span
+          >{siteMeta.title}</span
         >
       </a>
     </div>
@@ -126,7 +131,7 @@ const isTopicsActive = isActive("/topics") || isActive("/categories");
               { "active-nav": isTopicsActive },
             ]}
           >
-            <span>분야</span>
+            <span>{en ? "Topics" : "분야"}</span>
             <span
               aria-hidden="true"
               class="hidden text-[10px] opacity-70 transition-transform group-hover/topics:rotate-180 sm:inline"
@@ -151,7 +156,7 @@ const isTopicsActive = isActive("/topics") || isActive("/categories");
                         <span class="text-accent font-mono text-[10px]">
                           {cat.index}
                         </span>
-                        <span class="text-foreground">{cat.label}</span>
+                        <span class="text-foreground">{getCatLabel(cat, locale)}</span>
                       </span>
                     </a>
                   ))
@@ -162,7 +167,7 @@ const isTopicsActive = isActive("/topics") || isActive("/categories");
                   href={getRelativeLocaleUrl(locale, "topics")}
                   class="text-accent hover:bg-accent/10 block rounded-lg px-3 py-2 text-center font-mono text-xs font-semibold no-underline transition-colors"
                 >
-                  전체 목록 보기 &rarr;
+                  {en ? "Browse All Topics" : "전체 목록 보기"} &rarr;
                 </a>
               </div>
             </div>
@@ -176,7 +181,7 @@ const isTopicsActive = isActive("/topics") || isActive("/categories");
                   href={getRelativeLocaleUrl(locale, `categories/${cat.id}`)}
                   class="border-border bg-surface-subtle/70 text-muted-foreground hover:text-accent rounded-md border px-2 py-0.5 text-[11px] no-underline"
                 >
-                  {cat.shortLabel}
+                  {getCatShortLabel(cat, locale)}
                 </a>
               ))
             }
@@ -247,6 +252,40 @@ const isTopicsActive = isActive("/topics") || isActive("/categories");
             </li>
           )
         }
+        <li class="col-span-2 flex items-center justify-center sm:ms-1">
+          <div
+            class="border-border/80 bg-surface-subtle/70 inline-flex items-center rounded-md border p-0.5 font-mono text-[11px] font-semibold"
+            role="group"
+            aria-label={en ? "Language selector" : "언어 선택"}
+          >
+            <a
+              href={koSwitchUrl}
+              data-lang-switch="ko"
+              class:list={[
+                "rounded px-1.5 py-0.5 no-underline transition-colors",
+                !en
+                  ? "bg-accent text-accent-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              ]}
+              aria-current={!en ? "true" : undefined}
+            >
+              KOR
+            </a>
+            <a
+              href={enSwitchUrl}
+              data-lang-switch="en"
+              class:list={[
+                "rounded px-1.5 py-0.5 no-underline transition-colors",
+                en
+                  ? "bg-accent text-accent-foreground"
+                  : "text-muted-foreground hover:text-foreground",
+              ]}
+              aria-current={en ? "true" : undefined}
+            >
+              ENG
+            </a>
+          </div>
+        </li>
         {
           features.lightAndDarkMode && (
             <li class="col-span-1 flex items-center justify-center">
@@ -279,6 +318,21 @@ const isTopicsActive = isActive("/topics") || isActive("/categories");
 
     const openLabel = menuBtn.dataset.labelOpen ?? "Open menu";
     const closeLabel = menuBtn.dataset.labelClose ?? "Close menu";
+
+    document
+      .querySelectorAll<HTMLAnchorElement>("[data-lang-switch]")
+      .forEach(link => {
+        if (link.dataset.langBound === "true") return;
+        link.dataset.langBound = "true";
+        link.addEventListener("click", () => {
+          const target = link.getAttribute("data-lang-switch");
+          if (target === "ko" || target === "en") {
+            try {
+              localStorage.setItem("blog-locale", target);
+            } catch {}
+          }
+        });
+      });
 
     menuBtn.addEventListener("click", () => {
       const openMenu = menuBtn.getAttribute("aria-expanded") === "true";

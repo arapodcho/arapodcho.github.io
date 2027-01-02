@@ -1,0 +1,532 @@
+---
+title: "Medical Data Standards: FHIR, DICOM, SNOMED CT, LOINC & KR Core"
+pubDatetime: 2027-01-01T11:30:00+09:00
+description: "A visual guide to healthcare interoperability via transport (FHIR, DICOM, HL7 v2) and terminology standards (SNOMED CT, LOINC, KCD-9), plus KR CDI and KR Core."
+tags:
+  - healthcare
+  - fhir
+  - dicom
+  - snomed-ct
+  - loinc
+  - hospital-it
+  - series
+category: "healthcare"
+subcategory: "hospital-it-data"
+summary:
+  - "Healthcare interoperability requires both layers to align: the shipping box (transport standards: HL7 FHIR, DICOM, HL7 v2) and the item label (terminology standards: SNOMED CT, LOINC, KCD-9, KOSTOM)."
+  - "HL7 FHIR modularizes patients, encounters, diagnoses, labs, and prescriptions into linked Lego-like web resources, while DICOM bundles medical images with acquisition metadata in a single standard."
+  - "SNOMED CT (clinical concepts), LOINC (lab/measurement codes), and KCD-9/EDI/KOSTOM (domestic billing & terminology) let computers interpret differently phrased hospital entries identically."
+  - "South Korea has defined KR CDI (80 items) and KR Core (27 profiles), yet actual HIE outbound utilization sits at 17.9% (with KRW 65B in duplicate CT/MRI claims), creating strong demand for standard mapping and exchange services."
+audience: "Healthcare IT planners, hospital managers, and non-engineering newcomers"
+readingTime: "8 min"
+series: "healthcare-it-guide"
+seriesTitle: "Healthcare Industry, Hospital IT & Regulation Guide"
+seriesOrder: 4
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/medical-data-standards-fhir-dicom/${name}`);
+
+Connecting data across hospitals or integrating an external AI service routinely takes months. Hospital A records *"AMI"*, Hospital B writes *"acute myocardial infarction"*, and Hospital C logs *"I21.9"*—**humans recognize them as identical, but computers treat them as three unrelated conditions**. This guide breaks down the two-layer interoperability model, core transport and terminology standards, and South Korea's national standardization landscape.
+
+> **Developer Deep Dive:** For FHIR R4 resource reference graphs, JSON schemas, REST API queries, SMART on FHIR (OAuth 2.0), DICOMweb (QIDO/WADO/STOW-RS), HL7 v2 pipe parsing, SNOMED CT/LOINC code structures, and API gateway architecture, see [Tech & Development · Medical Data Standards Developer Guide](/en/posts/fhir-dicom-hl7-developer-guide/).
+
+## 1. Two Layers of Standards: The Box (Transport) and the Label (Terminology)
+
+A parcel delivery analogy makes healthcare standards intuitive. Matching only the **box (transport standard)** delivers a package whose contents remain unreadable; matching only the **label (terminology standard)** leaves no common way to ship it. **True interoperability requires both layers.**
+
+<HtmlBlock
+  title="Same Disease, Different Words → 2-Layer Standards Model (Box × Label)"
+  caption="Mapping clinical detail to international terminologies (SNOMED CT, LOINC) alongside billing codes (KCD-9, EDI) enables AI and research reuse"
+>
+  <div class="mds-svg-wrap">
+    <style>{`
+      .mds-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .mds-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .mds-full-img img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        background: #ffffff;
+        border: 1px solid var(--border);
+      }
+    `}</style>
+    <svg viewBox="0 0 820 280" role="img" aria-label="Diagram showing different hospital labels unified under SNOMED CT and comparing transport vs. terminology standard layers">
+      <defs>
+        <marker id="mds-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      <text x="16" y="24" font-size="11.5" font-weight="700" fill="var(--muted-foreground)">Problem: Different hospital strings look like different diseases to software</text>
+      <rect x="16" y="34" width="150" height="50" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="91" y="55" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Hospital A · "AMI"</text>
+      <text x="91" y="72" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Local code C-1023</text>
+
+      <rect x="178" y="34" width="174" height="50" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="265" y="55" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Hospital B · "Acute MI"</text>
+      <text x="265" y="72" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Free-text clinical note</text>
+
+      <rect x="364" y="34" width="150" height="50" rx="9" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="439" y="55" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Hospital C · "I21.9"</text>
+      <text x="439" y="72" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Billing code (KCD-9)</text>
+
+      <line x1="518" y1="59" x2="554" y2="59" stroke="var(--accent)" stroke-width="2" marker-end="url(#mds-arr)" />
+      <rect x="560" y="32" width="244" height="54" rx="10" fill="var(--accent)" />
+      <text x="682" y="54" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">SNOMED CT 57054005</text>
+      <text x="682" y="72" text-anchor="middle" font-size="10.5" fill="var(--accent-foreground)">Acute myocardial infarction → Unified</text>
+
+      <rect x="16" y="114" width="386" height="150" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="34" y="139" font-size="12.5" font-weight="800" fill="var(--accent)">Layer 1 · Transport = Shipping Box &amp; Waybill</text>
+      <text x="34" y="158" font-size="10.5" fill="var(--muted-foreground)">Defines data payload structure and exchange protocol</text>
+      <text x="34" y="182" font-size="11" fill="var(--foreground)">• <tspan font-weight="700">HL7 v2</tspan>: Internal hospital messaging (pipe-delimited)</text>
+      <text x="34" y="201" font-size="11" fill="var(--foreground)">• <tspan font-weight="700">HL7 CDA</tspan>: Inter-hospital clinical document standard</text>
+      <text x="34" y="220" font-size="11" fill="var(--foreground)">• <tspan font-weight="700">HL7 FHIR</tspan>: Modern JSON REST API for web/apps/AI</text>
+      <text x="34" y="239" font-size="11" fill="var(--foreground)">• <tspan font-weight="700">DICOM / IHE</tspan>: Medical imaging files &amp; workflow profiles</text>
+
+      <rect x="418" y="114" width="386" height="150" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.6" />
+      <text x="436" y="139" font-size="12.5" font-weight="800" fill="var(--foreground)">Layer 2 · Terminology = Item Label Inside</text>
+      <text x="436" y="158" font-size="10.5" fill="var(--muted-foreground)">Ensures every system interprets clinical meaning identically</text>
+      <text x="436" y="182" font-size="11" fill="var(--foreground)">• <tspan font-weight="700">SNOMED CT</tspan>: Global clinical concepts (diseases, signs)</text>
+      <text x="436" y="201" font-size="11" fill="var(--foreground)">• <tspan font-weight="700">LOINC</tspan>: Universal codes for lab tests &amp; vitals</text>
+      <text x="436" y="220" font-size="11" fill="var(--foreground)">• <tspan font-weight="700">KCD-9 · EDI</tspan>: Korean disease &amp; insurance billing codes</text>
+      <text x="436" y="239" font-size="11" fill="var(--foreground)">• <tspan font-weight="700">KOSTOM</tspan>: Korean Standard Terminology of Medicine</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+### From Clinical Encounter to Standardized Data (Interactive Simulator)
+
+<HtmlBlock
+  title="Clinical Step-to-Standard Conversion Simulator (Box × Label)"
+  caption="Transport (box) and terminology (label) mapping updated upon selecting a clinical step"
+>
+  <div class="mds-sim" id="mds-std-sim">
+    <style>{`
+      .mds-sim {
+        display: grid;
+        gap: 0.85rem;
+      }
+      .mds-sim-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .mds-sim-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.82rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mds-sim-btn.is-active {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .mds-sim-stage {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.7rem;
+      }
+      .mds-sim-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        padding: 0.85rem 0.95rem;
+      }
+      .mds-sim-card.is-muted {
+        background: var(--surface-subtle);
+      }
+      .mds-sim-card.is-accent {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .mds-sim-lbl {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 0.25rem;
+      }
+      .mds-sim-val {
+        font-size: 0.92rem;
+        font-weight: 800;
+        color: var(--foreground);
+        margin-bottom: 0.3rem;
+      }
+      .mds-sim-sub {
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--muted-foreground);
+      }
+    `}</style>
+    <div class="mds-sim-btns" role="tablist" aria-label="Clinical Step Selector">
+      <button type="button" class="mds-sim-btn is-active" data-step="0">1. Chest Pain</button>
+      <button type="button" class="mds-sim-btn" data-step="1">2. Troponin Lab</button>
+      <button type="button" class="mds-sim-btn" data-step="2">3. Chest X-ray</button>
+      <button type="button" class="mds-sim-btn" data-step="3">4. Acute MI Diagnosis</button>
+      <button type="button" class="mds-sim-btn" data-step="4">5. Aspirin Order</button>
+    </div>
+    <div class="mds-sim-stage" id="mds-sim-output" aria-live="polite">
+      <div class="mds-sim-card is-muted">
+        <div class="mds-sim-lbl">Clinical Event (As-Is)</div>
+        <div class="mds-sim-val">"My chest feels tight and painful"</div>
+        <div class="mds-sim-sub">Patient's subjective symptom entered in intake/outpatient note</div>
+      </div>
+      <div class="mds-sim-card">
+        <div class="mds-sim-lbl">Label (Terminology)</div>
+        <div class="mds-sim-val">SNOMED CT · 29857009</div>
+        <div class="mds-sim-sub">Assigned universal concept ID for Chest pain</div>
+      </div>
+      <div class="mds-sim-card is-accent">
+        <div class="mds-sim-lbl">Box (Transport · To-Be)</div>
+        <div class="mds-sim-val">FHIR · Condition / Encounter</div>
+        <div class="mds-sim-sub">Linked to Patient and outpatient Encounter resource blocks</div>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("mds-std-sim");
+    const out = document.getElementById("mds-sim-output");
+    if (!root || !out || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const data = [
+      {
+        scene: '"My chest feels tight and painful"',
+        sceneSub: "Patient's subjective symptom entered in intake/outpatient note",
+        term: "SNOMED CT · 29857009",
+        termSub: "Assigned universal concept ID for Chest pain",
+        box: "FHIR · Condition / Encounter",
+        boxSub: "Linked to Patient and outpatient Encounter resource blocks",
+      },
+      {
+        scene: "Cardiac troponin blood test (2.8)",
+        sceneSub: "Serum troponin quantified in diagnostic lab (LIS)",
+        term: "LOINC · 10839-9",
+        termSub: "Unique code for Troponin I.cardiac (serum/plasma)",
+        box: "FHIR · Observation",
+        boxSub: "Linked to visit with value, unit (ng/mL), and High (H) flag",
+      },
+      {
+        scene: "Chest X-ray acquisition",
+        sceneSub: "Radiology unit captures chest radiograph",
+        term: "DICOM Modality · DX",
+        termSub: "Device, anatomy, and resolution metadata auto-tagged",
+        box: "DICOM / DICOMweb · ImagingStudy",
+        boxSub: "Archived in PACS and routed to web-based imaging AI",
+      },
+      {
+        scene: "Confirmed acute myocardial infarction",
+        sceneSub: "Attending physician finalizes diagnosis from lab & imaging",
+        term: "SNOMED 57054005 · KCD-9 I21.9",
+        termSub: "Dual-mapped for clinical/AI use (SNOMED) and billing (KCD-9)",
+        box: "FHIR · Condition (with evidence)",
+        boxSub: "References troponin Observation as diagnostic evidence",
+      },
+      {
+        scene: "Antiplatelet (aspirin) prescription",
+        sceneSub: "Physician submits drug order & dosing via OCS",
+        term: "HIRA EDI · WHO ATC B01AC06",
+        termSub: "Bridges domestic billing code with global active-ingredient code",
+        box: "FHIR · MedicationRequest",
+        boxSub: "Links MI Condition as the clinical reason for prescription",
+      },
+    ];
+    const btns = root.querySelectorAll(".mds-sim-btn");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const idx = Number(btn.getAttribute("data-step") || 0);
+        const item = data[idx];
+        if (!item) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        out.innerHTML =
+          '<div class="mds-sim-card is-muted"><div class="mds-sim-lbl">Clinical Event (As-Is)</div><div class="mds-sim-val">' +
+          item.scene +
+          '</div><div class="mds-sim-sub">' +
+          item.sceneSub +
+          '</div></div>' +
+          '<div class="mds-sim-card"><div class="mds-sim-lbl">Label (Terminology)</div><div class="mds-sim-val">' +
+          item.term +
+          '</div><div class="mds-sim-sub">' +
+          item.termSub +
+          '</div></div>' +
+          '<div class="mds-sim-card is-accent"><div class="mds-sim-lbl">Box (Transport · To-Be)</div><div class="mds-sim-val">' +
+          item.box +
+          '</div><div class="mds-sim-sub">' +
+          item.boxSub +
+          "</div></div>";
+      });
+    });
+  })();
+`} />
+
+---
+
+## 2. Three Core Transport Standards (FHIR · DICOM · HL7 v2)
+
+Three transport standards carry the vast majority of clinical data inside and outside hospitals. Knowing **what role each standard plays** gives you the complete architectural picture without diving into low-level byte formats.
+
+<HtmlBlock
+  title="Core Analogy Summary of the 3 Healthcare Transport Standards"
+  caption="Role split across internal legacy messaging (HL7 v2), medical imaging (DICOM), and web/app/AI integration (HL7 FHIR, DICOMweb)"
+>
+  <div class="mds-easy-grid">
+    <style>{`
+      .mds-easy-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.8rem;
+      }
+      .mds-easy-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.95rem 1.05rem;
+      }
+      .mds-easy-card.is-muted {
+        background: var(--surface-subtle);
+      }
+      .mds-easy-card.is-accent {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .mds-easy-badge {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 0.3rem;
+      }
+      .mds-easy-title {
+        font-size: 0.96rem;
+        font-weight: 800;
+        color: var(--foreground);
+        margin-bottom: 0.4rem;
+      }
+      .mds-easy-card p {
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+    `}</style>
+    <div class="mds-easy-card is-accent">
+      <div class="mds-easy-badge">Web, Mobile &amp; AI Core Standard</div>
+      <div class="mds-easy-title">HL7 FHIR — Modular Lego Blocks</div>
+      <p>Splits labs, diagnoses, and orders into independent blocks linked to <strong>Patient</strong> and <strong>Encounter</strong>. Apps fetch only the exact slices needed over REST APIs, and <strong>SMART on FHIR</strong> launches external AI apps right inside the EMR.</p>
+    </div>
+    <div class="mds-easy-card">
+      <div class="mds-easy-badge">Global Medical Imaging Standard</div>
+      <div class="mds-easy-title">DICOM — Image + Metadata Bundle</div>
+      <p>Unlike consumer photos, CT, MRI, and X-ray files bundle pixel data with a header recording <em>whose exam, when, and on which modality</em>. Cloud, web, and AI pipelines use its web-native counterpart, <strong>DICOMweb</strong>.</p>
+    </div>
+    <div class="mds-easy-card is-muted">
+      <div class="mds-easy-badge">Internal Hospital Legacy (As-Is)</div>
+      <div class="mds-easy-title">HL7 v2 — Hospital's Legacy Postal Net</div>
+      <p>A long-standing real-time text messaging format connecting internal EMR, LIS, and RIS systems. When bridging to external apps or AI, an EAI broker translates HL7 v2 messages into <strong>FHIR</strong>.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+> **Why FHIR Matters**: Earlier standards exchanged monolithic documents containing an entire visit. FHIR links **Patient, Encounter, Observation, Condition, and MedicationRequest** just like an e-commerce backend links `Customer ID` ↔ `Order ID` ↔ `Payment`, enabling targeted queries such as *"fetch only this patient's latest cardiac troponin values."*
+>
+> **Developer Specification:** For FHIR resource reference graphs, JSON/REST queries, SMART on FHIR OAuth flows, DICOM 4-level hierarchy, DICOMweb, and HL7 v2 parsing, see [Tech & Development · Medical Data Standards Developer Guide](/en/posts/fhir-dicom-hl7-developer-guide/).
+
+---
+
+## 3. Core Terminology Standards: SNOMED CT, LOINC, and Domestic Codes
+
+Once the transport box is aligned, every system needs shared **labels (terminology standards)** for the contents inside. Healthcare relies on three complementary code systems depending on purpose.
+
+<HtmlBlock
+  title="3 Core Pillars of Healthcare Terminology Standards"
+  caption="Mapping clinical detail and AI training data across SNOMED CT, LOINC, and KOSTOM"
+>
+  <div class="mds-easy-grid">
+    <div class="mds-easy-card">
+      <div class="mds-easy-badge">Global Clinical Concept Dictionary</div>
+      <div class="mds-easy-title">SNOMED CT (350,000+ Concepts)</div>
+      <p>An international clinical ontology organizing diseases, symptoms, anatomy, and procedures hierarchically. Ideal for semantic queries like <em>"find all cardiac disorders"</em> and AI training (South Korea joined in 2020; free for domestic use).</p>
+    </div>
+    <div class="mds-easy-card">
+      <div class="mds-easy-badge">Global Lab &amp; Measurement Dictionary</div>
+      <div class="mds-easy-title">LOINC (100,000+ Codes)</div>
+      <p>Assigns unique IDs to lab panels, blood pressure, and vitals. Distinguishes <strong>serum glucose</strong> from <strong>whole-blood glucose</strong> so lab results from different hospitals can be compared safely.</p>
+    </div>
+    <div class="mds-easy-card">
+      <div class="mds-easy-badge">Domestic Billing &amp; National Standard</div>
+      <div class="mds-easy-title">KCD-9 · EDI · KOSTOM</div>
+      <p>All Korean hospitals use <strong>KCD-9</strong> (disease statistics/claims, effective Jan 2026) and <strong>HIRA EDI</strong> (procedures/drugs), while <strong>KOSTOM</strong> serves as the national clinical terminology reference for cross-hospital and AI alignment.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+> For SNOMED CT hierarchy/attribute graphs, LOINC 6-axis breakdowns, and FHIR API gateway diagrams, see [Tech & Development · Medical Data Standards Developer Guide](/en/posts/fhir-dicom-hl7-developer-guide/).
+
+---
+
+## 4. National Standards (KR CDI & KR Core): South Korea vs. the United States
+
+South Korea has formally published **what to exchange (`KR CDI`, 14 classes / 80 items)** and **how to format it (`KR Core`, 27 FHIR R4 profiles)**. Unlike the U.S., where federal rules legally mandate certified FHIR APIs, **domestic adoption remains largely voluntary**.
+
+<HtmlBlock
+  title="South Korea vs. U.S. Healthcare Data Standards Framework"
+  caption="Sources: KR CDI Official Notice Annex, KR Core IG (HL7 Korea), CMS-0057-F Fact Sheet, NIH Clinical Informatics"
+>
+  <div class="mds-full-img">
+    <img src={img("kr-vs-us-standards.png")} alt="Comparison table of Korea KR Core/KR CDI vs. U.S. US Core/USCDI and regulatory enforcement" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+---
+
+## 5. Three National Data Highways and Ground-Level Reality
+
+The government has built three national exchange rails—**HIE (hospital → hospital), Health Info Highway (hospital → patient app), and Health MyData (right to data portability)**—yet adoption remains in a transition phase where **the roads are wide, but traffic is still sparse**.
+
+<HtmlBlock
+  title="3 National Data Rails & Duplicate Imaging Metrics (2025–2026 Public Data)"
+  caption="Sources: MOHW & KHIS, PIPC (Mar 2026), HIRA parliamentary submissions (Jun & Oct 2026)"
+>
+  <div class="mds-kpi-grid">
+    <style>{`
+      .mds-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 0.7rem;
+      }
+      .mds-kpi-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.85rem 0.95rem;
+      }
+      .mds-kpi-label {
+        font-size: 0.74rem;
+        font-weight: 600;
+        color: var(--muted-foreground);
+      }
+      .mds-kpi-val {
+        margin-top: 0.25rem;
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .mds-kpi-sub {
+        margin-top: 0.25rem;
+        font-size: 0.75rem;
+        color: var(--foreground);
+        line-height: 1.4;
+      }
+    `}</style>
+    <div class="mds-kpi-card">
+      <div class="mds-kpi-label">HIE Network (CDA)</div>
+      <div class="mds-kpi-val">10,332 sites</div>
+      <div class="mds-kpi-sub">Hospital-to-hospital · 1.81M exchanges in 2025 (~600 share imaging)</div>
+    </div>
+    <div class="mds-kpi-card">
+      <div class="mds-kpi-label">Health Info Highway (FHIR)</div>
+      <div class="mds-kpi-val">47 sites</div>
+      <div class="mds-kpi-sub">All tertiary hospitals linked · 12 classes / 113 items ('My Health Record' app)</div>
+    </div>
+    <div class="mds-kpi-card">
+      <div class="mds-kpi-label">Health MyData Mandated</div>
+      <div class="mds-kpi-val">387 sites</div>
+      <div class="mds-kpi-sub">As of Mar 2026 · expanded to include 337 general hospitals</div>
+    </div>
+    <div class="mds-kpi-card">
+      <div class="mds-kpi-label">Cross-Hospital Repeat CT/MRI</div>
+      <div class="mds-kpi-val">KRW 65B</div>
+      <div class="mds-kpi-sub">2025 NHIS spend (CT 49.1B + MRI 15.9B; 26.8% repeat CT within 30 days)</div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="HIE Active Outbound Utilization Rate by Facility Tier (2025)"
+  caption="Low outbound transmission from hospitals and clinics keeps overall utilization at 17.9%"
+>
+  <div class="mds-full-img">
+    <img src={img("hie-utilization-2025.png")} alt="Bar chart of 2025 HIE active utilization: Tertiary 93.6%, General 73.2%, Hospital 17.2%, Clinic 16.9%, Overall 17.9%" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+### Healthcare IT Beyond Hospital Walls (Data Following the Patient)
+
+- **Home — Remote Patient Monitoring (RPM)**: U.S. Medicare RPM utilization surged **18×** after reimbursement (55,000 → ~1 million patients). In Korea, 15 fragmented NHIS pilot programs remain to be unified under a permanent fee schedule.
+- **Ambulance — Emergency AI Pilots**: Pilots are expanding for real-time ECG AI transmission (e.g., to remote physicians within 20 seconds), voice-to-summary intake, triage scoring, and destination hospital routing.
+- **ICU — Tele-ICU (e-ICU)**: Across 4 regions and 13 hospitals, 63,991 annual cases were monitored, cutting transfer decision time from **175 minutes to 90 minutes (−48.6%)** (2025 data).
+
+---
+
+## Core Summary
+
+Making hospital data interoperable and deploying AI reliably requires three architectural pillars: **1. mapping heterogeneous EMRs into KR Core/FHIR**, **2. governing access via an API gateway with OAuth 2.0/SMART on FHIR authentication, consent, and audit logging**, and **3. writing AI outputs back into EMR/PACS screens as DICOM SR/SEG or FHIR resources**.
+
+<HtmlBlock caption="In-depth technical guide to healthcare data standards for developers and engineers">
+  <div class="mds-cta-box">
+    <style>{`
+      .mds-cta-box {
+        border: 1px solid var(--accent);
+        background: var(--surface-subtle);
+        border-radius: 0.75rem;
+        padding: 0.95rem 1.1rem;
+      }
+      .mds-cta-box strong {
+        display: block;
+        color: var(--foreground);
+        font-size: 0.94rem;
+        margin-bottom: 0.35rem;
+      }
+      .mds-cta-box p {
+        margin: 0 0 0.7rem;
+        font-size: 0.84rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+      .mds-cta-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.45rem 0.9rem;
+        border-radius: 0.5rem;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.83rem;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    `}</style>
+    <strong>Tech &amp; Development · FHIR, DICOMweb &amp; HL7 v2 Developer Guide</strong>
+    <p>Covers FHIR R4 resource reference graphs, JSON/REST API queries, SMART on FHIR, DICOMweb, HL7 v2 message parsing, and API gateway architecture from an engineering perspective.</p>
+    <a class="mds-cta-btn" href={getAssetPath("en/posts/fhir-dicom-hl7-developer-guide/")}>Open Developer Guide &rarr;</a>
+  </div>
+</HtmlBlock>
+
+> **Reference & Sources**: Generalized from public **2025–2026 sources** (HL7 FHIR R4, SMART App Launch 2.2, DICOM NEMA PS3, SNOMED International, Regenstrief LOINC, KR CDI legal notices, HINS, CMS-0057-F, MOHW, HIRA, and PIPC releases). Always verify the latest standard versions and official notices before formal implementation.

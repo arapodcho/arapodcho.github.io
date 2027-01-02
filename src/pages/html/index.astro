@@ -1,18 +1,20 @@
 ---
-import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Main from "@/components/Main.astro";
 import Datetime from "@/components/Datetime.astro";
-import { TAXONOMY } from "@/data/taxonomy";
-import { getSortedPosts } from "@/utils/getSortedPosts";
+import { TAXONOMY, getCatShortLabel } from "@/data/taxonomy";
+import { getLocalePosts, getSiteMeta, isEnglish } from "@/utils/i18nSite";
 import { getPostUrl } from "@/utils/getPostPaths";
 import { getAssetPath } from "@/utils/withBase";
 import config from "@/config";
 
-const posts = await getCollection("posts");
-const htmlPosts = getSortedPosts(posts).filter(
+const locale = Astro.currentLocale ?? config.site.lang;
+const en = isEnglish(locale);
+const siteMeta = getSiteMeta(locale);
+const posts = await getLocalePosts(locale);
+const htmlPosts = posts.filter(
   ({ data }) => data.contentType !== "article" || Boolean(data.htmlPage)
 );
 const standalonePosts = htmlPosts.filter(
@@ -24,13 +26,21 @@ const hybridPosts = htmlPosts.filter(
 ---
 
 <Layout
-  title={`HTML Lab | ${config.site.title}`}
-  description="독립형 인터랙티브 HTML 앱과 시뮬레이터·다이어그램이 포함된 하이브리드 기술 리포트 모음입니다."
+  title={`HTML Lab | ${siteMeta.title}`}
+  description={
+    en
+      ? "Collection of standalone interactive HTML apps and hybrid technical visual guides."
+      : "독립형 인터랙티브 HTML 앱과 시뮬레이터·다이어그램이 포함된 하이브리드 기술 리포트 모음입니다."
+  }
 >
   <Header />
   <Main
     pageTitle="HTML Lab"
-    pageDesc="독립형 인터랙티브 앱과 본문 내 HTML/CSS/JS 체험 위젯이 포함된 아티클을 분야별로 탐색합니다."
+    pageDesc={
+      en
+        ? "Explore standalone interactive web apps and hybrid technical articles with inline visual simulators."
+        : "독립형 인터랙티브 앱과 본문 내 HTML/CSS/JS 체험 위젯이 포함된 아티클을 분야별로 탐색합니다."
+    }
   >
     {
       standalonePosts.length > 0 && (
@@ -80,7 +90,7 @@ const hybridPosts = htmlPosts.filter(
                       href={postHref}
                       class="border-border bg-background hover:border-accent hover:text-accent rounded-md border px-3 py-1.5 text-xs font-medium no-underline transition-colors"
                     >
-                      리포트 보기
+                      {en ? "Open Report" : "리포트 보기"}
                     </a>
                     {directHtmlHref && (
                       <a
@@ -89,7 +99,7 @@ const hybridPosts = htmlPosts.filter(
                         rel="noopener noreferrer"
                         class="bg-accent text-accent-foreground hover:bg-accent/90 rounded-md px-3 py-1.5 text-xs font-medium no-underline transition-colors"
                       >
-                        전체화면 HTML ↗
+                        {en ? "Full-Screen HTML ↗" : "전체화면 HTML ↗"}
                       </a>
                     )}
                   </div>
@@ -118,7 +128,7 @@ const hybridPosts = htmlPosts.filter(
             aria-pressed="true"
             class="html-filter-btn border-accent bg-accent text-accent-foreground rounded-full border px-3 py-1 text-xs font-semibold transition-colors"
           >
-            전체 ({hybridPosts.length})
+            {en ? `All (${hybridPosts.length})` : `전체 (${hybridPosts.length})`}
           </button>
           {
             TAXONOMY.map(cat => {
@@ -132,7 +142,7 @@ const hybridPosts = htmlPosts.filter(
                   aria-pressed="false"
                   class="html-filter-btn border-border bg-surface text-foreground hover:border-accent rounded-full border px-3 py-1 text-xs font-medium transition-colors"
                 >
-                  {cat.shortLabel} ({cnt})
+                  {getCatShortLabel(cat, locale)} ({cnt})
                 </button>
               );
             })

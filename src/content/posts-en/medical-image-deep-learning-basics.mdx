@@ -1,0 +1,441 @@
+---
+title: "Medical Image Deep Learning Basics: Classification to GANs"
+pubDatetime: 2027-01-01T13:00:00+09:00
+description: "How computers read medical images as matrices, CNN vs Vision Transformer, 4 core vision tasks (classification, detection, segmentation, GAN), and 6 medical AI challenges."
+tags:
+  - medical-ai
+  - deep-learning
+  - computer-vision
+  - segmentation
+  - gan
+  - series
+category: "medical-ai"
+subcategory: "vision-deep-learning"
+summary:
+  - "Medical image AI combines classical image processing (pre- and post-processing) with deep learning (automated feature extraction), reading grayscale medical scans as 8- to 16-bit numeric matrices (0–65,535)."
+  - "CNNs capture local pixel neighborhoods while Vision Transformers (ViTs) model global relationships across patches; transfer learning helps overcome limited medical datasets."
+  - "The four core tasks differ in output format and evaluation metrics: classification (Sensitivity, Specificity, AUC), detection (IoU, mAP), segmentation (Dice Coefficient), and generation (GAN and CycleGAN image enhancement)."
+  - "Medical image AI must be designed around six domain-specific pain points: tiny lesions, class imbalance, vendor-to-vendor image variation, scarce specialist labelers, natural-image pretraining gaps, and strict privacy barriers."
+audience: "Medical AI beginners, computer vision and healthcare engineers, and product planners"
+readingTime: "11 min"
+series: "medical-ai-ax-guide"
+seriesTitle: "Medical AI & Hospital AX Field Guide"
+seriesOrder: 1
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/medical-image-deep-learning-basics/${name}`);
+
+How does a computer read an X-ray, CT, or MRI scan as numbers? This guide walks through numeric image representation, the architectural contrast between CNNs and Vision Transformers, the four core vision deep learning tasks (classification, detection, segmentation, and generation), and the practical challenges unique to medical imaging—supported by reference images and animated **GIFs**.
+
+> **Further Technical Reading:** For general-purpose vision architectures and deployment techniques—including ConvNeXt, Swin Transformer, RT-DETR, YOLO11, SAM2 internals, GANs, Diffusion, DiT, VLMs, and ONNX/TensorRT optimization—see the [Tech & Development · Computer Vision section](/en/categories/tech-dev/computer-vision/).
+
+## 1. Numeric Image Representation & Training/Inference Structure
+
+To the human eye, a chest X-ray is a grayscale photograph; to a computer, it is a **matrix of numbers**. Standard grayscale images use **8-bit values (0–255)**, color images use **3 RGB channels**, and clinical CT or MRI scans often use **16-bit depth (0–65,535)** to preserve subtle tissue attenuation differences.
+
+<HtmlBlock
+  title="How Computers Read Images: Grayscale vs. Color (RGB)"
+  caption="High-bit (12–16-bit) single-channel grayscale scans limit direct gains from standard ImageNet-pretrained models"
+>
+  <div class="vdl-media-grid">
+    <style>{`
+      .vdl-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0.75rem;
+      }
+      .vdl-media-item {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .vdl-media-frame {
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+      }
+      .vdl-media-frame.is-dark {
+        background: #0d1117;
+      }
+      .vdl-media-frame img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .vdl-media-cap {
+        padding: 0.45rem 0.65rem;
+        font-size: 0.76rem;
+        line-height: 1.4;
+        color: var(--muted-foreground);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.35rem;
+      }
+      .vdl-gif-badge {
+        flex-shrink: 0;
+        display: inline-block;
+        padding: 0.08rem 0.42rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.66rem;
+        font-weight: 700;
+      }
+      .vdl-full-img img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        background: #ffffff;
+        border: 1px solid var(--border);
+      }
+    `}</style>
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame"><img src={img("grayscale-matrix.png")} alt="Example of a grayscale image represented as a numeric matrix of values between 0 and 255" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>Grayscale image: (width, height) matrix (16-bit medical: 0–65,535)</span></figcaption>
+    </figure>
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame"><img src={img("rgb-channels.png")} alt="Example of a color image decomposed into Red, Green, and Blue 3-channel numeric matrices" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>Color image: (width, height, 3 RGB channels) matrix</span></figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+### AI → ML → DL, and Training vs. Inference
+
+- **Machine Learning (ML)** relies on hand-crafted features fed into a classifier, whereas **Deep Learning (DL)** learns **both feature extraction and classification end to end** inside a neural network. In clinical applications where reliability is non-negotiable, teams typically combine **classical image processing (pre- and post-processing) with deep learning**.
+- **Learning Paradigms**: **Supervised learning** using ground-truth labels (standard for classification, detection, and segmentation), **unsupervised learning** finding patterns without labels (clustering, compression, certain GANs), and **reinforcement learning** optimizing policies via rewards.
+- **Inference Deployment Environments**: **On-Device** (embedded in scanners or PCs: low latency, strong privacy, no per-call cost, constrained compute) vs. **Server / On-Premise** (in-hospital GPU servers: high performance, upfront infrastructure cost) vs. **Cloud** (API-based: very high performance, ongoing usage fees and privacy review required).
+
+---
+
+## 2. Core Backbones: CNN vs. Vision Transformer (ViT)
+
+Two dominant backbone families extract visual representations from images: **Convolutional Neural Networks (CNNs)** and **Vision Transformers (ViTs)**.
+
+<HtmlBlock
+  title="CNN Convolution Mechanism (GIF) & CNN vs. ViT Receptive Fields"
+  caption="Comparison of CNN local filter feature extraction and ViT global patch-to-patch attention"
+>
+  <div class="vdl-media-grid">
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame"><img src={img("cnn-convolution.gif")} alt="Animated GIF showing a CNN convolution kernel sliding across an input matrix to compute a feature map" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>CNN convolution sliding-window operation</span><span class="vdl-gif-badge">GIF</span></figcaption>
+    </figure>
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame"><img src={img("cnn-vs-vit.png")} alt="Diagram comparing CNN local receptive fields with Vision Transformer global self-attention" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>CNN (local features) vs. ViT (global patch relations)</span></figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+| Dimension | CNN (ResNet, EfficientNet, ConvNeXt, etc.) | Vision Transformer (ViT, Swin, BEiT, etc.) |
+| :--- | :--- | :--- |
+| **Core Mechanism** | Slides small filters across pixels to capture local patterns | Splits the image into patches and learns relationships via Self-Attention |
+| **Strengths** | Stable on small datasets, flexible input resolution, fast inference | Models long-range global context, scales well with large datasets |
+| **Limitations** | Primarily local receptive field (expands indirectly with depth) | Requires large training datasets and heavy compute |
+| **Clinical Use Cases** | Real-time ultrasound and lightweight on-device models | Vision-language models (CoCa, CLIP) and large-scale X-ray/MRI foundation models |
+
+> **Transfer Learning Tip:** Starting from weights pre-trained on large datasets, teams can achieve strong performance on limited medical data via three strategies: (1) full fine-tuning of all layers, (2) fine-tuning upper layers plus the output head, or (3) freezing the backbone and training only the head.
+>
+> For a deeper comparison of ResNet, ConvNeXt, ViT, Swin Transformer, and transfer-learning strategies, see [Computer Vision Deep Learning Architectures (Part 1)](/en/posts/cv-backbone-detection-segmentation/).
+
+---
+
+## 3. Four Core Vision Deep Learning Tasks (Classification, Detection, Segmentation, Generation)
+
+Medical imaging problems generally map onto **four core tasks**. Switch between the tabs below to compare each task's **output format, representative architectures, evaluation metrics, and visual examples**.
+
+<HtmlBlock
+  title="Interactive Guide to the Four Vision Deep Learning Tasks"
+  caption="Comparison of output formats, representative networks, evaluation metrics, and visual examples across tasks"
+>
+  <div class="vdl-tasks" id="vdl-tasks">
+    <style>{`
+      .vdl-tasks {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .vdl-t-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .vdl-t-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .vdl-t-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .vdl-t-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+        display: grid;
+        gap: 0.8rem;
+      }
+      .vdl-t-panel[hidden] {
+        display: none;
+      }
+      .vdl-t-meta {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 0.6rem;
+      }
+      .vdl-t-box {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        padding: 0.7rem 0.85rem;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+      .vdl-t-box strong {
+        display: block;
+        font-size: 0.73rem;
+        color: var(--accent);
+        margin-bottom: 0.18rem;
+      }
+      .vdl-svg-mini {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .vdl-svg-mini svg {
+        display: block;
+        width: 100%;
+        min-width: 600px;
+        height: auto;
+      }
+    `}</style>
+
+    <div class="vdl-svg-mini">
+      <svg viewBox="0 0 780 120" role="img" aria-label="Comparison diagram of output formats for Classification, Object Detection, Segmentation, and GAN">
+        <rect x="8" y="10" width="180" height="100" rx="10" fill="var(--surface)" stroke="var(--border)" />
+        <text x="98" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">1. Classification</text>
+        <circle cx="98" cy="64" r="22" fill="var(--surface-subtle)" stroke="var(--muted-foreground)" />
+        <rect x="44" y="90" width="108" height="16" rx="4" fill="var(--accent)" />
+        <text x="98" y="101.5" text-anchor="middle" font-size="9.2" font-weight="700" fill="var(--accent-foreground)">Positive 92% / Normal 8%</text>
+
+        <rect x="202" y="10" width="180" height="100" rx="10" fill="var(--surface)" stroke="var(--border)" />
+        <text x="292" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">2. Object Detection</text>
+        <circle cx="292" cy="64" r="22" fill="var(--surface-subtle)" stroke="var(--muted-foreground)" />
+        <rect x="268" y="42" width="44" height="44" fill="none" stroke="var(--accent)" stroke-width="2.5" />
+        <text x="292" y="102" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Class + Bounding Box</text>
+
+        <rect x="396" y="10" width="180" height="100" rx="10" fill="var(--surface)" stroke="var(--border)" />
+        <text x="486" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">3. Segmentation</text>
+        <circle cx="486" cy="64" r="22" fill="var(--accent)" opacity="0.28" stroke="var(--accent)" stroke-width="2" />
+        <path d="M 472 60 Q 486 42 500 58 Q 504 78 484 78 Q 468 74 472 60 Z" fill="var(--accent)" />
+        <text x="486" y="102" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Pixel-level Region Mask</text>
+
+        <rect x="590" y="10" width="182" height="100" rx="10" fill="var(--surface)" stroke="var(--border)" />
+        <text x="681" y="30" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">4. Generation (GAN)</text>
+        <rect x="614" y="44" width="42" height="40" rx="5" fill="var(--surface-subtle)" stroke="var(--muted-foreground)" stroke-dasharray="3 2" />
+        <text x="635" y="68" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Low-Q</text>
+        <text x="678" y="69" text-anchor="middle" font-size="14" font-weight="800" fill="var(--accent)">→</text>
+        <rect x="700" y="44" width="46" height="40" rx="5" fill="var(--accent)" />
+        <text x="723" y="68" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-foreground)">High-Q</text>
+        <text x="681" y="102" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Translation · Restoration</text>
+      </svg>
+    </div>
+
+    <div class="vdl-t-tabs" role="tablist" aria-label="Task selection">
+      <button type="button" class="vdl-t-tab" role="tab" aria-selected="true" data-vdl-tab="cls">1. Classification</button>
+      <button type="button" class="vdl-t-tab" role="tab" aria-selected="false" data-vdl-tab="det">2. Detection</button>
+      <button type="button" class="vdl-t-tab" role="tab" aria-selected="false" data-vdl-tab="seg">3. Segmentation</button>
+      <button type="button" class="vdl-t-tab" role="tab" aria-selected="false" data-vdl-tab="gan">4. Generation (GAN)</button>
+    </div>
+
+    <div class="vdl-t-panel" data-vdl-panel="cls">
+      <div class="vdl-t-meta">
+        <div class="vdl-t-box"><strong>Types</strong>Binary (normal/abnormal) · Multi-class (probabilities sum to 1) · Multi-label (independent probability per finding)</div>
+        <div class="vdl-t-box"><strong>Representative Models</strong>ResNet (50/101), EfficientNet, ConvNeXt, ViT/BEiT, VLMs (CoCa, CLIP)</div>
+        <div class="vdl-t-box"><strong>Key Metrics</strong><strong>Sensitivity</strong> (disease detection rate), <strong>Specificity</strong> (normal identification rate), <strong>ROC-AUC</strong></div>
+      </div>
+      <div class="vdl-t-box"><strong>Clinical Applications</strong>Multi-finding chest X-ray screening (pneumothorax, pleural effusion, nodules), thyroid/breast nodule malignancy scoring (K-TIRADS / BI-RADS), diabetic retinopathy grading</div>
+    </div>
+
+    <div class="vdl-t-panel" data-vdl-panel="det" hidden>
+      <div class="vdl-t-meta">
+        <div class="vdl-t-box"><strong>Approaches</strong>Two-stage (region proposal then classification, higher accuracy: Faster R-CNN) vs. One-stage (joint prediction, faster: <strong>YOLO</strong>, SSD, RetinaNet)</div>
+        <div class="vdl-t-box"><strong>Output</strong>Object class + bounding box + confidence score (%)</div>
+        <div class="vdl-t-box"><strong>Key Metrics</strong><strong>IoU</strong> (Intersection over Union), <strong>mAP</strong> (mean Average Precision)</div>
+      </div>
+      <figure class="vdl-media-item">
+        <div class="vdl-media-frame is-dark"><img src={img("yolo-detection.gif")} alt="Animated GIF of a YOLO model detecting multiple objects with bounding boxes and confidence scores in real time" loading="lazy" /></div>
+        <figcaption class="vdl-media-cap"><span>YOLO (1-stage detector) real-time bounding-box detection · Clinical: live nerve tracking, endoscopic polyp detection</span><span class="vdl-gif-badge">GIF</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="vdl-t-panel" data-vdl-panel="seg" hidden>
+      <div class="vdl-t-meta">
+        <div class="vdl-t-box"><strong>Types</strong>Semantic (same class = same label) · Instance (separates individual objects) · Panoptic (unified)</div>
+        <div class="vdl-t-box"><strong>Representative Models</strong><strong>U-Net</strong> (medical standard), DeepLabV3+, <strong>Meta SAM / SAM2</strong> (zero-shot &amp; video), Medical-SAM</div>
+        <div class="vdl-t-box"><strong>Key Metric</strong><strong>Dice Coefficient</strong> (spatial overlap between predicted and reference masks)</div>
+      </div>
+      <div class="vdl-media-grid">
+        <figure class="vdl-media-item">
+          <div class="vdl-media-frame"><img src={img("semantic-seg.png")} alt="Example of semantic segmentation labeling person, sheep, dog, and background at the pixel level" loading="lazy" /></div>
+          <figcaption class="vdl-media-cap"><span>Semantic segmentation (pixel-level class masks)</span></figcaption>
+        </figure>
+        <figure class="vdl-media-item">
+          <div class="vdl-media-frame is-dark"><img src={img("sam2-medical-ct.gif")} alt="Animated GIF showing Meta SAM2 tracking and segmenting organs and lesions across consecutive CT slices" loading="lazy" /></div>
+          <figcaption class="vdl-media-cap"><span>SAM2 sequential CT slice segmentation (accelerates annotation with tools like FiftyOne)</span><span class="vdl-gif-badge">GIF</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="vdl-t-panel" data-vdl-panel="gan" hidden>
+      <div class="vdl-t-meta">
+        <div class="vdl-t-box"><strong>Principle</strong>Adversarial training between a Generator and a Discriminator</div>
+        <div class="vdl-t-box"><strong>Primary Uses</strong>Style Transfer (<strong>CycleGAN</strong>, StarGAN), In-painting (restoration), Super-resolution (SRGAN), 3D Reconstruction</div>
+        <div class="vdl-t-box"><strong>Clinical Applications</strong>Enhancing low-quality 3D ultrasound planes to 2D-grade clarity, low-dose CT and accelerated MRI reconstruction</div>
+      </div>
+      <div class="vdl-media-grid">
+        <figure class="vdl-media-item">
+          <div class="vdl-media-frame"><img src={img("gan-training.gif")} alt="Animated GIF illustrating a GAN generator progressively refining noise into coherent shapes during training" loading="lazy" /></div>
+          <figcaption class="vdl-media-cap"><span>GAN generator training progression</span><span class="vdl-gif-badge">GIF</span></figcaption>
+        </figure>
+        <figure class="vdl-media-item">
+          <div class="vdl-media-frame"><img src={img("cyclegan-ultrasound.png")} alt="Example of CycleGAN converting a low-quality 3D ultrasound slice into a high-quality 2D ultrasound appearance" loading="lazy" /></div>
+          <figcaption class="vdl-media-cap"><span>CycleGAN translation: low-quality 3D ultrasound to high-quality 2D view</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initVdlTasks() {
+    const root = document.getElementById("vdl-tasks");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = root.querySelectorAll("[data-vdl-tab]");
+    const panels = root.querySelectorAll("[data-vdl-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-vdl-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-vdl-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+> For deeper technical coverage in the **Tech & Development** section:
+> - Detection and segmentation architectures (Faster R-CNN, YOLO11, RT-DETR, U-Net, SAM2): [Computer Vision Deep Learning Architectures (Part 1)](/en/posts/cv-backbone-detection-segmentation/)
+> - Generative vision, multimodal VLMs, and inference optimization (GAN, Diffusion, DiT, CLIP/VLM, ONNX/TensorRT): [Generative Vision, Multimodal VLMs & Inference Optimization (Part 2)](/en/posts/cv-generation-vlm-and-deployment/)
+
+---
+
+## 4. Six Core Pain Points in Medical Image Deep Learning
+
+Unlike natural-image classifiers trained on everyday objects, medical imaging models frequently degrade in clinical deployment due to **six domain-specific constraints**.
+
+<HtmlBlock
+  title="Clinical Lesion Examples: Micro-Lesion in Mammography & Brain MRI Tumor Segmentation"
+  caption="Clinically significant lesions occupy a tiny fraction of the full scan, with wide boundary and contrast variation across scanners and hospitals"
+>
+  <div class="vdl-media-grid">
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame is-dark"><img src={img("pain-point-mammography.png")} alt="Mammography image highlighting a very small early lesion inside a red bounding box" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>Mammography: tiny early-stage micro-lesion</span></figcaption>
+    </figure>
+    <figure class="vdl-media-item">
+      <div class="vdl-media-frame is-dark"><img src={img("pain-point-brain-mri.png")} alt="Brain MRI scan showing an irregular tumor boundary outlined in red" loading="lazy" /></div>
+      <figcaption class="vdl-media-cap"><span>Brain MRI: precise segmentation of irregular tumor boundaries</span></figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+| Pain Point | Clinical Reality | Engineering Remedies (Next Part) |
+| :--- | :--- | :--- |
+| **1. Extremely small lesions** | Clinically critical findings occupy a tiny area of a high-resolution scan | Automated ROI cropping, high-resolution patch tiling |
+| **2. Severe class imbalance** | Disease cases are far rarer than normal scans | Domain-specific augmentation, GAN-based synthesis |
+| **3. Vendor & site variation** | Brightness, contrast, noise, and pseudo-color profiles differ by scanner | Normalization, histogram/gamma preprocessing, multi-center validation |
+| **4. Scarce specialist labelers** | Crowdsourcing is infeasible; board-certified specialists must create ground truth | SAM/FiftyOne-assisted labeling, active learning |
+| **5. Natural-image pretraining gap** | Grayscale, high-bit-depth, ultra-high-resolution scans differ from RGB photos | Medical domain foundation models, tailored preprocessing |
+| **6. Privacy & data barriers** | Consent, IRB approval, and pseudonymization restrict external data transfer | Federated learning, on-premise hospital training |
+
+---
+
+## Key Takeaways
+
+Effective medical vision AI rests on two pillars: **(1) matching the task (classification, detection, segmentation, or generation) to the right output representation and clinical evaluation metric**, and **(2) addressing the six medical imaging pain points—micro-lesions, class imbalance, scanner variability, specialist labeling, pretraining mismatch, and privacy constraints—through disciplined preprocessing, augmentation, and assisted annotation**.
+
+<HtmlBlock caption="Deep-Dive Track for Computer Vision Architectures & Optimization">
+  <div class="vdl-cta-box">
+    <style>{`
+      .vdl-cta-box {
+        border: 1px solid var(--accent);
+        background: var(--surface-subtle);
+        border-radius: 0.75rem;
+        padding: 0.95rem 1.1rem;
+      }
+      .vdl-cta-box strong {
+        display: block;
+        color: var(--foreground);
+        font-size: 0.94rem;
+        margin-bottom: 0.35rem;
+      }
+      .vdl-cta-box p {
+        margin: 0 0 0.7rem;
+        font-size: 0.84rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+      .vdl-cta-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.45rem 0.9rem;
+        border-radius: 0.5rem;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.83rem;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    `}</style>
+    <strong>Tech &amp; Development · Computer Vision Deep-Dive Track</strong>
+    <p>Explore general-purpose vision architectures and deployment engineering—from ConvNeXt, Swin, YOLO11, RT-DETR, and SAM2 to Diffusion, DiT, VLMs, and TensorRT optimization.</p>
+    <a class="vdl-cta-btn" href={getAssetPath("en/categories/tech-dev/computer-vision/")}>Explore Computer Vision Track &rarr;</a>
+  </div>
+</HtmlBlock>
+
+> **Sources & Basis:** Reorganized and generalized from graduate-level and practitioner medical image deep learning lectures along with public AI benchmarks (ImageNet, Meta SAM/SAM2, CycleGAN).

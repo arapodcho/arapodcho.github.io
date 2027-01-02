@@ -3,6 +3,7 @@ import { Font } from "astro:assets";
 import { ClientRouter } from "astro:transitions";
 import { resolveDefaultOgImagePath } from "@/utils/resolveDefaultOgImagePath";
 import { getAssetPath } from "@/utils/withBase";
+import { getSiteMeta, getSwitchLocaleUrl } from "@/utils/i18nSite";
 import config from "@/config";
 import "@/styles/global.css";
 import CustomHead from "@/custom/Head.astro";
@@ -18,10 +19,12 @@ type Props = {
 };
 
 const { site } = config;
+const locale = Astro.currentLocale ?? site.lang;
+const siteMeta = getSiteMeta(locale);
 
 const {
-  title = site.title,
-  description = site.description,
+  title = siteMeta.title,
+  description = siteMeta.description,
   ogImage = resolveDefaultOgImagePath(config),
   ogType = "website",
   canonicalURL = new URL(Astro.url.pathname, Astro.site).href,
@@ -29,6 +32,14 @@ const {
 
 const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url);
 const rssHref = getAssetPath("rss.xml");
+const koAlternateUrl = new URL(
+  getSwitchLocaleUrl(Astro.url.pathname, locale, "ko"),
+  Astro.site ?? Astro.url
+).href;
+const enAlternateUrl = new URL(
+  getSwitchLocaleUrl(Astro.url.pathname, locale, "en"),
+  Astro.site ?? Astro.url
+).href;
 ---
 
 <!doctype html>
@@ -43,6 +54,9 @@ const rssHref = getAssetPath("rss.xml");
     <link rel="icon" type="image/svg+xml" href={getAssetPath("favicon.svg")} />
     <link rel="icon" href={getAssetPath("favicon.ico")} />
     <link rel="canonical" href={canonicalURL} />
+    <link rel="alternate" hreflang="ko" href={koAlternateUrl} />
+    <link rel="alternate" hreflang="en" href={enAlternateUrl} />
+    <link rel="alternate" hreflang="x-default" href={enAlternateUrl} />
     <meta name="generator" content={Astro.generator} />
 
     <!-- Fonts: Pretendard (KR/EN body) + Newsreader (Editorial accents) + Google Sans Code (Mono) -->
@@ -71,11 +85,8 @@ const rssHref = getAssetPath("rss.xml");
 
     <!-- Open Graph -->
     <meta property="og:type" content={ogType} />
-    <meta
-      property="og:locale"
-      content={site.lang === "ko" ? "ko_KR" : site.lang}
-    />
-    <meta property="og:site_name" content={site.title} />
+    <meta property="og:locale" content={siteMeta.ogLocale} />
+    <meta property="og:site_name" content={siteMeta.title} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
@@ -121,7 +132,9 @@ const rssHref = getAssetPath("rss.xml");
 
     <!--
       Inline FOUC-prevention script: sets data-theme on <html> before
-      the browser paints. Runs synchronously, no defer/async.
+      the browser paints, and performs first-visit locale routing
+      (Korea -> Korean default, Global -> English default) while respecting
+      explicit user choice and skipping search engine crawlers.
     -->
     <script is:inline>
       (function () {
@@ -136,8 +149,42 @@ const rssHref = getAssetPath("rss.xml");
         if (localStorage.getItem("blog-sidebar-collapsed") === "1") {
           root?.classList.add("sidebar-collapsed");
         }
-        // Expose value so theme.ts can skip re-detection.
         window.__theme = { value: theme };
+
+        try {
+          if (
+            /bot|crawl|spider|slurp|googlebot|bingbot|yeti|yandex|duckduckbot|baiduspider|facebookexternalhit|twitterbot/i.test(
+              navigator.userAgent
+            )
+          ) {
+            return;
+          }
+          const savedLocale = localStorage.getItem("blog-locale");
+          if (savedLocale === "ko" || savedLocale === "en") return;
+          const path = window.location.pathname;
+          const isEnPath = path === "/en" || path.startsWith("/en/");
+          let tz = "";
+          try {
+            tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+          } catch {}
+          const langs = (
+            navigator.languages && navigator.languages.length
+              ? navigator.languages
+              : [navigator.language || ""]
+          ).map(l => String(l).toLowerCase());
+          const isKorean =
+            tz === "Asia/Seoul" ||
+            tz === "ROK" ||
+            langs.some(l => l === "ko" || l.startsWith("ko-"));
+          if (!isKorean && !isEnPath && !path.startsWith("/html/")) {
+            const target =
+              "/en" +
+              (path.startsWith("/") ? path : "/" + path) +
+              window.location.search +
+              window.location.hash;
+            window.location.replace(target);
+          }
+        } catch {}
       })();
     </script>
 

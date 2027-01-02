@@ -1,0 +1,724 @@
+---
+title: "An Accessible Guide to Medical LLMs: Self-Attention, RAG, Reasoning, and MCP"
+pubDatetime: 2027-01-01T14:15:00+09:00
+description: "A jargon-free guide for clinicians and non-engineers explaining LLM context via Self-Attention, 3-stage training, open-book RAG, reasoning models, multimodal AI, and MCP."
+tags:
+  - medical-ai
+  - llm
+  - easy-guide
+  - self-attention
+  - rag
+  - mcp
+  - series
+category: "medical-ai"
+subcategory: "medical-llm-basics"
+summary:
+  - "At its core, a Large Language Model (LLM) is trained on vast text corpora to predict the most probable next word (token) given the preceding context."
+  - "Self-Attention lets an LLM distinguish identical words in different contexts (such as 'river bank' vs. 'financial bank', or 'hospital discharge' vs. 'wound discharge') by scoring how strongly each word relates to its neighbors."
+  - "Retrieval-Augmented Generation (RAG) mitigates outdated knowledge and hallucination by turning the LLM into an open-book exam backed by hospital guidelines, while reasoning models tackle complex logic step by step."
+  - "Combining Multimodal LLMs (text, imaging, audio) with Model Context Protocol (MCP)—the USB-C standard for connecting external tools—enables practical Hospital AX workflows."
+audience: "Clinicians, hospital administrators and planners, non-engineers, and medical AI newcomers"
+readingTime: "9 min"
+series: "medical-ai-ax-guide"
+seriesTitle: "Medical AI & Hospital AX Field Guide"
+seriesOrder: 4
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/medical-llm-easy-guide/${name}`);
+
+How do language models like ChatGPT, Claude, and Gemini—now entering clinics and hospital operations—actually work under the hood?
+
+Without equations or code, this guide uses everyday analogies and visual diagrams to break down LLM fundamentals, Self-Attention, three-stage training, RAG, reasoning models, multimodal AI, and MCP.
+
+> **Further Technical Reading:** For Transformer equations, SFT, RLHF, DPO, MoE, quantization, DeepSeek-R1, GraphRAG, and MCP protocol implementation details, see the [Tech & Development section](/en/categories/tech-dev/).
+
+---
+
+## 1. Core Mechanism of an LLM: Next-Word Prediction
+
+Although "Large Language Model" sounds intimidating, its core operation mirrors a familiar everyday tool: **smartphone keyboard autocomplete**, which suggests the most likely next word based on what you have already typed.
+
+An LLM scales that mechanism across trillions of words from books, papers, and web documents—calculating a probability distribution over its vocabulary and **appending the most contextually natural next word (token) one step at a time**.
+
+<HtmlBlock caption="Figure 1. Sequential next-word selection from a vocabulary probability table (lecture illustration)">
+  <div class="mllm-grid-3">
+    <div class="mllm-card">
+      <div class="mllm-badge">STEP 01 · Tokenization</div>
+      <div class="mllm-card-title">Splitting Text into Tokens</div>
+      <p>Instead of reading an entire sentence at once, the model breaks text into compact word or sub-word pieces called tokens.</p>
+    </div>
+    <div class="mllm-card">
+      <div class="mllm-badge">STEP 02 · Embedding</div>
+      <div class="mllm-card-title">Mapping Words to Coordinates</div>
+      <p>Words with related meanings ("physician" and "nurse", "fever" and "pyrexia") land close together in numeric vector space.</p>
+    </div>
+    <div class="mllm-card">
+      <div class="mllm-badge">STEP 03 · Probability (Softmax)</div>
+      <div class="mllm-card-title">Selecting the Next Token</div>
+      <p>The model assigns a 0–1 probability to every candidate in its vocabulary and appends the best-fitting next token.</p>
+    </div>
+  </div>
+  <figure class="mllm-figure">
+    <img src={img("next-word-prediction.png")} alt="Diagram showing an LLM scoring vocabulary words via Softmax probabilities and selecting the highest-probability word sequentially" loading="lazy" />
+    <figcaption>At each position, the model scores every word in its vocabulary and chains the most probable token into a coherent sentence.</figcaption>
+  </figure>
+</HtmlBlock>
+
+---
+
+## 2. Context Disambiguation via Self-Attention
+
+Memorizing word frequencies alone cannot sustain real conversation, because **the same word can carry completely different meanings depending on context**. Consider this sentence:
+
+> **"I sat by the river bank after leaving the bank."**
+
+A human instantly recognizes the first **"bank"** as a riverside slope and the second **"bank"** as a financial institution. The mechanism that gives an LLM the same contextual clarity is **Self-Attention**.
+
+Self-Attention lets **every word in a sentence inspect every other word and compute an association weight** answering: *"Which surrounding words matter most to my meaning?"* Click the tabs below to see where the model focuses its attention.
+
+<HtmlBlock caption="Interactive Demo 1. Shifting Self-Attention weights across identical words in different contexts">
+  <div class="mllm-attn-box" id="mllm-attn-widget">
+    <div class="mllm-attn-tabs" role="tablist" aria-label="Self-Attention context examples">
+      <button type="button" class="mllm-tab is-active" data-case="paris-city">1. First "bank" (Riverbank)</button>
+      <button type="button" class="mllm-tab" data-case="paris-fly">2. Second "bank" (Financial)</button>
+      <button type="button" class="mllm-tab" data-case="med-bae">3. Clinical Example: "discharge"</button>
+    </div>
+
+    <div class="mllm-attn-panel is-active" data-panel="paris-city">
+      <div class="mllm-sentence">
+        <span class="mllm-tok mllm-w-low">I</span>
+        <span class="mllm-tok mllm-w-mid">sat by <em>0.24</em></span>
+        <span class="mllm-tok mllm-w-low">the</span>
+        <span class="mllm-tok mllm-w-high">river <em>0.64</em></span>
+        <span class="mllm-tok mllm-w-target">bank (target)</span>
+        <span class="mllm-tok mllm-w-low">after</span>
+        <span class="mllm-tok mllm-w-low">leaving</span>
+        <span class="mllm-tok mllm-w-low">the bank.</span>
+      </div>
+      <div class="mllm-explain">
+        <strong>Model Interpretation → Shoreline / Riverbank</strong>
+        <p>When the first <strong>"bank"</strong> scores its relation to surrounding words, attention concentrates on <strong>"river" (64%)</strong> and <strong>"sat by" (24%)</strong>, anchoring its meaning to a physical riverbank.</p>
+      </div>
+    </div>
+
+    <div class="mllm-attn-panel" data-panel="paris-fly">
+      <div class="mllm-sentence">
+        <span class="mllm-tok mllm-w-low">I</span>
+        <span class="mllm-tok mllm-w-low">sat by</span>
+        <span class="mllm-tok mllm-w-low">the river</span>
+        <span class="mllm-tok mllm-w-low">bank</span>
+        <span class="mllm-tok mllm-w-mid">after <em>0.31</em></span>
+        <span class="mllm-tok mllm-w-high">leaving <em>0.58</em></span>
+        <span class="mllm-tok mllm-w-low">the</span>
+        <span class="mllm-tok mllm-w-target">bank (target)</span>
+      </div>
+      <div class="mllm-explain">
+        <strong>Model Interpretation → Financial Institution</strong>
+        <p>The second <strong>"bank"</strong> attends strongly to <strong>"leaving" (58%)</strong> and <strong>"after" (31%)</strong>, resolving the identical word as a building visited earlier.</p>
+      </div>
+    </div>
+
+    <div class="mllm-attn-panel" data-panel="med-bae">
+      <div class="mllm-sentence">
+        <span class="mllm-tok mllm-w-low">After</span>
+        <span class="mllm-tok mllm-w-low">hospital discharge,</span>
+        <span class="mllm-tok mllm-w-low">the patient</span>
+        <span class="mllm-tok mllm-w-mid">reported <em>0.18</em></span>
+        <span class="mllm-tok mllm-w-high">wound <em>0.62</em></span>
+        <span class="mllm-tok mllm-w-target">discharge (target)</span>
+      </div>
+      <div class="mllm-explain">
+        <strong>Clinical Interpretation → Wound Exudate / Fluid</strong>
+        <p>In clinical notes, "hospital discharge" refers to <em>release from inpatient care</em>, whereas the second "discharge" attends heavily to <strong>"wound" (62%)</strong> and <strong>"reported" (18%)</strong>, accurately identifying <em>purulent or serous fluid drainage</em>.</p>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+### Reading Through Multiple Lenses at Once: Multi-Head Attention
+
+Rather than looking at a sentence from a single angle, an LLM runs **multiple attention heads in parallel**. Given `"Which do you like better, coffee or tea?"`, each head tracks a different structural cue simultaneously.
+
+<HtmlBlock caption="Figure 2. Multi-Head Attention analyzing one sentence across four parallel perspectives">
+  <div class="mllm-head-grid">
+    <div class="mllm-head-card">
+      <span class="mllm-head-tag">Head 1 · Sentence Type</span>
+      <div class="mllm-head-ex"><strong>Which</strong> do you like better, coffee or tea<strong>?</strong></div>
+      <p>Recognizes that the sentence is a choice-based question.</p>
+    </div>
+    <div class="mllm-head-card">
+      <span class="mllm-head-tag">Head 2 · Core Entities</span>
+      <div class="mllm-head-ex">Which do you like better, <strong>coffee</strong> or <strong>tea</strong>?</div>
+      <p>Identifies the two items being compared: coffee and tea.</p>
+    </div>
+    <div class="mllm-head-card">
+      <span class="mllm-head-tag">Head 3 · Relationship</span>
+      <div class="mllm-head-ex">Which do you <strong>like better</strong>, coffee <strong>or</strong> tea?</div>
+      <p>Links the preference predicate ("like better") to the alternatives.</p>
+    </div>
+    <div class="mllm-head-card">
+      <span class="mllm-head-tag">Head 4 · Subject</span>
+      <div class="mllm-head-ex">Which do <strong>you</strong> like better, coffee or tea?</div>
+      <p>Tracks who is being asked ("you").</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+> For the mathematical progression from Word2Vec and RNNs to Transformer and Masked Multi-Head Self-Attention, see [LLM Core Principles: Evolution of Transformer and GPT](/en/posts/llm-transformer-and-gpt-evolution/).
+
+---
+
+## 3. Three-Stage LLM Training: Medical Training Analogy
+
+A freshly initialized model can string words together, but it cannot hold a safe, helpful clinical conversation. The path from raw model to reliable assistant mirrors **how a medical student becomes a board-certified specialist**.
+
+<HtmlBlock caption="Figure 3. Two-phase training flow from large-scale pre-training to curated fine-tuning">
+  <div class="mllm-grid-3">
+    <div class="mllm-card">
+      <div class="mllm-badge">Stage 1 · Pre-training</div>
+      <div class="mllm-card-title">Medical School: Reading Vast Textbooks</div>
+      <p>Without an answer key, the model reads massive volumes of books, articles, and papers, practicing next-word prediction until it absorbs grammar and world knowledge.</p>
+    </div>
+    <div class="mllm-card">
+      <div class="mllm-badge">Stage 2 · Supervised Fine-Tuning (SFT)</div>
+      <div class="mllm-card-title">Residency: Studying Model Answers</div>
+      <p>The model trains on expert-written prompt–response pairs, learning the right format, clinical tone, and conversational structure.</p>
+    </div>
+    <div class="mllm-card">
+      <div class="mllm-badge">Stage 3 · Preference Alignment (RLHF)</div>
+      <div class="mllm-card-title">Fellowship: Refining via Feedback</div>
+      <p>Human reviewers rank candidate outputs for safety, accuracy, and clarity, steering the model toward trustworthy responses.</p>
+    </div>
+  </div>
+  <figure class="mllm-figure">
+    <img src={img("pretraining-finetuning.png")} alt="Diagram showing large-scale raw data pre-training followed by curated dataset fine-tuning to produce a specialized model" loading="lazy" />
+    <figcaption>Building general language fluency via pre-training, then specializing behavior through curated fine-tuning</figcaption>
+  </figure>
+</HtmlBlock>
+
+> For CLM loss functions, SFT vs. RLHF vs. DPO, MoE, MQA, and quantization details, see [LLM Training & Optimization: Pre-training, SFT, RLHF/DPO to Quantization](/en/posts/llm-training-alignment-and-optimization/).
+
+---
+
+## 4. Open-Book AI: Retrieval-Augmented Generation (RAG)
+
+Even a highly capable LLM faces two practical barriers in hospitals. First, it **lacks recent or private knowledge** (new drugs, updated reimbursement rules, hospital-specific protocols). Second, when uncertain, it can chain plausible-sounding words into **confident fabrications ("hallucinations")**.
+
+The standard engineering solution is **RAG (Retrieval-Augmented Generation)**. Whereas a plain LLM takes a **closed-book memory exam**, a RAG-enabled LLM takes an **open-book exam with the hospital's latest clinical guidelines open on the desk**.
+
+<HtmlBlock caption="Figure 4. End-to-end RAG workflow: indexing hospital documents (top) and grounded retrieval at query time (bottom)">
+  <div class="mllm-svg-wrap">
+    <svg viewBox="0 0 860 300" role="img" aria-label="Diagram of RAG indexing and query-time retrieval workflow" class="mllm-svg">
+      <defs>
+        <marker id="mllm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      {/* Row 1: Indexing */}
+      <text x="16" y="28" fill="var(--accent)" font-size="13" font-weight="700">1. Offline Preparation (Building the Library Index)</text>
+      <rect x="16" y="42" width="180" height="72" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="106" y="72" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Hospital SOPs &amp; PDFs</text>
+      <text x="106" y="94" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">Clinical manuals · Formularies</text>
+
+      <line x1="196" y1="78" x2="246" y2="78" stroke="var(--accent)" stroke-width="2" marker-end="url(#mllm-arrow)" />
+
+      <rect x="252" y="42" width="190" height="72" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="347" y="72" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Split into Passages</text>
+      <text x="347" y="94" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">Chunking into searchable units</text>
+
+      <line x1="442" y1="78" x2="492" y2="78" stroke="var(--accent)" stroke-width="2" marker-end="url(#mllm-arrow)" />
+
+      <rect x="498" y="42" width="346" height="72" rx="10" fill="var(--surface-subtle)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="671" y="72" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Semantic Index (Vector DB)</text>
+      <text x="671" y="94" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">Retrieves passages by meaning even when exact keywords differ</text>
+
+      {/* Divider */}
+      <line x1="16" y1="140" x2="844" y2="140" stroke="var(--border)" stroke-dasharray="5 5" stroke-width="1.2" />
+
+      {/* Row 2: Querying */}
+      <text x="16" y="168" fill="var(--accent)" font-size="13" font-weight="700">2. Query Answering (Open-Book Lookup &amp; Grounded Synthesis)</text>
+      <rect x="16" y="184" width="170" height="82" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="101" y="214" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Clinician Query</text>
+      <text x="101" y="236" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">"Pediatric alternating</text>
+      <text x="101" y="252" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">antipyretic protocol?"</text>
+
+      <line x1="186" y1="225" x2="232" y2="225" stroke="var(--accent)" stroke-width="2" marker-end="url(#mllm-arrow)" />
+
+      <rect x="238" y="184" width="190" height="82" rx="10" fill="var(--surface-subtle)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="333" y="214" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Retrieve Relevant Pages</text>
+      <text x="333" y="236" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">Fetch top 3–5 matching</text>
+      <text x="333" y="252" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">guideline chunks</text>
+
+      <line x1="428" y1="225" x2="474" y2="225" stroke="var(--accent)" stroke-width="2" marker-end="url(#mllm-arrow)" />
+
+      <rect x="480" y="184" width="160" height="82" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="560" y="214" text-anchor="middle" fill="var(--foreground)" font-size="13" font-weight="700">Pass Context to LLM</text>
+      <text x="560" y="236" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">Question + excerpts</text>
+      <text x="560" y="252" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">"Answer from this only"</text>
+
+      <line x1="640" y1="225" x2="684" y2="225" stroke="var(--accent)" stroke-width="2" marker-end="url(#mllm-arrow)" />
+
+      <rect x="690" y="184" width="154" height="82" rx="10" fill="var(--accent)" />
+      <text x="767" y="218" text-anchor="middle" fill="var(--accent-foreground)" font-size="13" font-weight="700">Grounded Answer</text>
+      <text x="767" y="240" text-anchor="middle" fill="var(--accent-foreground)" font-size="11">Low hallucination · Cited</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Interactive Demo 2. Closed-Book LLM vs. Open-Book RAG Responses"
+  caption="Switch questions to compare ungrounded LLM replies against citation-backed RAG answers"
+>
+  <div class="mllm-attn-box" id="mllm-rag-sim">
+    <div class="mllm-attn-tabs" role="tablist" aria-label="RAG comparison question selection">
+      <button type="button" class="mllm-tab is-active" data-rag-q="0">Q1. In-Hospital Pediatric Antipyretic Protocol</button>
+      <button type="button" class="mllm-tab" data-rag-q="1">Q2. 2026 Revised Hospital Discharge Process</button>
+    </div>
+    <div class="mllm-grid-2" id="mllm-rag-cards" aria-live="polite">
+      <div class="mllm-card mllm-card-muted">
+        <div class="mllm-badge">Plain LLM (As-Is · Closed-Book)</div>
+        <div class="mllm-card-title">Uncited Generic Advice &amp; Hallucination Risk</div>
+        <p>"Acetaminophen and ibuprofen can generally be alternated every 2 hours." <em>(Lacks the hospital's actual weight-based dosing and minimum interval rules.)</em></p>
+      </div>
+      <div class="mllm-card mllm-next-card-accent">
+        <div class="mllm-badge">RAG-Enabled (To-Be · Open-Book)</div>
+        <div class="mllm-card-title">Hospital Guideline Excerpt with Explicit Citation</div>
+        <p>"<strong>[Pediatrics Clinical Guideline, Rev. Mar 2026, p.14]</strong> Verify weight-based dose and maintain at least a 3-hour alternating interval; exclude ibuprofen for infants under 6 months."</p>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("mllm-rag-sim");
+    const cards = document.getElementById("mllm-rag-cards");
+    if (!root || !cards || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const items = [
+      {
+        plainTitle: "Uncited Generic Advice & Hallucination Risk",
+        plainBody: '"Acetaminophen and ibuprofen can generally be alternated every 2 hours." <em>(Lacks the hospital&#39;s actual weight-based dosing and minimum interval rules.)</em>',
+        ragTitle: "Hospital Guideline Excerpt with Explicit Citation",
+        ragBody: '"<strong>[Pediatrics Clinical Guideline, Rev. Mar 2026, p.14]</strong> Verify weight-based dose and maintain at least a 3-hour alternating interval; exclude ibuprofen for infants under 6 months."',
+      },
+      {
+        plainTitle: "Outdated Institutional Policy",
+        plainBody: '"Visit the ground-floor billing desk on discharge day to settle payment and pick up take-home medications." <em>(Unaware of the new bedside mobile pre-settlement workflow.)</em>',
+        ragTitle: "Current Policy Retrieved with Source",
+        ragBody: '"<strong>[Patient Affairs Discharge Manual, May 2026 v3]</strong> Patients completing bedside tablet pre-settlement may collect discharge medications and certificates directly at the nursing station without waiting at the billing desk."',
+      },
+    ];
+    const btns = root.querySelectorAll("[data-rag-q]");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const idx = Number(btn.getAttribute("data-rag-q") || 0);
+        const it = items[idx];
+        if (!it) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        cards.innerHTML =
+          '<div class="mllm-card mllm-card-muted"><div class="mllm-badge">Plain LLM (As-Is · Closed-Book)</div><div class="mllm-card-title">' +
+          it.plainTitle +
+          "</div><p>" +
+          it.plainBody +
+          "</p></div>" +
+          '<div class="mllm-card mllm-next-card-accent"><div class="mllm-badge">RAG-Enabled (To-Be · Open-Book)</div><div class="mllm-card-title">' +
+          it.ragTitle +
+          "</div><p>" +
+          it.ragBody +
+          "</p></div>";
+      });
+    });
+  })();
+`} />
+
+> For hybrid enterprise knowledge retrieval (Vector RAG, LLM Wiki, GraphRAG, chunking, caching, and evaluation), see [Knowledge Retrieval Architecture: Vector RAG, LLM Wiki & GraphRAG](/en/posts/enterprise-rag-wiki-graphrag/).
+
+---
+
+## 5. Fast-Answer AI vs. Step-by-Step Thinking AI: Reasoning Models
+
+Following the release of OpenAI o1 (late 2024) and DeepSeek-R1 (early 2025), language models split into two practical classes: **standard (non-reasoning) LLMs** and **reasoning LLMs**.
+
+- **Standard LLMs**: Respond immediately using fast intuition. Ideal for low-cost summarization, translation, and routine drafting.
+- **Reasoning LLMs**: Work through intermediate steps on a hidden scratchpad (**Chain-of-Thought**) and self-verify before answering. They take slightly longer and cost more per query, but excel at multi-step clinical logic and complex criteria.
+
+<HtmlBlock caption="Figure 5. Response flow of a standard LLM vs. a step-by-step reasoning LLM (lecture illustration)">
+  <figure class="mllm-figure">
+    <img src={img("regular-vs-reasoning-llm.png")} alt="Comparison showing a standard LLM jumping straight to an answer versus a reasoning LLM calculating apple counts step by step" loading="lazy" />
+    <figcaption>"Start with 10 apples, give away 2, eat 1" — explicit intermediate steps (10→8→7) reduce reasoning errors</figcaption>
+  </figure>
+</HtmlBlock>
+
+| Dimension | Standard (Non-Reasoning) LLM | Reasoning LLM |
+| :--- | :--- | :--- |
+| **Mechanism** | Generates answers directly (fast mental arithmetic) | Breaks problems into intermediate steps before answering (scratchpad) |
+| **Strengths** | Low latency, low cost, fluent writing | Complex logic, math, coding, multi-criteria clinical review |
+| **Error Auditability** | Difficult to inspect why an answer was chosen | Intermediate reasoning trace supports verification |
+| **Hospital Use Cases** | Discharge summary drafts, patient handout translation, meeting notes | Complex differential support, nuanced reimbursement criteria review, research hypothesis checks |
+
+> For Test-Time Compute, DeepSeek-R1's 5-stage reinforcement learning pipeline, and distillation, see [How Reasoning LLMs Work: Dissecting DeepSeek-R1 in 5 Stages](/en/posts/reasoning-llm-and-deepseek-r1/).
+
+---
+
+## 6. Multimodal AI (Eyes & Ears) and MCP (USB-C for Tools)
+
+Modern LLMs have moved beyond text-only chatboxes in two directions: **(1) perceiving images, audio, and video (Multimodal)** and **(2) connecting directly to hospital systems and external tools (MCP & Agents)**.
+
+### 1. Multimodal LLMs (MM-LLM): Unified Text, Imaging, and Audio
+
+Clinical information rarely lives in text alone—**X-ray/CT scans, consultation audio, and ultrasound/surgical video** coexist at the point of care. Multimodal LLMs attach modality-specific encoders that translate images and audio into the same numeric representation space as text, allowing unified reasoning and output generation.
+
+<HtmlBlock caption="Figure 6. Multimodal LLM architecture integrating image, video, audio, and text encoders">
+  <figure class="mllm-figure">
+    <img src={img("multimodal-llm-overview.png")} alt="Architecture diagram converting image, video, and audio inputs through dedicated encoders into an LLM backbone for multimodal understanding and generation" loading="lazy" />
+    <figcaption>Modality-specific encoders paired with an LLM backbone for unified multimodal comprehension and generation</figcaption>
+  </figure>
+</HtmlBlock>
+
+### 2. MCP (Model Context Protocol): The USB-C Standard for AI
+
+Even the smartest LLM remains an isolated advisor unless it can connect to the hospital EMR, calendar, or internal databases. Previously, every system—Gmail, Slack, EMR, lab DB—had a **different lock, forcing engineers to build a custom key (API integration) for each pair**.
+
+**MCP (Model Context Protocol)** acts as the **USB-C standard of the AI era**. Once a tool or database exposes a standard MCP interface, any compliant AI agent can securely read data and execute authorized actions via natural-language prompts. Alongside MCP, the **A2A (Agent-to-Agent)** protocol is emerging so specialized agents can exchange capability cards and collaborate.
+
+<HtmlBlock caption="Figure 7. Custom per-service API keys (left) vs. unified USB-C-style MCP hub (right) and A2A collaboration (bottom)">
+  <div class="mllm-grid-2">
+    <figure class="mllm-figure mllm-figure-compact">
+      <img src={img("apis-many-keys.png")} alt="Analogy diagram showing traditional APIs requiring a separate custom key for every service lock" loading="lazy" />
+      <figcaption><strong>Traditional API integration:</strong> Each service has distinct auth and schemas requiring custom glue code.</figcaption>
+    </figure>
+    <figure class="mllm-figure mllm-figure-compact">
+      <img src={img("mcp-usb-hub.png")} alt="Diagram comparing MCP to a laptop USB-C hub connecting multiple remote services and local data sources through one standard port" loading="lazy" />
+      <figcaption><strong>MCP standard:</strong> One standardized interface connects diverse tools and data sources like a USB-C hub.</figcaption>
+    </figure>
+  </div>
+  <figure class="mllm-figure">
+    <img src={img("agent-mcp-a2a.png")} alt="Conceptual diagram showing an AI agent accessing tools via MCP servers while collaborating with peer agents via A2A" loading="lazy" />
+    <figcaption>Agent ecosystem layering: <strong>MCP</strong> standardizes tool and data access, while <strong>A2A</strong> standardizes inter-agent collaboration.</figcaption>
+  </figure>
+</HtmlBlock>
+
+> For MCP Host-Client-Server architecture, Tools/Resources/Prompts, and the SKILL/A2A/AG-UI protocol stack, see [AI Agent Standard Protocol Stack: MCP, SKILL, A2A & AG-UI](/en/posts/agent-protocol-stack-mcp-skill-a2a/).
+
+---
+
+## 7. Six-Concept Summary & Deep-Dive Connections
+
+Together, these six building blocks form the **backbone of modern medical AI and Hospital AX**:
+
+1. **LLM**: A language engine predicting the most probable next token from vast text corpora
+2. **Self-Attention**: Contextual weighting that separates homonyms like *river bank* vs. *financial bank*
+3. **Pre-training → SFT → RLHF**: Progression from broad knowledge to conversational form to clinical safety
+4. **RAG**: Open-book grounding against up-to-date hospital documents to curb hallucinations
+5. **Reasoning Models**: Step-by-step scratchpad thinking for complex multi-criteria decisions
+6. **Multimodal + MCP**: Perceiving images/audio and plugging into hospital systems via a USB-C-like standard
+
+<HtmlBlock caption="Continue Reading: Practical Hospital AX vs. Engineering Deep-Dive Track">
+  <div class="mllm-next-grid">
+    <div class="mllm-next-card">
+      <div class="mllm-badge">Continue Medical AI · Hospital AX</div>
+      <div class="mllm-card-title">Next (Part 5): From Diagnostic AI to Hospital AX</div>
+      <p>See how LLMs, RAG, and MCP come together in real hospitals through <strong>ambient charting, Claude &amp; GPT healthcare platforms, KOSTOM RAG, and FHIR MCP</strong>.</p>
+    </div>
+    <div class="mllm-next-card mllm-next-card-accent">
+      <div class="mllm-badge">Tech &amp; Development Deep-Dive Track</div>
+      <div class="mllm-card-title">Full Technical Architecture for Engineers</div>
+      <p>Explore Transformer internals, SFT/RLHF/DPO/MoE/quantization, DeepSeek-R1 GRPO, GraphRAG, and MCP/SKILL/A2A implementation in the <strong>Tech &amp; Development</strong> section.</p>
+      <div class="mllm-cta-wrap">
+        <a class="mllm-cta-btn" href={getAssetPath("en/categories/tech-dev/")}>Go to Tech &amp; Development &rarr;</a>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<style>{`
+  .mllm-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+  }
+  .mllm-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 0.9rem;
+  }
+  .mllm-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.95rem 1rem;
+  }
+  .mllm-card p {
+    margin: 0.45rem 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+  }
+  .mllm-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+    margin-bottom: 0.35rem;
+  }
+  .mllm-card-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--foreground);
+  }
+  .mllm-figure {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem;
+    text-align: center;
+  }
+  .mllm-figure img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    background: #ffffff;
+  }
+  .mllm-figure figcaption {
+    margin-top: 0.6rem;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+  }
+  .mllm-figure-compact {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .mllm-attn-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+  }
+  .mllm-attn-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .mllm-tab {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--foreground);
+    border-radius: 8px;
+    padding: 0.48rem 0.85rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .mllm-tab:hover {
+    border-color: var(--accent);
+  }
+  .mllm-tab.is-active {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    border-color: var(--accent);
+  }
+  .mllm-attn-panel {
+    display: none;
+  }
+  .mllm-attn-panel.is-active {
+    display: block;
+  }
+  .mllm-sentence {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.9rem;
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    border: 1px dashed var(--border);
+    margin-bottom: 0.85rem;
+  }
+  .mllm-tok {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--foreground);
+  }
+  .mllm-tok em {
+    font-style: normal;
+    font-size: 0.72rem;
+    font-weight: 700;
+    opacity: 0.9;
+  }
+  .mllm-w-target {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  .mllm-w-high {
+    background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    border-color: var(--accent);
+    color: var(--foreground);
+  }
+  .mllm-w-mid {
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    color: var(--foreground);
+  }
+  .mllm-w-low {
+    opacity: 0.62;
+  }
+  .mllm-explain {
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--foreground);
+  }
+  .mllm-explain p {
+    margin: 0.35rem 0 0;
+    color: var(--muted-foreground);
+  }
+  .mllm-head-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.75rem;
+  }
+  .mllm-head-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem 0.95rem;
+  }
+  .mllm-head-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 0.35rem;
+  }
+  .mllm-head-ex {
+    font-size: 0.86rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    color: var(--foreground);
+    margin-bottom: 0.45rem;
+  }
+  .mllm-head-ex strong {
+    color: var(--accent);
+  }
+  .mllm-head-card p {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+  }
+  .mllm-svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem;
+  }
+  .mllm-svg {
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+    display: block;
+  }
+  .mllm-next-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 0.9rem;
+  }
+  .mllm-next-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+  .mllm-card-muted {
+    background: var(--surface-subtle);
+  }
+  .mllm-next-card-accent {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+    border-top: 3px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  }
+  .mllm-next-card p {
+    margin: 0.45rem 0 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+  }
+  .mllm-next-card a {
+    color: var(--accent);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .mllm-cta-wrap {
+    margin-top: 0.75rem;
+  }
+  .mllm-next-card a.mllm-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.48rem 0.9rem;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: opacity 0.15s ease;
+  }
+  .mllm-next-card a.mllm-cta-btn:hover {
+    opacity: 0.9;
+  }
+`}</style>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("mllm-attn-widget");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = root.querySelectorAll(".mllm-tab");
+    const panels = root.querySelectorAll(".mllm-attn-panel");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        const key = tab.getAttribute("data-case");
+        tabs.forEach(function (t) {
+          t.classList.toggle("is-active", t === tab);
+        });
+        panels.forEach(function (p) {
+          p.classList.toggle("is-active", p.getAttribute("data-panel") === key);
+        });
+      });
+    });
+  })();
+`} />

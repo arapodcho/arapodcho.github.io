@@ -1,0 +1,528 @@
+---
+title: "Knowledge Retrieval Architecture: Vector RAG, LLM Wiki & GraphRAG"
+pubDatetime: 2027-01-01T16:30:00+09:00
+description: "Combining Vector RAG (pgvector), LLM Wiki, and GraphRAG (Neo4j Text2Cypher) into a production knowledge retrieval architecture with caching, guardrails, and logging."
+tags:
+  - llm
+  - rag
+  - graphrag
+  - vector-db
+  - knowledge-graph
+  - guardrails
+  - series
+category: "tech-dev"
+subcategory: "rag-knowledge"
+summary:
+  - "Production knowledge chatbots go beyond single-pass retrieval by chaining Intent Routing → Triple Retrieval (Vector RAG + LLM Wiki + GraphRAG) → Merge & Verify → Structured JSON output."
+  - "Vector RAG supplies verbatim passage evidence, LLM Wiki maintains human-reviewable summaries of full context, and GraphRAG (Neo4j) handles relational, specification, comparison, and aggregation queries."
+  - "Reliable knowledge bases follow a five-stage offline pipeline: document review → semantic chunking → embedding → incremental wiki merging (preserving conflicts) → fixed-schema graph extraction with verbatim evidence."
+  - "Production operations require three layers: exact/semantic LLM caching (cutting latency from 2.0s to 0.00–0.37s), prompt-injection and policy guardrails, and end-to-end retrieval/response logging."
+audience: "RAG and LLM backend architects, AI product planners, and developers"
+readingTime: "11 min"
+series: "enterprise-agent-guide"
+seriesTitle: "RAG & Production AI Agent Systems"
+seriesOrder: 1
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+
+Connecting an LLM safely to enterprise or hospital workflows requires a retrieval architecture that locates authoritative internal records and grounds every answer in verifiable evidence. This guide details a **triple-retrieval architecture combining Vector DB, LLM Wiki, and GraphRAG**, along with the offline ingestion pipeline and production caching, guardrails, and logging layers.
+
+---
+
+## 1. Four AI Chatbot Archetypes & Triple-Retrieval Mental Model
+
+Modern generative AI services fall into four categories depending on **where their factual grounding originates**.
+
+<HtmlBlock
+  title="Four AI Chatbot Archetypes & Triple-Retrieval Mental Model"
+  caption="Grounding answers in verified internal documents to curb hallucinations and maintain source traceability"
+>
+  <div class="erg-grid-4">
+    <style>{`
+      .erg-svg-wrap {
+        overflow-x: auto;
+        padding: 0.25rem 0;
+      }
+      .erg-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .erg-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 0.7rem;
+      }
+      .erg-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+      }
+      .erg-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .erg-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.9rem 1rem;
+      }
+      .erg-card.is-accent {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .erg-card h4 {
+        margin: 0 0 0.4rem;
+        font-size: 0.92rem;
+        color: var(--foreground);
+      }
+      .erg-card p,
+      .erg-card ul {
+        margin: 0;
+        font-size: 0.84rem;
+        line-height: 1.56;
+        color: var(--muted-foreground);
+      }
+      .erg-card ul {
+        padding-left: 1.1rem;
+      }
+      .erg-card li + li {
+        margin-top: 0.24rem;
+      }
+      .erg-tag {
+        display: inline-block;
+        padding: 0.14rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        margin-bottom: 0.45rem;
+      }
+      .erg-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.85rem;
+      }
+      .erg-tab-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--foreground);
+        border-radius: 999px;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .erg-tab-btn:hover {
+        border-color: var(--accent);
+      }
+      .erg-tab-btn[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .erg-tab-panel {
+        display: none;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        padding: 0.95rem;
+      }
+      .erg-tab-panel.is-active {
+        display: block;
+      }
+      .erg-code {
+        margin: 0.65rem 0 0;
+        padding: 0.8rem 0.9rem;
+        border-radius: 0.6rem;
+        background: var(--surface-subtle);
+        border: 1px solid var(--border);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        line-height: 1.55;
+        overflow-x: auto;
+        color: var(--foreground);
+        white-space: pre;
+      }
+      .erg-metaphor-bar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 0.65rem;
+        margin-top: 0.75rem;
+      }
+      .erg-metaphor {
+        border: 1px dashed var(--accent);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.7rem 0.8rem;
+        font-size: 0.82rem;
+        line-height: 1.48;
+      }
+      .erg-metaphor strong {
+        display: block;
+        color: var(--accent);
+        margin-bottom: 0.18rem;
+        font-size: 0.84rem;
+      }
+    `}</style>
+    <div class="erg-card">
+      <span class="erg-tag">Type 1</span>
+      <h4>General AI Assistant</h4>
+      <p><strong>Source</strong>: Pre-trained weights + web<br />e.g., ChatGPT, Gemini, Claude — everyday writing and coding</p>
+    </div>
+    <div class="erg-card">
+      <span class="erg-tag">Type 2</span>
+      <h4>Answer Search Engine</h4>
+      <p><strong>Source</strong>: Live web (Web RAG)<br />e.g., Perplexity, AI Briefings — multi-search synthesis with citations</p>
+    </div>
+    <div class="erg-card is-accent">
+      <span class="erg-tag">Type 3 · Focus</span>
+      <h4>Knowledge-Base Chatbot</h4>
+      <p><strong>Source</strong>: Internal docs &amp; DBs<br />e.g., NotebookLM, B2B advisory agents</p>
+    </div>
+    <div class="erg-card">
+      <span class="erg-tag">Type 4</span>
+      <h4>Domain Action Agent</h4>
+      <p><strong>Source</strong>: Domain model + partner APIs<br />e.g., Policy lookup → auth → booking/application execution</p>
+    </div>
+  </div>
+  <div class="erg-metaphor-bar">
+    <div class="erg-metaphor"><strong>Embedding = Semantic Address</strong>Coordinates encoding a sentence's meaning in vector space</div>
+    <div class="erg-metaphor"><strong>Vector RAG = Open-Book Exam</strong>Retrieving matching verbatim excerpts on demand</div>
+    <div class="erg-metaphor"><strong>LLM Wiki = Curated Encyclopedia</strong>Pre-compiled Markdown pages reviewed by humans</div>
+    <div class="erg-metaphor"><strong>GraphRAG = Relationship Map</strong>Exact traversal across products, specs, and cases</div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. Five-Stage Online Query Runtime Architecture
+
+In production, a naive *"query → vector search → LLM answer"* loop breaks down: running heavy retrieval on simple greetings wastes latency and tokens, while complex comparison questions miss details scattered across chunks. Splitting runtime into five stages—**Intent Routing → Triple Retrieval → Merge & Rerank → Structured Generation → UI Output**—solves both issues.
+
+<HtmlBlock
+  title="Five-Stage Knowledge Agent Runtime Flow"
+  caption="Intent-based early branching for greetings and parallel Wiki, VectorDB, and GraphDB lookup for knowledge queries"
+>
+  <div class="erg-svg-wrap">
+    <svg viewBox="0 0 880 218" role="img" aria-label="Five-stage knowledge retrieval and response architecture">
+      <rect x="12" y="28" width="142" height="90" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="83" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">1. ROUTER</text>
+      <text x="83" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Intent Routing</text>
+      <text x="83" y="86" text-anchor="middle" font-size="9.2" fill="var(--muted-foreground)">Intent &amp; search decision</text>
+      <text x="83" y="101" text-anchor="middle" font-size="9.2" fill="var(--muted-foreground)">Query &amp; keyword rewrite</text>
+
+      <path d="M 83 118 L 83 158 L 154 158" fill="none" stroke="var(--muted-foreground)" stroke-width="1.5" stroke-dasharray="4,3" />
+      <rect x="158" y="140" width="150" height="36" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="233" y="156" text-anchor="middle" font-size="9.2" font-weight="600" fill="var(--foreground)">Greeting / Handoff</text>
+      <text x="233" y="169" text-anchor="middle" font-size="8.5" fill="var(--muted-foreground)">Skip search · instant reply</text>
+
+      <line x1="154" y1="73" x2="184" y2="73" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="186,73 178,68 178,78" fill="var(--accent)" />
+
+      <rect x="188" y="12" width="194" height="122" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="285" y="32" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">2. RETRIEVAL (Triple Lookup)</text>
+      <rect x="202" y="42" width="166" height="24" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="285" y="58" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">LLM Wiki (Top-5 Pages)</text>
+      <rect x="202" y="72" width="166" height="24" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="285" y="88" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">Vector DB (Top-5 Chunks)</text>
+      <rect x="202" y="102" width="166" height="24" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="285" y="118" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">GraphDB (10 QA Facts)</text>
+
+      <line x1="382" y1="73" x2="412" y2="73" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="414,73 406,68 406,78" fill="var(--accent)" />
+
+      <rect x="416" y="28" width="136" height="90" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="484" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">3. MERGE</text>
+      <text x="484" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Dedupe &amp; Rerank</text>
+      <text x="484" y="86" text-anchor="middle" font-size="9.2" fill="var(--muted-foreground)">Remove duplicates</text>
+      <text x="484" y="101" text-anchor="middle" font-size="9.2" fill="var(--muted-foreground)">Confidence &amp; formatting</text>
+
+      <line x1="552" y1="73" x2="582" y2="73" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="584,73 576,68 576,78" fill="var(--accent)" />
+
+      <rect x="586" y="28" width="138" height="90" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="655" y="50" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">4. AGENT</text>
+      <text x="655" y="68" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Grounded Synthesis</text>
+      <text x="655" y="86" text-anchor="middle" font-size="9.2" fill="var(--muted-foreground)">Inject verified context</text>
+      <text x="655" y="101" text-anchor="middle" font-size="9.2" fill="var(--muted-foreground)">Single JSON contract</text>
+
+      <line x1="724" y1="73" x2="754" y2="73" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="756,73 748,68 748,78" fill="var(--accent)" />
+
+      <rect x="758" y="28" width="110" height="90" rx="10" fill="var(--accent)" />
+      <text x="813" y="52" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent-foreground)">5. OUTPUT</text>
+      <text x="813" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-foreground)">UI Response</text>
+      <text x="813" y="91" text-anchor="middle" font-size="8.8" fill="var(--accent-foreground)">answer + cards</text>
+      <text x="813" y="105" text-anchor="middle" font-size="8.8" fill="var(--accent-foreground)">buttons · follow-ups</text>
+
+      <rect x="416" y="140" width="452" height="58" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="642" y="160" text-anchor="middle" font-size="10" font-weight="700" fill="var(--foreground)">Structured Prompt &amp; JSON Output Contract Pattern (Generalized)</text>
+      <text x="642" y="177" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">System: Role · Persona cues (Ops/Tech/Biz/Exec) · DO/DON'T rules · Injection defense</text>
+      <text x="642" y="191" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">Output JSON: &#123;"answer": "...", "contents_plan": [cards, tables, buttons, 3 follow-ups], "state": &#123;intent&#125;&#125;</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+---
+
+## 3. Vector RAG vs LLM Wiki vs GraphRAG (Interactive Comparison)
+
+Rather than competing, the three stores cover **complementary query classes**. Switch tabs below to inspect how each layer operates on a generic product catalog (`AI Platform A`).
+
+<HtmlBlock
+  title="Triple Knowledge Store Mechanics & Query Examples"
+  caption="Comparison across a generalized product catalog scenario ('AI Platform A')"
+>
+  <div class="erg-widget" id="erg-triple-widget">
+    <div class="erg-tabs" role="tablist" aria-label="Triple knowledge store tabs">
+      <button type="button" class="erg-tab-btn" role="tab" aria-selected="true" data-tab="vec">1. Vector RAG (pgvector)</button>
+      <button type="button" class="erg-tab-btn" role="tab" aria-selected="false" data-tab="wiki">2. LLM Wiki (Pre-compiled)</button>
+      <button type="button" class="erg-tab-btn" role="tab" aria-selected="false" data-tab="graph">3. GraphRAG (Neo4j)</button>
+    </div>
+
+    <div class="erg-tab-panel is-active" role="tabpanel" data-panel="vec">
+      <span class="erg-tag">PostgreSQL + pgvector · Verbatim Passage Evidence</span>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        Adding a <strong><code>vector(3072)</code></strong> column to a relational table lets you combine strict metadata filtering (<code>WHERE product_id = ...</code>) with cosine-distance ranking (<code>&lt;=&gt;</code>) in a <strong>single SQL query</strong>.
+      </p>
+      <pre class="erg-code">SELECT content, 1 - (embedding &lt;=&gt; :q) AS score
+FROM kb_chunks
+WHERE product_id = 'PROD_AI_001'
+ORDER BY embedding &lt;=&gt; :q
+LIMIT 5;</pre>
+    </div>
+
+    <div class="erg-tab-panel" role="tabpanel" data-panel="wiki">
+      <span class="erg-tag">Markdown Wiki · Holistic Context &amp; Human Review</span>
+      <p style="margin:0 0 0.65rem;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        Chunk retrieval must re-assemble fragments on every query, and raw embedding vectors are opaque to human editors. Following the <strong>LLM Wiki</strong> pattern (Andrej Karpathy, <em>llm-wiki.md</em>, April 2026), an ingestion-time LLM compiles and updates topic Markdown pages with <strong>per-sentence source citations</strong> that both humans and agents can read and audit.
+      </p>
+      <div class="erg-grid-2">
+        <div class="erg-card">
+          <h4>Wiki Page Authoring Rules</h4>
+          <ul>
+            <li>Sections: Overview · Lineup · Case Studies · Security/Compliance</li>
+            <li>Append <code>[source_file.md]</code> citation after each factual sentence</li>
+            <li>Cross-link related product and concept pages via footer tags</li>
+          </ul>
+        </div>
+        <div class="erg-card is-accent">
+          <h4>Conflict Resolution Policy</h4>
+          <ul>
+            <li>When new figures contradict prior docs, <strong>never silently overwrite</strong></li>
+            <li>Log both claims, sources, and dates under a <code>## Conflicts</code> section</li>
+            <li>Prompt human maintainers to verify and promote the canonical value</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="erg-tab-panel" role="tabpanel" data-panel="graph">
+      <span class="erg-tag">Neo4j + Text2Cypher · Relations, Comparisons &amp; Aggregation</span>
+      <div class="erg-svg-wrap" style="margin-bottom:0.55rem;">
+        <svg viewBox="0 0 720 190" role="img" aria-label="Generalized product knowledge graph example">
+          <line x1="210" y1="95" x2="365" y2="38" stroke="var(--accent)" stroke-width="2" />
+          <line x1="210" y1="95" x2="365" y2="95" stroke="var(--accent)" stroke-width="2" />
+          <line x1="210" y1="95" x2="365" y2="152" stroke="var(--muted-foreground)" stroke-width="1.6" />
+          <line x1="485" y1="95" x2="555" y2="95" stroke="var(--accent)" stroke-width="2" />
+
+          <rect x="28" y="68" width="182" height="54" rx="27" fill="var(--accent)" />
+          <text x="119" y="92" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent-foreground)">Product: AI Platform A</text>
+          <text x="119" y="108" text-anchor="middle" font-size="9" fill="var(--accent-foreground)">Core entity node</text>
+
+          <rect x="255" y="45" width="90" height="17" rx="4" fill="var(--surface)" stroke="var(--border)" />
+          <text x="300" y="57" text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--accent)">HAS_VARIANT</text>
+
+          <rect x="260" y="86" width="80" height="17" rx="4" fill="var(--surface)" stroke="var(--border)" />
+          <text x="300" y="98" text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--accent)">HAS_SPEC</text>
+
+          <rect x="242" y="128" width="110" height="17" rx="4" fill="var(--surface)" stroke="var(--border)" />
+          <text x="297" y="140" text-anchor="middle" font-size="8.5" font-weight="600" fill="var(--muted-foreground)">SUPPORTS_USECASE</text>
+
+          <rect x="365" y="18" width="160" height="38" rx="8" fill="var(--surface)" stroke="var(--border)" />
+          <text x="445" y="41" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">Standard / Pro Editions</text>
+
+          <rect x="365" y="76" width="120" height="38" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+          <text x="425" y="99" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">Spec: Model Size</text>
+
+          <rect x="365" y="133" width="160" height="38" rx="8" fill="var(--surface)" stroke="var(--border)" />
+          <text x="445" y="156" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">Call Summary · QA</text>
+
+          <rect x="555" y="76" width="142" height="38" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+          <text x="626" y="94" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">value: "10B+ Open"</text>
+          <text x="626" y="107" text-anchor="middle" font-size="8.2" fill="var(--muted-foreground)">Stored with verbatim evidence</text>
+        </svg>
+      </div>
+      <p style="margin:0;font-size:0.84rem;line-height:1.56;color:var(--muted-foreground);">
+        Graph retrieval runs two tracks in parallel: <strong>1. Neighborhood expansion around retrieved chunks (<code>graph_facts</code>, zero LLM calls)</strong> and <strong>2. Query-driven Text2Cypher (<code>graph_answer</code>, one LLM call)</strong>.
+      </p>
+      <pre class="erg-code">MATCH (p:Product &#123;name:'AI Platform A'&#125;)-[r:HAS_SPEC]-&gt;(s:Spec)
+RETURN s.name, r.value, r.evidence;</pre>
+    </div>
+  </div>
+</HtmlBlock>
+
+| Dimension | Vector RAG (pgvector) | LLM Wiki | GraphRAG (Neo4j) |
+| :--- | :--- | :--- | :--- |
+| **Storage Unit** | Verbatim chunks + high-dimensional vectors | Topic-level Markdown summary pages | Entities (nodes) + edges, values, and evidence |
+| **Synthesis Time** | Re-assembled per query at runtime | **Pre-compiled at ingestion time** | Schema-guided extraction at ingestion time |
+| **Best Query Types** | Specific quotes and verbatim source passages | Holistic overview of a product or topic | **Relations, version/spec comparisons, and counts** |
+| **Human Auditability** | Low (opaque numeric vectors) | **Very high (readable and editable)** | High (visual node-and-edge inspection) |
+
+---
+
+## 4. Five-Stage Offline Knowledge Pipeline & Extraction Quality Rules
+
+*"Garbage In, Garbage Out."* Roughly 80% of production RAG accuracy is won or lost in the **offline ingestion and curation pipeline**, not in runtime prompt tweaks.
+
+<HtmlBlock
+  title="Five-Stage Offline Knowledge Base Ingestion Pipeline"
+  caption="Synchronizing Vector DB, LLM Wiki, and GraphDB from a single reviewed Markdown source of truth"
+>
+  <div class="erg-svg-wrap">
+    <svg viewBox="0 0 860 120" role="img" aria-label="Five-stage offline knowledge base ingestion pipeline">
+      <rect x="10" y="20" width="150" height="78" rx="9" fill="var(--surface)" stroke="var(--border)" />
+      <text x="85" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">1. Ingest &amp; Audit</text>
+      <text x="85" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Source vs Extracted</text>
+      <text x="85" y="79" text-anchor="middle" font-size="8.8" fill="var(--muted-foreground)">Index active docs only</text>
+
+      <line x1="160" y1="59" x2="180" y2="59" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="182,59 175,54 175,64" fill="var(--accent)" />
+
+      <rect x="184" y="20" width="150" height="78" rx="9" fill="var(--surface)" stroke="var(--border)" />
+      <text x="259" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">2. Semantic Chunk</text>
+      <text x="259" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Section Hierarchy</text>
+      <text x="259" y="79" text-anchor="middle" font-size="8.8" fill="var(--muted-foreground)">Attach title, path, URL</text>
+
+      <line x1="334" y1="59" x2="354" y2="59" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="356,59 349,54 349,64" fill="var(--accent)" />
+
+      <rect x="358" y="20" width="150" height="78" rx="9" fill="var(--surface)" stroke="var(--border)" />
+      <text x="433" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">3. Embed &amp; Load</text>
+      <text x="433" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Vector DB Upsert</text>
+      <text x="433" y="79" text-anchor="middle" font-size="8.8" fill="var(--muted-foreground)">e.g., 3,072-dim vectors</text>
+
+      <line x1="508" y1="59" x2="528" y2="59" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="530,59 523,54 523,64" fill="var(--accent)" />
+
+      <rect x="532" y="20" width="150" height="78" rx="9" fill="var(--surface)" stroke="var(--border)" />
+      <text x="607" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">4. Wiki Merge</text>
+      <text x="607" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Incremental Update</text>
+      <text x="607" y="79" text-anchor="middle" font-size="8.8" fill="var(--muted-foreground)">Log conflicts side by side</text>
+
+      <line x1="682" y1="59" x2="702" y2="59" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="704,59 697,54 697,64" fill="var(--accent)" />
+
+      <rect x="706" y="20" width="144" height="78" rx="9" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="778" y="42" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">5. Graph Extract</text>
+      <text x="778" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Fixed-Schema Neo4j</text>
+      <text x="778" y="79" text-anchor="middle" font-size="8.8" fill="var(--muted-foreground)">Nodes, edges + evidence</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Four Rules for Knowledge Graph Extraction Quality"
+  caption="Fixing node types (13) and allowed edge directions (17) keeps Text2Cypher queries reliable"
+>
+  <div class="erg-grid-4">
+    <div class="erg-card">
+      <h4>1. Verbatim Evidence</h4>
+      <p>Never paraphrase. Copy the exact <strong>contiguous source sentence</strong> supporting each edge so facts remain auditable.</p>
+    </div>
+    <div class="erg-card">
+      <h4>2. Row-Wise Table Parsing</h4>
+      <p>Map each pricing or specification row to one <code>Plan/Spec</code> node with explicit column-header-to-value bindings.</p>
+    </div>
+    <div class="erg-card">
+      <h4>3. No Speculation or Nulls</h4>
+      <p>If an explicit <code>value</code> is absent from the source text, omit the edge entirely to prevent graph pollution.</p>
+    </div>
+    <div class="erg-card">
+      <h4>4. Strict Alias Scope</h4>
+      <p>Limit aliases to transliterations or direct synonyms (e.g., <em>Cloud ↔ 클라우드</em>); never merge parent categories or sibling products.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 5. Production Operations Triad: Caching, Guardrails & Logging
+
+Promoting a RAG prototype to production requires three defensive layers alongside retrieval quality.
+
+<HtmlBlock
+  title="Three Operational Pillars for Production RAG"
+  caption="Decoupled management of latency/cost (caching), security/compliance (guardrails), and quality tracking (logging)"
+>
+  <div class="erg-grid-3">
+    <div class="erg-card is-accent">
+      <span class="erg-tag">Latency &amp; Cost</span>
+      <h4>LLM Caching</h4>
+      <ul>
+        <li><strong>Exact Cache</strong>: Key-value lookup on identical queries (benchmark: <strong>2.0s → 0.00s</strong>)</li>
+        <li><strong>Semantic Cache</strong>: Reuse responses when embedding distance falls below threshold (e.g., ≤ 0.2; <strong>2.0s → 0.37–1.04s</strong>)</li>
+      </ul>
+    </div>
+    <div class="erg-card">
+      <span class="erg-tag">Security &amp; Trust</span>
+      <h4>Input/Output Guardrails</h4>
+      <ul>
+        <li><strong>Rule-based</strong>: Regex filters blocking phone numbers, national IDs, and PII</li>
+        <li><strong>Embedding similarity</strong>: Pre-filtering off-topic or restricted domains</li>
+        <li><strong>LLM policy check</strong>: Defending against <strong>prompt injection</strong> (e.g., <em>"Ignore previous instructions"</em>) via NeMo Guardrails patterns</li>
+      </ul>
+    </div>
+    <div class="erg-card">
+      <span class="erg-tag">Observability</span>
+      <h4>End-to-End Logging</h4>
+      <ul>
+        <li><strong>Tooling</strong>: W&amp;B, MLflow, PromptLayer, or Langfuse</li>
+        <li><strong>Tracked fields</strong>: User query, retrieved chunks/wiki/graph facts, latency, token counts, and refusal/error rates</li>
+        <li>Monitor dirty-document rebuild queues and citation link integrity</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    document.querySelectorAll('.erg-widget').forEach(function (root) {
+      if (root.dataset.ergBound === 'true') return;
+      root.dataset.ergBound = 'true';
+      var buttons = root.querySelectorAll('.erg-tab-btn');
+      var panels = root.querySelectorAll('.erg-tab-panel');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('is-active', p.getAttribute('data-panel') === target);
+          });
+        });
+      });
+    });
+  })();
+`} />
+
+---
+
+## Key Takeaways
+
+Combining **Vector RAG** (verbatim evidence), **LLM Wiki** (human-auditable summaries), and **GraphRAG** (structured relations and comparisons)—backed by a strict offline ingestion pipeline, semantic caching, guardrails, and observability—provides a resilient foundation for enterprise knowledge systems.
+
+> **Sources & Notes**: Generalized from B2B knowledge-base chatbot architectures, LLM engineering lecture notes, and public technical references (*Andrej Karpathy llm-wiki.md*, *Neo4j GraphRAG Field Guide*, *NVIDIA NeMo Guardrails*). All proprietary product names, internal prompts, and account details have been sanitized.

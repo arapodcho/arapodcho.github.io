@@ -1,0 +1,469 @@
+---
+title: "AI Agent Protocol Stack: MCP, Agent Skills, A2A & AG-UI"
+pubDatetime: 2027-01-01T17:30:00+09:00
+description: "The emerging agent protocol stack: MCP (Host-Client-Server and Tools/Resources/Prompts), Agent Skills with progressive disclosure, A2A collaboration, and AG-UI."
+tags:
+  - llm
+  - mcp
+  - a2a
+  - ag-ui
+  - agent-skills
+  - ai-agent
+  - series
+category: "tech-dev"
+subcategory: "agent-protocols"
+summary:
+  - "MCP (Model Context Protocol) replaces brittle N×M custom API integrations with an N+M open standard—acting as 'USB-C for AI'."
+  - "MCP exposes three context primitives over stdio or HTTP: Tools (model-controlled actions), Resources (app-controlled read data), and Prompts (user-controlled reusable templates)."
+  - "While MCP defines 'what an agent can access (tools)', Agent Skills (SKILL.md) package 'how to perform a workflow (procedures)' using three-stage Progressive Disclosure to conserve context tokens."
+  - "The agent ecosystem is converging around a three-axis protocol stack: MCP (agent-to-tool), A2A (agent-to-agent), and AG-UI (agent-to-user interface)."
+audience: "AI agent developers, platform/infrastructure architects, and planners"
+readingTime: "10 min"
+series: "enterprise-agent-guide"
+seriesTitle: "RAG & Production AI Agent Systems"
+seriesOrder: 3
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/agent-protocol-stack-mcp-skill-a2a/${name}`);
+
+Connecting AI agents reliably to external tools, repeatable operating procedures, peer agents, and user interfaces requires shared open protocols. This guide breaks down the four-layer standard stack: **MCP, Agent Skills (`SKILL.md`), A2A, and AG-UI**.
+
+---
+
+## 1. Why MCP Is Called 'USB-C for AI' (`N×M → N+M`)
+
+Historically, linking `N` AI applications (Claude, ChatGPT, internal portals) to `M` external systems (Slack, Drive, databases, enterprise APIs) required **`N×M` custom connectors**, each handling different auth flows and response schemas. Open-sourced by Anthropic in November 2024 and adopted across Cursor, OpenAI, and major IDEs, **MCP (Model Context Protocol)** reduces that matrix to **`N+M`**: build an MCP server once and plug it into any compliant host.
+
+<HtmlBlock
+  title="Custom API Integrations ('Separate Keys') vs MCP Standard ('USB-C for AI')"
+  caption="Consolidating per-tool auth and schemas into a single protocol cuts connector development and maintenance cost"
+>
+  <div class="aps-grid-2">
+    <style>{`
+      .aps-svg-wrap {
+        overflow-x: auto;
+        padding: 0.25rem 0;
+      }
+      .aps-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 660px;
+        height: auto;
+      }
+      .aps-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .aps-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+      }
+      .aps-figure {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .aps-figure .aps-img-box {
+        background: #faf7f2;
+        padding: 0.65rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+      }
+      .aps-figure .aps-img-box.is-white {
+        background: #ffffff;
+      }
+      .aps-figure img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        border-radius: 0.35rem;
+      }
+      .aps-figure figcaption {
+        padding: 0.68rem 0.85rem;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        color: var(--muted-foreground);
+      }
+      .aps-figure figcaption strong {
+        color: var(--foreground);
+      }
+      .aps-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.92rem 1rem;
+      }
+      .aps-card.is-accent {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .aps-card h4 {
+        margin: 0 0 0.42rem;
+        font-size: 0.94rem;
+        color: var(--foreground);
+      }
+      .aps-card p,
+      .aps-card ul {
+        margin: 0;
+        font-size: 0.84rem;
+        line-height: 1.56;
+        color: var(--muted-foreground);
+      }
+      .aps-card ul {
+        padding-left: 1.1rem;
+      }
+      .aps-card li + li {
+        margin-top: 0.24rem;
+      }
+      .aps-tag {
+        display: inline-block;
+        padding: 0.14rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        margin-bottom: 0.42rem;
+      }
+      .aps-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.85rem;
+      }
+      .aps-tab-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--foreground);
+        border-radius: 999px;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .aps-tab-btn:hover {
+        border-color: var(--accent);
+      }
+      .aps-tab-btn[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .aps-tab-panel {
+        display: none;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        padding: 0.95rem;
+      }
+      .aps-tab-panel.is-active {
+        display: block;
+      }
+      .aps-code {
+        margin: 0.5rem 0 0;
+        padding: 0.8rem 0.9rem;
+        border-radius: 0.6rem;
+        background: var(--surface-subtle);
+        border: 1px solid var(--border);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.78rem;
+        line-height: 1.52;
+        overflow-x: auto;
+        color: var(--foreground);
+        white-space: pre;
+      }
+    `}</style>
+    <figure class="aps-figure">
+      <div class="aps-img-box">
+        <img src={img("apis-own-keys.png")} alt="Metaphor of legacy API integrations requiring separate keys per service" loading="lazy" />
+      </div>
+      <figcaption><strong>Before (N×M Custom Connectors)</strong> — Divergent auth methods, schemas, and payloads force duplicated integration work across every app-tool pair.</figcaption>
+    </figure>
+    <figure class="aps-figure">
+      <div class="aps-img-box">
+        <img src={img("mcp-usb-architecture.png")} alt="MCP acting as a USB-C hub connecting AI hosts to local and remote tool servers" loading="lazy" />
+      </div>
+      <figcaption><strong>After (N+M MCP Standard)</strong> — Any compliant Host (Claude, ChatGPT, IDE) connects immediately to local or remote MCP Servers over a unified interface.</figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. MCP Host · Client · Server Architecture & Three Primitives
+
+MCP communicates via **JSON-RPC** over two transports: **`stdio`** for local subprocess servers and **`HTTP (SSE / Streamable HTTP)`** for remote networked servers.
+
+<HtmlBlock
+  title="MCP Architecture & Six-Step Initialization and Execution Flow"
+  caption="Automatic capability discovery (tools/list) on connect eliminates host-side code changes when tools update"
+>
+  <div class="aps-svg-wrap">
+    <svg viewBox="0 0 820 182" role="img" aria-label="MCP Host, Client, and Server architecture and lifecycle">
+      <rect x="18" y="20" width="212" height="106" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="124" y="42" text-anchor="middle" font-size="11" font-weight="800" fill="var(--accent)">MCP Host</text>
+      <text x="124" y="61" text-anchor="middle" font-size="10.2" font-weight="600" fill="var(--foreground)">Claude · IDE · Custom Agent App</text>
+      <rect x="38" y="74" width="172" height="36" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="124" y="96" text-anchor="middle" font-size="10" font-weight="700" fill="var(--foreground)">MCP Client (1:1 Session)</text>
+
+      <line x1="230" y1="73" x2="318" y2="73" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="320,73 312,68 312,78" fill="var(--accent)" />
+      <polygon points="230,73 238,68 238,78" fill="var(--accent)" />
+      <text x="275" y="63" text-anchor="middle" font-size="8.8" font-weight="700" fill="var(--accent)">JSON-RPC</text>
+      <text x="275" y="88" text-anchor="middle" font-size="8.3" fill="var(--muted-foreground)">stdio / HTTP</text>
+
+      <rect x="322" y="14" width="222" height="118" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="433" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">MCP Server (Standalone)</text>
+      <rect x="338" y="48" width="190" height="22" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="433" y="63" text-anchor="middle" font-size="9.2" font-weight="600" fill="var(--foreground)">Tools (Actions &amp; APIs)</text>
+      <rect x="338" y="74" width="190" height="22" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="433" y="89" text-anchor="middle" font-size="9.2" font-weight="600" fill="var(--foreground)">Resources (Files &amp; DB Rows)</text>
+      <rect x="338" y="100" width="190" height="22" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="433" y="115" text-anchor="middle" font-size="9.2" font-weight="600" fill="var(--foreground)">Prompts (Reusable Templates)</text>
+
+      <line x1="544" y1="73" x2="584" y2="73" stroke="var(--muted-foreground)" stroke-width="1.8" />
+      <polygon points="586,73 579,68 579,78" fill="var(--muted-foreground)" />
+
+      <rect x="588" y="20" width="214" height="106" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="695" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">External Systems &amp; Data</text>
+      <text x="695" y="68" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Slack · GitHub · Google Drive</text>
+      <text x="695" y="85" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">PostgreSQL · Internal APIs</text>
+      <text x="695" y="102" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">FHIR EMR · Public Filings API</text>
+
+      <rect x="18" y="142" width="784" height="28" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="410" y="160" text-anchor="middle" font-size="9.3" font-weight="600" fill="var(--foreground)">Init: 1. Initialize → 2. Discovery (capabilities) → 3. Context Ready  |  Run: 4. Execution (tools/call) → 5. Response → 6. Completion</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="MCP Host, Multi-Client & Dedicated Local/Remote Server Connections"
+  caption="A single Host maintains isolated 1:1 Client sessions for each local (Filesystem, DB) and remote (e.g., Sentry) Server (Source: Model Context Protocol docs)"
+  badge="Visual"
+>
+  <figure class="aps-figure">
+    <div class="aps-img-box is-white">
+      <img
+        src={img("mcp-host-client-server.png")}
+        alt="Diagram of an MCP Host managing multiple MCP Clients connected 1:1 to local filesystem/database servers and remote MCP servers"
+        loading="lazy"
+      />
+    </div>
+    <figcaption>
+      <strong>1:1 Dedicated Connection</strong> — Inside one MCP Host, Clients 1–4 each hold an isolated session with their respective local (stdio) or remote (HTTP) server.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Three MCP Context Primitives (Tools · Resources · Prompts)"
+  caption="Clean responsibility split by control authority: Model, Application, and User"
+>
+  <figure class="aps-figure" style="margin-bottom:0.8rem;">
+    <div class="aps-img-box is-white">
+      <img src={img("mcp-context-primitives.png")} alt="Three MCP primitives: Tools, Resources, and Prompts" loading="lazy" />
+    </div>
+    <figcaption>
+      <strong>Engineering Note</strong> — The LLM selects tools strictly from each server's <code>description</code> and <code>inputSchema</code>. Clear, unambiguous tool descriptions directly determine call accuracy.
+    </figcaption>
+  </figure>
+  <div class="aps-grid-3">
+    <div class="aps-card is-accent">
+      <span class="aps-tag">Model-controlled</span>
+      <h4>Tools</h4>
+      <p>Executable functions the LLM invokes autonomously (search, API queries, DB mutations).</p>
+    </div>
+    <div class="aps-card">
+      <span class="aps-tag">App-controlled</span>
+      <h4>Resources</h4>
+      <p>Read-only files, records, or API snapshots attached to context by the host app or user.</p>
+    </div>
+    <div class="aps-card">
+      <span class="aps-tag">User-controlled</span>
+      <h4>Prompts</h4>
+      <p>Pre-defined prompt templates triggered explicitly by users (such as slash commands).</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+| Stage | Direct Tool Calling | MCP-Based Integration |
+| :--- | :--- | :--- |
+| **Tool Registration** | Manually author JSON Schemas per application | Client auto-discovers via **`tools/list`** |
+| **Tool Selection** | LLM selects using `name` and `description` | Identical (standard schema-driven selection) |
+| **Execution & Return** | Host app calls API directly and parses output | Client sends **`tools/call`** → Server returns standard payload |
+| **Adding a New Tool** | Edit and redeploy every consuming app | **Attach one MCP Server**; instantly reusable across hosts |
+
+---
+
+## 3. MCP vs Agent Skills: Separating Tools from Procedures
+
+Introduced in late 2025, **Agent Skills (`SKILL.md`, agentskills.io)** complements rather than replaces MCP. **MCP defines *"what tools an agent can use"***, whereas a **Skill packages *"how to execute a workflow"***—domain rules, templates, and helper scripts—in a portable directory.
+
+<HtmlBlock
+  title="Agent Skill Directory Layout & Progressive Disclosure"
+  caption="Switch tabs to inspect a Skill directory, the 3-stage token-saving loader, and MCP vs Skill differences"
+>
+  <div class="aps-widget" id="aps-skill-widget">
+    <div class="aps-tabs" role="tablist" aria-label="Agent Skill structure and loading">
+      <button type="button" class="aps-tab-btn" role="tab" aria-selected="true" data-tab="folder">Directory Layout</button>
+      <button type="button" class="aps-tab-btn" role="tab" aria-selected="false" data-tab="prog">Progressive Disclosure (3 Stages)</button>
+      <button type="button" class="aps-tab-btn" role="tab" aria-selected="false" data-tab="cmp">MCP vs SKILL Comparison</button>
+    </div>
+
+    <div class="aps-tab-panel is-active" role="tabpanel" data-panel="folder">
+      <pre class="aps-code">report-writer/
+├─ SKILL.md               # YAML metadata (name, description) + core SOP
+├─ references/            # Detailed rules &amp; tables loaded only on demand
+│  ├─ sector_rules.md
+│  └─ value_chain.csv
+├─ scripts/               # Executed out-of-band; only output enters context
+│  ├─ fetch_data.py
+│  └─ xml_to_md.py
+└─ assets/
+   └─ output_schema.json  # Target output JSON schema</pre>
+    </div>
+
+    <div class="aps-tab-panel" role="tabpanel" data-panel="prog">
+      <div class="aps-grid-3">
+        <div class="aps-card">
+          <span class="aps-tag">1. Discovery</span>
+          <h4>Tiny Always-On Footprint</h4>
+          <p>At startup, only each Skill's <code>name</code> and <code>description</code> load—allowing <strong>hundreds of registered skills</strong> with minimal overhead.</p>
+        </div>
+        <div class="aps-card is-accent">
+          <span class="aps-tag">2. Activation</span>
+          <h4>On-Demand Body Load</h4>
+          <p>When a request matches the description, the host loads <code>SKILL.md</code> (recommended ≤ 500 lines) into context.</p>
+        </div>
+        <div class="aps-card">
+          <span class="aps-tag">3. Execution</span>
+          <h4>Deferred Refs &amp; Scripts</h4>
+          <p>Reads only needed <code>references/</code> files and injects <strong>script outputs only</strong>, keeping context lean.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="aps-tab-panel" role="tabpanel" data-panel="cmp">
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Dimension</th><th>MCP</th><th>Agent Skill</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Responsibility</strong></td><td>External system connectivity (tools)</td><td>Operating procedures &amp; domain know-how (SOPs)</td></tr>
+            <tr><td><strong>Artifact</strong></td><td>Server process (JSON-RPC)</td><td>Folder + <code>SKILL.md</code> (Markdown)</td></tr>
+            <tr><td><strong>Context Loading</strong></td><td>Tool definitions loaded upfront</td><td><strong>Progressive Disclosure on demand</strong></td></tr>
+            <tr><td><strong>One-Line Summary</strong></td><td>"What can the agent access?"</td><td>"How should the agent do the job?"</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 4. Full Protocol Stack: MCP, A2A & AG-UI
+
+With tool connectivity standardized by **MCP**, the ecosystem is aligning around two additional axes: **agent-to-agent delegation (`A2A`)** and **agent-to-user interface streaming (`AG-UI`)**.
+
+<HtmlBlock
+  title="Three-Axis Agent Protocol Stack (MCP · A2A · AG-UI)"
+  caption="Unified stewardship of MCP and A2A under the Linux Foundation's Agentic AI Foundation (AAIF, 2026)"
+>
+  <div class="aps-svg-wrap" style="margin-bottom:0.85rem;">
+    <svg viewBox="0 0 760 225" role="img" aria-label="Three-axis agent protocol stack: MCP, A2A, and AG-UI">
+      <rect x="240" y="10" width="280" height="44" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="380" y="29" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">User &amp; UI (Chat · Dashboard · Approval)</text>
+      <text x="380" y="45" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">Streaming updates · Human-in-the-loop controls</text>
+
+      <line x1="380" y1="54" x2="380" y2="88" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="380,88 375,80 385,80" fill="var(--accent)" />
+      <polygon points="380,54 375,62 385,62" fill="var(--accent)" />
+      <rect x="394" y="61" width="66" height="20" rx="10" fill="var(--accent)" />
+      <text x="427" y="75" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-foreground)">AG-UI</text>
+
+      <rect x="260" y="90" width="240" height="54" rx="12" fill="var(--accent)" />
+      <text x="380" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="var(--accent-foreground)">Our AI Agent</text>
+      <text x="380" y="132" text-anchor="middle" font-size="9.5" fill="var(--accent-foreground)">LLM + Workflow + SKILL</text>
+
+      <line x1="500" y1="117" x2="554" y2="117" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="556,117 548,112 548,122" fill="var(--accent)" />
+      <polygon points="500,117 508,112 508,122" fill="var(--accent)" />
+      <rect x="506" y="92" width="44" height="19" rx="9" fill="var(--accent)" />
+      <text x="528" y="105" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-foreground)">A2A</text>
+
+      <rect x="558" y="88" width="184" height="58" rx="10" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="650" y="111" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--foreground)">Peer AI Agent</text>
+      <text x="650" y="128" text-anchor="middle" font-size="8.8" fill="var(--muted-foreground)">Agent Card · Task delegation</text>
+
+      <line x1="380" y1="144" x2="380" y2="174" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="380,174 375,166 385,166" fill="var(--accent)" />
+      <polygon points="380,144 375,152 385,152" fill="var(--accent)" />
+      <rect x="394" y="149" width="54" height="20" rx="10" fill="var(--accent)" />
+      <text x="421" y="163" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent-foreground)">MCP</text>
+
+      <rect x="200" y="176" width="360" height="40" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="380" y="200" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">External Tools · DBs · APIs (Filings · EMR FHIR · Internal DB)</text>
+    </svg>
+  </div>
+  <figure class="aps-figure">
+    <div class="aps-img-box is-white">
+      <img src={img("mcp-a2a-agentic-app.png")} alt="Agentic Application combining MCP for tool access and A2A for inter-agent collaboration" loading="lazy" />
+    </div>
+    <figcaption>
+      <strong>Recommended Pattern</strong> — Use <strong>MCP</strong> to connect an agent to its own tools and data sources, and <strong>A2A</strong> (via Agent Cards) to delegate tasks across organizational or black-box agent boundaries.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+| Protocol | Direction | Problem Solved | Typical Use Cases |
+| :--- | :--- | :--- | :--- |
+| **Function Calling** | Model → App code | Structured API argument generation | Simple live lookups and prototypes |
+| **MCP** | Agent ↔ Tools & data | Standardizes `N×M` tool integrations | GitHub, Slack, SQL DBs, FHIR servers |
+| **A2A** | Agent ↔ Agent | Capability discovery (Agent Card), task delegation, status sync | Cross-team or partner specialist agents |
+| **AG-UI** | Agent ↔ User UI | Standardized progress streaming, HITL approvals, UI events | Operational dashboards and approval flows |
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    document.querySelectorAll('.aps-widget').forEach(function (root) {
+      if (root.dataset.apsBound === 'true') return;
+      root.dataset.apsBound = 'true';
+      var buttons = root.querySelectorAll('.aps-tab-btn');
+      var panels = root.querySelectorAll('.aps-tab-panel');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('is-active', p.getAttribute('data-panel') === target);
+          });
+        });
+      });
+    });
+  })();
+`} />
+
+---
+
+## Key Takeaways
+
+The modern agent stack separates concerns cleanly: **MCP** standardizes tool and data access (`N+M`), **Agent Skills** package reusable procedures with progressive context loading, **A2A** handles cross-agent delegation, and **AG-UI** connects agent state to human-in-the-loop interfaces.
+
+> **Sources & Notes**: Compiled from official specifications and public documentation (*modelcontextprotocol.io*, *agentskills.io*, *a2a-protocol.org*, *Agentic AI Foundation 2026 updates*, *Berkeley Gorilla Function Calling Leaderboard*) and internal study materials. Contains no proprietary organizational data or personal accounts.

@@ -6,7 +6,9 @@ This repository is an **Astro 7 (AstroPaper v7) + GitHub Pages** blog optimized 
 
 - `astro-paper.config.ts`: Site metadata (`url`, `title`, `description`, `author`, `lang`, `timezone`, `socials`, `features`).
 - `astro.config.ts`: Astro configuration. Reads `SITE_URL` and `BASE_PATH` env vars during GitHub Pages CI builds.
-- `src/content/posts/`: **Canonical post directory** (`**/[^_]*.{md,mdx}`). Never create posts in `src/content/blog/`.
+- `src/content/posts/`: **Canonical Korean post directory** (`**/[^_]*.{md,mdx}`). Never create posts in `src/content/blog/`.
+- `src/content/posts-en/`: **Canonical English post directory** (`**/[^_]*.{md,mdx}`). Every new post published in `src/content/posts/<slug>.{md,mdx}` MUST have a matching English translation at `src/content/posts-en/<slug>.{md,mdx}` with identical `category`, `subcategory`, `series`, `seriesOrder`, and shared `public/images/posts/<slug>/` assets so the `KOR ↔ ENG` switcher and `hreflang` links stay 1:1 synchronized.
+- `src/content/pages/` & `src/content/pages-en/`: Korean and English static pages (`about.md`, `privacy.md`).
 - `public/html/<slug>/index.html`: **Canonical standalone HTML directory**. Files here are copied verbatim to `dist/html/<slug>/index.html` without Astro/Tailwind rewriting.
 - `src/components/SummaryBox.astro`: Top-of-post executive summary card automatically rendered from frontmatter `summary`, `audience`, and `readingTime`.
 - `src/components/SeriesNav.astro`: Top series progress badge and bottom full series table of contents + prev/next links automatically rendered from frontmatter `series`, `seriesTitle`, and `seriesOrder`.

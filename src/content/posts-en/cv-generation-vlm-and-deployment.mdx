@@ -1,0 +1,401 @@
+---
+title: "Generative Vision (GAN, Diffusion, DiT), VLMs, and ONNX/TensorRT Optimization"
+pubDatetime: 2027-01-02T10:30:00+09:00
+description: "Evolution from GANs to Latent Diffusion and DiT, Vision-Language Models (CLIP, SigLIP, LLaVA), data augmentation, and production inference optimization with ONNX, TensorRT, and OpenVINO."
+tags:
+  - computer-vision
+  - gan
+  - diffusion
+  - vlm
+  - tensorrt
+  - onnx
+  - series
+category: "tech-dev"
+subcategory: "computer-vision"
+summary:
+  - "Generative vision evolved from adversarial training (GANs: CycleGAN, SRGAN) to iterative latent denoising (Latent Diffusion) and scalable Transformer backbones (DiT: SD3, Sora, Flux)."
+  - "Vision-Language Models (VLMs) align image and text embeddings via contrastive learning (CLIP, SigLIP) or project visual tokens into an LLM backbone (LLaVA, Qwen-VL) for multimodal reasoning."
+  - "Real-world vision generalization depends as heavily on data augmentation (MixUp, CutMix, Mosaic, RandAugment) and domain normalization as on model architecture."
+  - "Production deployment exports PyTorch models to ONNX, applies layer fusion and FP16/INT8 quantization, and compiles for target runtimes—TensorRT (NVIDIA GPU), OpenVINO (Intel CPU), or CoreML (Apple)."
+audience: "Computer vision engineers, generative AI and MLOps developers"
+readingTime: "10 min"
+series: "computer-vision-guide"
+seriesTitle: "Computer Vision Deep Learning & Systems"
+seriesOrder: 2
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/cv-generation-vlm-and-deployment/${name}`);
+
+Modern computer vision extends beyond recognition (classification, detection, segmentation) across three production pillars: **1) generative vision (GAN → Diffusion → DiT)**, **2) Vision-Language Models (VLMs)**, and **3) training augmentation and inference optimization (ONNX, TensorRT, OpenVINO)**.
+
+---
+
+## 1. Generative Vision Evolution: GAN → Latent Diffusion → DiT
+
+Image generation, restoration, and domain translation progressed from **fast, sharp GANs** to **stable, diverse Diffusion models** and **scalable Diffusion Transformers (DiT)**.
+
+<HtmlBlock caption="Figure 1. Three generations of generative vision (GAN, Latent Diffusion, DiT) and 4x SRGAN super-resolution comparison">
+  <div class="cv2-grid-3">
+    <div class="cv2-card cv2-card-muted">
+      <div class="cv2-badge">Gen 1 · GAN (2014–)</div>
+      <div class="cv2-title">Adversarial Min-Max Training</div>
+      <p>A Generator and Discriminator compete in a zero-sum game. <strong>Single-pass forward inference</strong> makes GANs ideal for real-time super-resolution (SRGAN) and domain translation (CycleGAN), though mode collapse and training instability remain challenges.</p>
+    </div>
+    <div class="cv2-card">
+      <div class="cv2-badge">Gen 2 · Latent Diffusion (2020–)</div>
+      <div class="cv2-title">Latent-Space Denoising</div>
+      <p>A VAE compresses images into a latent space where Gaussian noise is gradually added (Forward) and iteratively removed by a U-Net (Reverse). Training is stable with strong text conditioning, at the cost of multi-step sampling latency.</p>
+    </div>
+    <div class="cv2-card cv2-card-accent">
+      <div class="cv2-badge">Gen 3 · DiT (2023–)</div>
+      <div class="cv2-title">Diffusion Transformer</div>
+      <p>Replaces the U-Net backbone with a <strong>patch-based Transformer</strong> injecting timestep and text conditions via <code>adaLN-Zero</code>. Predictable scaling laws with compute and parameters power SD3, Flux, and Sora.</p>
+    </div>
+  </div>
+  <figure class="cv2-fig">
+    <img src={img("srgan-upscaling.png")} alt="4x super-resolution quality and PSNR/SSIM comparison across Bicubic, SRResNet, SRGAN, and Original images" loading="lazy" />
+    <figcaption>SRGAN 4x super-resolution: Perceptual + adversarial loss preserves fine textures better than MSE-only SRResNet</figcaption>
+  </figure>
+</HtmlBlock>
+
+---
+
+## 2. Vision-Language Models (VLMs): Unifying Vision and Language
+
+Conventional vision classifiers only recognize fixed label sets defined at training time (such as 1,000 ImageNet classes). **Vision-Language Models (VLMs)** map images and text into a shared semantic space, unlocking **zero-shot classification, OCR, chart interpretation, and visual question answering (VQA)**.
+
+<HtmlBlock caption="Figure 2. Unified multimodal VLM architecture (Vision/Audio Encoder → Projector → LLM Backbone → Generator)">
+  <figure class="cv2-fig">
+    <img src={img("multimodal-vlm-architecture.png")} alt="Multimodal VLM architecture connecting image, video, and audio encoders through an input projector to an LLM backbone" loading="lazy" />
+    <figcaption>Lightweight Projector aligning Vision Encoder (ViT, CLIP, SigLIP) tokens into the LLM embedding space</figcaption>
+  </figure>
+</HtmlBlock>
+
+| VLM Paradigm | Representative Models | Core Training Mechanism | Primary Use Cases |
+| :--- | :--- | :--- | :--- |
+| **Contrastive (Dual Encoder)** | CLIP, SigLIP | Maximizes image-text cosine similarity (Sigmoid Loss in SigLIP) | Zero-shot classification, cross-modal search, Diffusion text encoders |
+| **Generative Fusion (Encoder + LLM)** | LLaVA, Qwen-VL, InternVL | Projects Vision Encoder outputs into LLM token sequences | VQA, document/chart OCR, GUI understanding, multimodal agents |
+| **Hybrid (Contrastive + Captioning)** | CoCa | Jointly optimizes contrastive and auto-regressive captioning losses | High-accuracy classification backbone + image captioning |
+
+---
+
+## 3. Training Generalization: Data Augmentation Strategies
+
+In production, shifts in lighting, resolution, camera angle, and sensor noise (Domain Shift) frequently degrade test accuracy. Modern vision pipelines combine targeted augmentations:
+
+- **Geometric & Photometric Augmentation**: Random Resized Crop, Flip, Rotation, Color Jitter, and Gamma/Bilateral filters (applied only where physical semantics remain valid—avoid horizontal flips for digits or left/right-sensitive anatomy).
+- **Mixing Augmentation**:
+  - **MixUp**: Linearly interpolates pairs of images and labels to smooth decision boundaries and curb overfitting.
+  - **CutMix**: Replaces a rectangular patch of one image with another to reduce over-reliance on local cues.
+  - **Mosaic** (YOLO standard): Stitches four images into one to boost small-object detection and batch normalization stability.
+- **Automated Policy Augmentation**: **RandAugment** and **TrivialAugment** deliver strong regularization without expensive hyperparameter searches.
+
+---
+
+## 4. Production Deployment & Inference Optimization (ONNX, TensorRT, OpenVINO)
+
+Serving raw PyTorch training weights directly in production leads to high memory footprints and latency, blocking real-time throughput (30–60 FPS) or edge deployment. Standard deployment follows three stages: **ONNX export → graph optimization & quantization → hardware-specific runtime compilation**.
+
+<HtmlBlock caption="Figure 3. End-to-end inference optimization pipeline from PyTorch weights to target runtimes">
+  <div class="cv2-svg-wrap">
+    <svg viewBox="0 0 860 190" role="img" aria-label="Inference optimization pipeline from PyTorch to ONNX, FP16/INT8 quantization, and TensorRT, OpenVINO, and CoreML runtimes" class="cv2-svg">
+      <defs>
+        <marker id="cv2-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      <rect x="14" y="60" width="136" height="68" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+      <text x="82" y="90" text-anchor="middle" fill="var(--foreground)" font-size="12.5" font-weight="700">PyTorch Model</text>
+      <text x="82" y="110" text-anchor="middle" fill="var(--muted-foreground)" font-size="10.5">FP32 trained weights</text>
+
+      <line x1="150" y1="94" x2="188" y2="94" stroke="var(--accent)" stroke-width="2" marker-end="url(#cv2-arr)" />
+
+      <rect x="194" y="60" width="146" height="68" rx="10" fill="var(--surface-subtle)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="267" y="90" text-anchor="middle" fill="var(--foreground)" font-size="12.5" font-weight="700">ONNX Export</text>
+      <text x="267" y="110" text-anchor="middle" fill="var(--muted-foreground)" font-size="10.5">Framework-neutral graph</text>
+
+      <line x1="340" y1="94" x2="378" y2="94" stroke="var(--accent)" stroke-width="2" marker-end="url(#cv2-arr)" />
+
+      <rect x="384" y="42" width="190" height="104" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5" />
+      <text x="479" y="68" text-anchor="middle" fill="var(--accent)" font-size="12" font-weight="700">Graph Opt &amp; Compression</text>
+      <text x="479" y="90" text-anchor="middle" fill="var(--foreground)" font-size="11">• Conv + BN + ReLU Fusion</text>
+      <text x="479" y="109" text-anchor="middle" fill="var(--foreground)" font-size="11">• FP16 / INT8 (PTQ · QAT)</text>
+      <text x="479" y="128" text-anchor="middle" fill="var(--foreground)" font-size="11">• Pruning · Knowledge Distillation</text>
+
+      <line x1="574" y1="94" x2="614" y2="94" stroke="var(--accent)" stroke-width="2" marker-end="url(#cv2-arr)" />
+
+      {/* Target runtimes */}
+      <rect x="620" y="16" width="224" height="44" rx="8" fill="var(--accent)" />
+      <text x="732" y="36" text-anchor="middle" fill="var(--accent-foreground)" font-size="12" font-weight="700">TensorRT (NVIDIA GPU)</text>
+      <text x="732" y="51" text-anchor="middle" fill="var(--accent-foreground)" font-size="10">FP16/INT8 kernel auto-tuning · peak speed</text>
+
+      <rect x="620" y="72" width="224" height="44" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="732" y="92" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="700">OpenVINO (Intel CPU/iGPU)</text>
+      <text x="732" y="107" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">Optimized for GPU-less PCs &amp; embedded devices</text>
+
+      <rect x="620" y="128" width="224" height="44" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="732" y="148" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="700">ONNX Runtime / CoreML</text>
+      <text x="732" y="163" text-anchor="middle" fill="var(--muted-foreground)" font-size="10">Cross-platform &amp; mobile (iOS/Android)</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+### Precision & Runtime Trade-off Simulator
+
+<HtmlBlock
+  title="Precision (FP32, FP16, INT8) Inference Trade-off Simulator"
+  caption="Select a precision mode to compare relative speedup, memory savings, and accuracy impact"
+>
+  <div class="cv2-sim" id="cv2-opt-sim">
+    <div class="cv2-sim-tabs" role="tablist" aria-label="Select precision mode">
+      <button type="button" class="cv2-sim-btn is-active" data-prec="fp32">FP32 (PyTorch Default)</button>
+      <button type="button" class="cv2-sim-btn" data-prec="fp16">FP16 (TensorRT Default)</button>
+      <button type="button" class="cv2-sim-btn" data-prec="ptq">INT8 PTQ (Post-Training)</button>
+      <button type="button" class="cv2-sim-btn" data-prec="qat">INT8 QAT (Quant-Aware)</button>
+    </div>
+    <div class="cv2-sim-body">
+      <div class="cv2-meter-row">
+        <div class="cv2-meter-head"><span>Estimated Inference Speed (Relative)</span><strong id="cv2-spd-val">1.0× (Baseline)</strong></div>
+        <div class="cv2-track"><div class="cv2-fill" id="cv2-spd-bar" style="width:28%"></div></div>
+      </div>
+      <div class="cv2-meter-row">
+        <div class="cv2-meter-head"><span>Model Memory Footprint (VRAM/RAM)</span><strong id="cv2-mem-val">100% (Baseline)</strong></div>
+        <div class="cv2-track"><div class="cv2-fill is-muted" id="cv2-mem-bar" style="width:100%"></div></div>
+      </div>
+      <div class="cv2-sim-note" id="cv2-sim-note">
+        <strong>Accuracy Impact: 0% (Baseline) · Recommended: Research &amp; Training Validation</strong> — Leaves Tensor Cores underutilized for real-time edge serving.
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("cv2-opt-sim");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const specs = {
+      fp32: {
+        spd: "1.0× (Baseline)",
+        spdW: "28%",
+        mem: "100% (Baseline)",
+        memW: "100%",
+        note: "<strong>Accuracy Impact: 0% (Baseline) · Recommended: Research &amp; Training Validation</strong> — Leaves Tensor Cores underutilized for real-time edge serving.",
+      },
+      fp16: {
+        spd: "2.1× Speedup",
+        spdW: "60%",
+        mem: "50% (Halved)",
+        memW: "50%",
+        note: "<strong>Accuracy Impact: &lt;0.1% (Near-Lossless) · Recommended: NVIDIA GPU + TensorRT</strong> — De facto default for modern Tensor Core GPU deployment.",
+      },
+      ptq: {
+        spd: "3.4× Speedup",
+        spdW: "92%",
+        mem: "25% (75% Saved)",
+        memW: "25%",
+        note: "<strong>Accuracy Impact: Slight drop possible · Recommended: TensorRT / OpenVINO (CPU &amp; Edge)</strong> — Fast quantization using 100–500 representative calibration images.",
+      },
+      qat: {
+        spd: "3.4× Speedup",
+        spdW: "92%",
+        mem: "25% (75% Saved)",
+        memW: "25%",
+        note: "<strong>Accuracy Impact: Minimal · Recommended: Lightweight models (e.g., MobileNet) in high-reliability serving</strong> — Simulates quantization error during training to preserve accuracy.",
+      },
+    };
+    const btns = root.querySelectorAll(".cv2-sim-btn");
+    const spdVal = document.getElementById("cv2-spd-val");
+    const spdBar = document.getElementById("cv2-spd-bar");
+    const memVal = document.getElementById("cv2-mem-val");
+    const memBar = document.getElementById("cv2-mem-bar");
+    const note = document.getElementById("cv2-sim-note");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const key = btn.getAttribute("data-prec");
+        const s = specs[key];
+        if (!s || !spdVal || !spdBar || !memVal || !memBar || !note) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        spdVal.textContent = s.spd;
+        spdBar.style.width = s.spdW;
+        memVal.textContent = s.mem;
+        memBar.style.width = s.memW;
+        note.innerHTML = s.note;
+      });
+    });
+  })();
+`} />
+
+| Technique | Speed / Memory Gain | Accuracy Impact | Practical Guidance |
+| :--- | :--- | :--- | :--- |
+| **Layer Fusion (Conv+BN+Act)** | 1.2–1.5× faster | **0% (Lossless)** | Applied automatically during ONNX/TensorRT conversion |
+| **FP16 Half Precision** | 1.5–2.5× faster, 50% VRAM↓ | Negligible (&lt;0.1%) | Default choice for modern Tensor Core GPUs |
+| **INT8 PTQ (Post-Training)** | 2.5–4× faster, 75% memory↓ | Minor drop possible | Requires 100–500 representative calibration images |
+| **INT8 QAT (Quant-Aware)** | 2.5–4× faster | Very small | Use for compact models (MobileNet) where PTQ degrades accuracy |
+| **Knowledge Distillation** | Compact model speed | Approaches large teacher | Distill large Swin/ViT knowledge into compact ConvNeXt/ResNet |
+
+---
+
+## Key Takeaways
+
+Production computer vision engineering goes beyond training a single network. It requires designing a cohesive pipeline: **1) selecting the right backbone (ConvNeXt, Swin, YOLO11, RT-DETR, SAM2)**, **2) integrating generative (GAN, DiT) or multimodal (VLM) components where needed**, and **3) compiling for target hardware via ONNX, TensorRT, or OpenVINO**.
+
+> For medical imaging case studies and domain challenges (micro-lesions, vendor variance, expert annotation), see the [Medical AI & Hospital AX section](/categories/medical-ai/vision-deep-learning/).
+
+<style>{`
+  .cv2-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.8rem;
+    margin-bottom: 0.9rem;
+  }
+  .cv2-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+  }
+  .cv2-card-muted {
+    background: var(--surface-subtle);
+  }
+  .cv2-card-accent {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+    border-top: 3px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  }
+  .cv2-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+  }
+  .cv2-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--foreground);
+  }
+  .cv2-card p {
+    margin: 0.45rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+  }
+  .cv2-fig {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem;
+    text-align: center;
+  }
+  .cv2-fig img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    background: #ffffff;
+  }
+  .cv2-fig figcaption {
+    margin-top: 0.55rem;
+    font-size: 0.79rem;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+  }
+  .cv2-svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem;
+  }
+  .cv2-svg {
+    display: block;
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+  }
+  .cv2-sim {
+    display: grid;
+    gap: 0.85rem;
+  }
+  .cv2-sim-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .cv2-sim-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--foreground);
+    border-radius: 8px;
+    padding: 0.42rem 0.82rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cv2-sim-btn.is-active {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    border-color: var(--accent);
+  }
+  .cv2-sim-body {
+    display: grid;
+    gap: 0.7rem;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.95rem 1.05rem;
+  }
+  .cv2-meter-row {
+    display: grid;
+    gap: 0.3rem;
+  }
+  .cv2-meter-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--foreground);
+  }
+  .cv2-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .cv2-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    transition: width 0.25s ease;
+  }
+  .cv2-fill.is-muted {
+    background: var(--muted-foreground);
+  }
+  .cv2-sim-note {
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.7rem 0.85rem;
+  }
+  .cv2-sim-note strong {
+    color: var(--foreground);
+  }
+`}</style>

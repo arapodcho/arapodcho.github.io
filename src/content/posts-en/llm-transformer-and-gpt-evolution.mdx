@@ -1,0 +1,800 @@
+---
+title: "LLM Foundations: From Word2Vec and RNNs to Transformers and GPT"
+pubDatetime: 2027-01-01T15:00:00+09:00
+description: "A visual guide to LLM evolution from tokenizers, Word2Vec, RNNs, and Seq2Seq with Attention to Multi-Head Self-Attention and Decoder-Only GPT-1 through GPT-3.5."
+tags:
+  - llm
+  - transformer
+  - attention
+  - gpt
+  - nlp
+  - series
+category: "tech-dev"
+subcategory: "llm-foundations"
+summary:
+  - "A Large Language Model (LLM) is a generative model that predicts the probability of the next token given prior context, converting text into numeric vectors via tokenizers and embeddings."
+  - "Language models evolved from Word2Vec (static vectors) → RNN/LSTM (sequential memory) → Seq2Seq + Attention (learned alignment) → Transformer (parallel Self-Attention) to overcome long-range context and parallelization limits."
+  - "The Transformer combines Query-Key-Value Multi-Head Self-Attention, Positional Encoding, Add & LayerNorm, and point-wise FFN layers to learn relationships across an entire sequence at once."
+  - "Modern general-purpose LLMs converge on the Decoder-Only (GPT) architecture with Masked Self-Attention, progressing from GPT-1 (pre-training + fine-tuning) → GPT-2 (zero-shot) → GPT-3 (few-shot ICL) → GPT-3.5 (SFT + RLHF)."
+audience: "LLM beginners, AI and hospital AX planners, and software engineers"
+readingTime: "11 min"
+series: "llm-foundations-guide"
+seriesTitle: "LLM Architecture, Reasoning & Fine-Tuning"
+seriesOrder: 1
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/llm-transformer-and-gpt-evolution/${name}`);
+
+How does a **Large Language Model (LLM)** interpret human language and generate coherent continuations? Starting from the bottlenecks of Word2Vec and RNNs, this guide breaks down the core architecture behind the Transformer and Decoder-Only GPT models—covering language model evolution, Self-Attention mechanics, and the progression from GPT-1 to GPT-3.5 with diagrams and animations.
+
+---
+
+## 1. Language Model Evolution Timeline & Tokenization
+
+At its core, a **Language Model** has a simple objective: given a context like *"The cat eats"*, it assigns the highest probability to the most plausible next word, such as **"food"**. Scaling this neural network across massive datasets and parameter counts produces an **LLM (Large Language Model)**.
+
+<HtmlBlock
+  title="Language Model Evolution Timeline (2013–2025+)"
+  caption="Each generation resolved the bottleneck of the previous one: static meaning, vanishing memory, sequential computation, task-specific fine-tuning, and single-pass reasoning"
+>
+  <div class="ltx-svg-wrap">
+    <style>{`
+      .ltx-svg-wrap {
+        overflow-x: auto;
+        padding: 0.25rem 0;
+      }
+      .ltx-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .ltx-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 0.85rem;
+      }
+      .ltx-media-card {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .ltx-media-card .ltx-img-box {
+        background: #ffffff;
+        padding: 0.65rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 120px;
+        border-bottom: 1px solid var(--border);
+      }
+      .ltx-media-card img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 0.35rem;
+      }
+      .ltx-media-card figcaption {
+        padding: 0.7rem 0.85rem;
+        font-size: 0.84rem;
+        line-height: 1.5;
+        color: var(--muted-foreground);
+      }
+      .ltx-media-card figcaption strong {
+        display: block;
+        color: var(--foreground);
+        margin-bottom: 0.2rem;
+        font-size: 0.9rem;
+      }
+      .ltx-figure-wide {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        overflow: hidden;
+      }
+      .ltx-figure-wide .ltx-img-box {
+        background: #ffffff;
+        padding: 0.75rem;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+      }
+      .ltx-figure-wide img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+        border-radius: 0.35rem;
+      }
+      .ltx-figure-wide figcaption {
+        padding: 0.7rem 0.9rem;
+        font-size: 0.85rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+      .ltx-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .ltx-info-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.05rem;
+      }
+      .ltx-info-card.is-accent {
+        border-color: var(--accent);
+        background: var(--surface);
+      }
+      .ltx-info-card h4 {
+        margin: 0 0 0.45rem;
+        font-size: 0.95rem;
+        color: var(--foreground);
+      }
+      .ltx-info-card p,
+      .ltx-info-card ul {
+        margin: 0;
+        font-size: 0.86rem;
+        line-height: 1.58;
+        color: var(--muted-foreground);
+      }
+      .ltx-info-card ul {
+        padding-left: 1.1rem;
+      }
+      .ltx-info-card li + li {
+        margin-top: 0.25rem;
+      }
+      .ltx-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.85rem;
+      }
+      .ltx-tab-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--foreground);
+        border-radius: 999px;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .ltx-tab-btn:hover {
+        border-color: var(--accent);
+      }
+      .ltx-tab-btn[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .ltx-tab-panel {
+        display: none;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        padding: 0.95rem;
+      }
+      .ltx-tab-panel.is-active {
+        display: block;
+      }
+      .ltx-img-frame {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 0.55rem;
+        padding: 0.6rem;
+        margin-bottom: 0.7rem;
+        text-align: center;
+      }
+      .ltx-img-frame img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+      }
+      .ltx-badge {
+        display: inline-block;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        margin-bottom: 0.45rem;
+      }
+      .ltx-kpi-row {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 0.6rem;
+        margin-bottom: 0.75rem;
+      }
+      .ltx-kpi {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface-subtle);
+        padding: 0.6rem 0.75rem;
+      }
+      .ltx-kpi .ltx-k-label {
+        font-size: 0.74rem;
+        color: var(--muted-foreground);
+        display: block;
+      }
+      .ltx-kpi .ltx-k-val {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: var(--foreground);
+        display: block;
+        margin-top: 0.12rem;
+      }
+    `}</style>
+    <svg viewBox="0 0 942 172" role="img" aria-label="Language model evolution timeline from Word2Vec to reasoning models">
+      <line x1="36" y1="68" x2="906" y2="68" stroke="var(--border)" stroke-width="3" />
+      <g>
+        <circle cx="76" cy="68" r="9" fill="var(--accent)" />
+        <text x="76" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2013</text>
+        <rect x="17" y="88" width="118" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" />
+        <text x="76" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Word2Vec</text>
+        <text x="76" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Dense word vectors</text>
+        <text x="76" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">No word order</text>
+      </g>
+      <g>
+        <circle cx="206" cy="68" r="9" fill="var(--accent)" />
+        <text x="206" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2014</text>
+        <rect x="147" y="88" width="118" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" />
+        <text x="206" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">RNN · LSTM</text>
+        <text x="206" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Sequential gates</text>
+        <text x="206" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Hard to parallelize</text>
+      </g>
+      <g>
+        <circle cx="336" cy="68" r="9" fill="var(--accent)" />
+        <text x="336" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2015</text>
+        <rect x="277" y="88" width="118" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" />
+        <text x="336" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Seq2Seq + Attn</text>
+        <text x="336" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Dynamic focus</text>
+        <text x="336" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Learned alignment</text>
+      </g>
+      <g>
+        <circle cx="466" cy="68" r="10.5" fill="var(--accent)" />
+        <text x="466" y="46" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">2017</text>
+        <rect x="405" y="88" width="122" height="62" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+        <text x="466" y="109" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">Transformer</text>
+        <text x="466" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">No RNN · parallel</text>
+        <text x="466" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Self-Attention</text>
+      </g>
+      <g>
+        <circle cx="596" cy="68" r="9" fill="var(--accent)" />
+        <text x="596" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2018</text>
+        <rect x="537" y="88" width="118" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" />
+        <text x="596" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">BERT · GPT-1</text>
+        <text x="596" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Encoder / Decoder</text>
+        <text x="596" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Pre-train + transfer</text>
+      </g>
+      <g>
+        <circle cx="726" cy="68" r="9" fill="var(--accent)" />
+        <text x="726" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">2020–24</text>
+        <rect x="667" y="88" width="118" height="62" rx="8" fill="var(--surface)" stroke="var(--border)" />
+        <text x="726" y="109" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">GPT-3 · 3.5 · 4o</text>
+        <text x="726" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">ICL · RLHF align</text>
+        <text x="726" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Multimodal scale</text>
+      </g>
+      <g>
+        <circle cx="860" cy="68" r="10.5" fill="var(--accent)" />
+        <text x="860" y="46" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">2024–25+</text>
+        <rect x="795" y="88" width="130" height="62" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+        <text x="860" y="109" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">Reasoning (o1·R1)</text>
+        <text x="860" y="126" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Test-Time Compute</text>
+        <text x="860" y="140" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Built-in CoT verify</text>
+      </g>
+    </svg>
+  </div>
+</HtmlBlock>
+
+Before a model can turn text into numbers, input passes through a **Tokenizer**, which splits sentences into words, morphemes, or subwords and maps each piece to a vocabulary ID. For non-English languages such as Korean, tokenizer efficiency can change token count—and therefore API cost, latency, and effective context capacity—by up to 4×.
+
+<HtmlBlock
+  title="Korean Tokenizer Efficiency Comparison: '학교에 갑니다'"
+  caption="Source: OpenAI Tokenizer (2025) — byte-level splitting of unseen characters increases token count and cost"
+>
+  <div class="ltx-media-grid">
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("tokenizer-gpt3.png")} alt="GPT-3 tokenizer output producing 16 tokens" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>GPT-3 Tokenizer — 16 Tokens</strong>
+        Without Korean syllable coverage, characters fall back to UTF-8 byte fragments, consuming far more compute and context budget for the same sentence.
+      </figcaption>
+    </figure>
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("tokenizer-gpt4o.png")} alt="GPT-4o tokenizer output producing 4 tokens" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>GPT-4o Tokenizer — 4 Tokens</strong>
+        Splits cleanly into four meaningful subword units (<code>학교</code> / <code>에</code> / <code> 갑</code> / <code>니다</code>), cutting token cost by 75% while preserving semantic boundaries.
+      </figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. From Word2Vec to Seq2Seq + Attention
+
+Hand-crafted thesauri are hard to maintain, and raw co-occurrence matrices explode in dimensionality as corpora grow. Three architectural stepping stones bridged that gap and led directly to the Transformer.
+
+<HtmlBlock
+  title="Three Pre-Transformer Language Model Milestones"
+  caption="Word2Vec established dense semantic vectors, LSTM mitigated long-term memory decay, and Seq2Seq + Attention introduced learned input-output alignment"
+>
+  <div class="ltx-media-grid">
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("word2vec-cbow.png")} alt="Word2Vec CBOW architecture diagram" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>1. Word2Vec (CBOW, 2013)</strong>
+        Based on the distributional hypothesis—words appearing in similar contexts share meaning—CBOW predicts a center word from surrounding words (<code>you</code>, <code>goodbye</code>) to learn dense embeddings.
+      </figcaption>
+    </figure>
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("lstm-cell.png")} alt="LSTM gated cell internal architecture" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>2. LSTM / GRU (Gated RNNs)</strong>
+        Forget, Input, and Output gates regulate the cell state (<code>c</code>) to preserve long-range signals, but <em>token t+1 still waits for token t</em>, preventing parallel training.
+      </figcaption>
+    </figure>
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("seq2seq-enc-dec.png")} alt="Seq2Seq Encoder-Decoder architecture diagram" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>3. Seq2Seq (Encoder–Decoder)</strong>
+        An encoder compresses the source sequence into a fixed-length vector (<code>h</code>) for the decoder. Information loss on long inputs motivated the introduction of <strong>Attention</strong>.
+      </figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+| Architecture | Core Mechanism | Primary Strength | Key Bottleneck |
+| :--- | :--- | :--- | :--- |
+| **Word2Vec** | Predicts target word from surrounding context | Captures semantic distance via vector arithmetic | Ignores word order and polysemy in context |
+| **RNN · LSTM · GRU** | Passes hidden state sequentially across time steps | Low memory footprint; models sequential order | Early context fades over long spans; **no GPU parallel training** |
+| **Seq2Seq + Attention** | Decoder weights all encoder hidden states dynamically | Learns source-to-target alignment automatically | Underlying RNN recurrence still restricts training throughput |
+| **Transformer** | Removes recurrence entirely; relies on **Self-Attention** | **Full-sequence parallelization** and direct long-range links | Memory and compute scale quadratically with sequence length |
+
+---
+
+## 3. Inside the Transformer: Self-Attention, Multi-Head & Masking
+
+Introduced in *"Attention Is All You Need"* (2017), the **Transformer** removed recurrent layers altogether and built both Encoder and Decoder out of **Attention** and feed-forward blocks. That shift unlocked large-scale GPU parallelization and enabled modern multi-billion-parameter LLMs.
+
+<HtmlBlock
+  title="Transformer Full Architecture (Encoder–Decoder)"
+  caption="Encoder stack for contextual representation and Decoder stack with Masked Self-Attention and Cross-Attention for next-token probability output"
+>
+  <figure class="ltx-figure-wide">
+    <div class="ltx-img-box">
+      <img src={img("transformer-architecture.png")} alt="Full Transformer Encoder-Decoder architecture" loading="lazy" />
+    </div>
+    <figcaption>
+      Stacking <em>N</em> Encoder blocks builds the input representation. The Decoder applies <strong>Masked Multi-Head Self-Attention → Encoder-Decoder Cross-Attention → FFN</strong>, followed by <code>Linear + Softmax</code> to produce next-token probabilities.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+### Encoder Parallel Data Flow Animation
+
+The animation below tracks four tokens (**"The car is blue"**) through embedding lookup, Positional Encoding, three parallel Self-Attention heads, concatenation (`Concat`), and final linear projection.
+
+<HtmlBlock
+  title="Transformer Encoder Parallel Computation Animation"
+  caption="Simultaneous embedding and multi-head attention across all tokens for GPU parallel efficiency"
+>
+  <figure class="ltx-figure-wide">
+    <div class="ltx-img-box">
+      <img src={img("transformer-encoder-flow.gif")} alt="Transformer Encoder Multi-Head Self-Attention animation" loading="lazy" />
+    </div>
+    <figcaption>
+      After adding positional vectors to each token (<code>x1–x4</code>), <strong>three independent Attention Heads</strong> extract distinct relationships (such as subject-verb or modifier links) and merge them via <code>Concat → W_O</code>.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+### Four Steps of Self-Attention (Interactive Guide)
+
+Self-Attention works like a **library search**. Each token generates a **Query** (what it is looking for), a **Key** (an index label), and a **Value** (the actual content). High similarity between a Query and a Key assigns greater weight to that token's Value. Switch tabs below to step through all four operations.
+
+<HtmlBlock
+  title="Four Core Operations of Self-Attention"
+  caption="Step-by-step walkthrough from Query-Key similarity and Value weighting to Multi-Head fusion and Causal Masking"
+>
+  <div class="ltx-widget" id="ltx-attn-widget">
+    <div class="ltx-tabs" role="tablist" aria-label="Self-Attention steps">
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="true" data-tab="qk">1. Q·K Similarity</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="wv">2. Weighted V Sum</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="mh">3. Multi-Head Fusion</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="mask">4. Masked Attention</button>
+    </div>
+
+    <div class="ltx-tab-panel is-active" role="tabpanel" data-panel="qk">
+      <span class="ltx-badge">Compatibility Function</span>
+      <div class="ltx-img-frame">
+        <img src={img("self-attention-qk.png")} alt="Query-Key dot product with scaling and Softmax" loading="lazy" />
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        Position-encoded inputs are projected through learned matrices <code>W_q</code> and <code>W_k</code> to form Query and Key vectors. Their dot product measures pairwise similarity, which is divided by <strong><code>√d_k</code> (scaling)</strong> to prevent Softmax saturation before normalizing into weights <code>s_ij</code> between 0 and 1.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="wv">
+      <span class="ltx-badge">Weighted Sum</span>
+      <div class="ltx-img-frame">
+        <img src={img("self-attention-weighted-v.png")} alt="Attention weights multiplied by Value vectors" loading="lazy" />
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        Each token's <strong>Value (<code>v_j</code>)</strong> vector is multiplied by its attention weight (<code>s_ij</code>) and summed. The resulting representation <code>z_1</code> blends the token's own meaning with proportional context from related words across the sentence.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="mh">
+      <span class="ltx-badge">Multi-Head Attention</span>
+      <div class="ltx-media-grid" style="margin-bottom:0.7rem;">
+        <figure class="ltx-media-card">
+          <div class="ltx-img-box">
+            <img src={img("multi-head-scaled-dot.png")} alt="Scaled Dot-Product Attention and Multi-Head structure" loading="lazy" />
+          </div>
+          <figcaption><strong>Scaled Dot-Product → Multi-Head</strong>Multiple heads compute attention in parallel across subspaces.</figcaption>
+        </figure>
+        <figure class="ltx-media-card">
+          <div class="ltx-img-box">
+            <img src={img("multi-head-concat.png")} alt="Three attention heads concatenated and projected" loading="lazy" />
+          </div>
+          <figcaption><strong>Concat → Linear Projection</strong>Head outputs are concatenated and projected back via <code>W_o</code>.</figcaption>
+        </figure>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        A single attention head tends to focus on one relationship pattern. <strong>Multi-Head Attention</strong> allows separate heads to track <em>subject-verb agreement</em>, <em>pronoun coreference</em>, and <em>modifier links</em> simultaneously.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="mask">
+      <span class="ltx-badge">Causal Mask (Decoder Core)</span>
+      <div class="ltx-svg-wrap" style="margin-bottom:0.65rem;">
+        <svg viewBox="0 0 640 205" role="img" aria-label="Causal Masked Self-Attention lower triangular matrix">
+          <text x="145" y="22" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Before Softmax (QKᵀ / √d_k + Mask)</text>
+          <text x="485" y="22" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">After Softmax (Future Weights = 0)</text>
+
+          <g transform="translate(55,38)" font-size="10.5" text-anchor="middle">
+            <text x="26" y="-4" fill="var(--muted-foreground)">I</text>
+            <text x="72" y="-4" fill="var(--muted-foreground)">am</text>
+            <text x="118" y="-4" fill="var(--muted-foreground)">a</text>
+            <text x="164" y="-4" fill="var(--muted-foreground)">cat</text>
+            <text x="-12" y="24" text-anchor="end" fill="var(--muted-foreground)">I</text>
+            <text x="-12" y="58" text-anchor="end" fill="var(--muted-foreground)">am</text>
+            <text x="-12" y="92" text-anchor="end" fill="var(--muted-foreground)">a</text>
+            <text x="-12" y="126" text-anchor="end" fill="var(--muted-foreground)">cat</text>
+
+            <rect x="4" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="26" y="23" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="50" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="72" y="23" fill="var(--muted-foreground)">-∞</text>
+            <rect x="96" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="118" y="23" fill="var(--muted-foreground)">-∞</text>
+            <rect x="142" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="164" y="23" fill="var(--muted-foreground)">-∞</text>
+
+            <rect x="4" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="26" y="57" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="50" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="72" y="57" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="96" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="118" y="57" fill="var(--muted-foreground)">-∞</text>
+            <rect x="142" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="164" y="57" fill="var(--muted-foreground)">-∞</text>
+
+            <rect x="4" y="72" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="26" y="91" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="50" y="72" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="72" y="91" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="96" y="72" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="118" y="91" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="142" y="72" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" stroke-dasharray="3,2" />
+            <text x="164" y="91" fill="var(--muted-foreground)">-∞</text>
+
+            <rect x="4" y="106" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="26" y="125" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="50" y="106" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="72" y="125" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="96" y="106" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="118" y="125" fill="var(--foreground)" font-weight="600">0</text>
+            <rect x="142" y="106" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--accent)" />
+            <text x="164" y="125" fill="var(--foreground)" font-weight="600">0</text>
+          </g>
+
+          <line x1="272" y1="108" x2="342" y2="108" stroke="var(--accent)" stroke-width="2.2" />
+          <polygon points="342,108 334,103 334,113" fill="var(--accent)" />
+          <text x="307" y="98" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">Softmax</text>
+
+          <g transform="translate(390,38)" font-size="10.5" text-anchor="middle">
+            <text x="26" y="-4" fill="var(--muted-foreground)">I</text>
+            <text x="72" y="-4" fill="var(--muted-foreground)">am</text>
+            <text x="118" y="-4" fill="var(--muted-foreground)">a</text>
+            <text x="164" y="-4" fill="var(--muted-foreground)">cat</text>
+            <text x="-12" y="24" text-anchor="end" fill="var(--muted-foreground)">I</text>
+            <text x="-12" y="58" text-anchor="end" fill="var(--muted-foreground)">am</text>
+            <text x="-12" y="92" text-anchor="end" fill="var(--muted-foreground)">a</text>
+            <text x="-12" y="126" text-anchor="end" fill="var(--muted-foreground)">cat</text>
+
+            <rect x="4" y="4" width="44" height="30" rx="4" fill="var(--accent)" />
+            <text x="26" y="23" fill="var(--accent-foreground)" font-weight="700">1.00</text>
+            <rect x="50" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="72" y="23" fill="var(--muted-foreground)">0</text>
+            <rect x="96" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="118" y="23" fill="var(--muted-foreground)">0</text>
+            <rect x="142" y="4" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="164" y="23" fill="var(--muted-foreground)">0</text>
+
+            <rect x="4" y="38" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.85" />
+            <text x="26" y="57" fill="var(--accent-foreground)" font-weight="700">0.42</text>
+            <rect x="50" y="38" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.95" />
+            <text x="72" y="57" fill="var(--accent-foreground)" font-weight="700">0.58</text>
+            <rect x="96" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="118" y="57" fill="var(--muted-foreground)">0</text>
+            <rect x="142" y="38" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="164" y="57" fill="var(--muted-foreground)">0</text>
+
+            <rect x="4" y="72" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.7" />
+            <text x="26" y="91" fill="var(--accent-foreground)" font-weight="700">0.20</text>
+            <rect x="50" y="72" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.8" />
+            <text x="72" y="91" fill="var(--accent-foreground)" font-weight="700">0.35</text>
+            <rect x="96" y="72" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.95" />
+            <text x="118" y="91" fill="var(--accent-foreground)" font-weight="700">0.45</text>
+            <rect x="142" y="72" width="44" height="30" rx="4" fill="var(--surface-subtle)" stroke="var(--border)" />
+            <text x="164" y="91" fill="var(--muted-foreground)">0</text>
+
+            <rect x="4" y="106" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.65" />
+            <text x="26" y="125" fill="var(--accent-foreground)" font-weight="700">0.15</text>
+            <rect x="50" y="106" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.75" />
+            <text x="72" y="125" fill="var(--accent-foreground)" font-weight="700">0.25</text>
+            <rect x="96" y="106" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.85" />
+            <text x="118" y="125" fill="var(--accent-foreground)" font-weight="700">0.28</text>
+            <rect x="142" y="106" width="44" height="30" rx="4" fill="var(--accent)" opacity="0.95" />
+            <text x="164" y="125" fill="var(--accent-foreground)" font-weight="700">0.32</text>
+          </g>
+        </svg>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        During training the full target sentence is available, but at inference time future tokens do not exist yet. Adding <strong><code>-∞</code> to future positions</strong> forces their Softmax weights to 0, ensuring every prediction depends strictly on past and current tokens. (Values shown are illustrative.)
+      </p>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Three Supporting Components of the Transformer Block"
+  caption="Self-Attention alone lacks word order and deep-network stability; three companion layers complete each block"
+>
+  <div class="ltx-media-grid">
+    <div class="ltx-info-card">
+      <h4>Positional Encoding</h4>
+      <p>Because parallel attention is order-agnostic, adding <strong>position signals</strong> to token embeddings lets the model distinguish *"dog bites man"* from *"man bites dog"*.</p>
+    </div>
+    <div class="ltx-info-card">
+      <h4>Add &amp; LayerNorm (Pre-Norm)</h4>
+      <p>Residual skip connections (<code>Add</code>) prevent vanishing gradients, while <code>LayerNorm</code> stabilizes activations. Modern LLMs favor <strong>Pre-Norm</strong> (normalizing before Attention/FFN) for stable deep training.</p>
+    </div>
+    <div class="ltx-info-card">
+      <h4>Point-wise FFN</h4>
+      <p>While Attention routes information <strong>between tokens</strong>, the two-layer feed-forward network transforms each token representation independently and stores factual knowledge.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 4. Encoder-Only (BERT) vs Decoder-Only (GPT)
+
+After 2018, researchers split the Transformer into specialized branches. Early NLP favored Encoder-Only (BERT) and Encoder-Decoder (T5) models, but **since GPT-3 in 2020, the vast majority of frontier LLMs have converged on the Decoder-Only branch**.
+
+<HtmlBlock
+  title="LLM Evolutionary Tree"
+  caption="Encoder-Only (pink), Encoder-Decoder (green), and Decoder-Only (blue) — adapted from public 2023 LLM taxonomy"
+>
+  <figure class="ltx-figure-wide">
+    <div class="ltx-img-box">
+      <img src={img("llm-evolutionary-tree.jpeg")} alt="LLM Evolutionary Tree showing Encoder-Only, Encoder-Decoder, and Decoder-Only branches" loading="lazy" />
+    </div>
+    <figcaption>
+      ChatGPT, GPT-4, Claude, LLaMA, and PaLM all descend from the <strong>Decoder-Only branch</strong> on the right.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Encoder-Only (Understanding) vs Decoder-Only (Generation & Generalization)"
+  caption="Structural divergence driven by pre-training objective: bidirectional masking vs autoregressive next-token prediction"
+>
+  <div class="ltx-media-grid">
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("encoder-only-arch.png")} alt="Encoder-Only architecture (BERT family)" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>Encoder-Only (BERT Family)</strong>
+        Trained with Masked Language Modeling (<code>[MASK]</code>) using bidirectional context. Excels at <em>classification, sentiment analysis, reranking, and dense embeddings</em>.
+      </figcaption>
+    </figure>
+    <figure class="ltx-media-card">
+      <div class="ltx-img-box">
+        <img src={img("decoder-only-arch.png")} alt="Decoder-Only architecture (GPT family)" loading="lazy" />
+      </div>
+      <figcaption>
+        <strong>Decoder-Only (GPT Family)</strong>
+        Drops the Encoder and Cross-Attention, stacking <strong>Masked Self-Attention</strong> layers. Autoregressive next-token prediction uses every token as a training signal and scales into general-purpose reasoning and generation.
+      </figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+| Dimension | Encoder-Only | Encoder–Decoder | Decoder-Only |
+| :--- | :--- | :--- | :--- |
+| **Representative Models** | BERT, RoBERTa, DeBERTa, ELECTRA | T5, BART, mT5, Flan-T5 | GPT, LLaMA, Claude, Qwen |
+| **Pre-training Objective** | Masked LM (bidirectional fill-in-the-blank) | Span Corruption / Seq2Seq reconstruction | Causal LM (next-token prediction) |
+| **Core Strength** | Context encoding, classification, embeddings | Sequence transformation (translation, summarization) | Open-ended generation, dialogue, **In-Context Learning** |
+| **Current Role** | Standard for embeddings, rerankers, and domain NLP | Niche sequence-to-sequence tasks | **Dominant standard for frontier LLMs and agents** |
+
+---
+
+## 5. GPT-1 to GPT-3.5: From Scaling to Alignment (RLHF)
+
+The GPT (Generative Pre-trained Transformer) lineage demonstrated how keeping the core architecture largely intact while scaling **data, parameters, and alignment objectives** unlocks general-purpose capabilities. Select each generation below to compare key milestones.
+
+<HtmlBlock
+  title="Interactive Comparison of GPT Generations (GPT-1 – GPT-4o)"
+  caption="Compiled from 2025 lecture materials; exact parameter counts and internal architectures after GPT-3 remain undisclosed"
+>
+  <div class="ltx-widget" id="ltx-gpt-widget">
+    <div class="ltx-tabs" role="tablist" aria-label="GPT generations">
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="true" data-tab="gpt1">GPT-1 (2018)</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="gpt2">GPT-2 (2019)</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="gpt3">GPT-3 (2020)</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="gpt35">GPT-3.5 (2022)</button>
+      <button type="button" class="ltx-tab-btn" role="tab" aria-selected="false" data-tab="gpt4">GPT-4 / 4o (2023–24)</button>
+    </div>
+
+    <div class="ltx-tab-panel is-active" role="tabpanel" data-panel="gpt1">
+      <div class="ltx-kpi-row">
+        <div class="ltx-kpi"><span class="ltx-k-label">Parameters</span><span class="ltx-k-val">117M</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Layers</span><span class="ltx-k-val">12 Layers</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Context Window</span><span class="ltx-k-val">1,024 tokens</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Pre-training Data</span><span class="ltx-k-val">BookCorpus 4.6GB</span></div>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <strong>Pre-training + Task-Specific Fine-Tuning:</strong> Pre-trained via next-token prediction on unlabeled text, then fine-tuned with task-specific linear heads (classification, QA). Outperformed LSTM baselines substantially, though <em>each downstream task still required labeled data</em>.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="gpt2">
+      <div class="ltx-kpi-row">
+        <div class="ltx-kpi"><span class="ltx-k-label">Parameters</span><span class="ltx-k-val">1.5B</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Layers</span><span class="ltx-k-val">48 Layers</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Context Window</span><span class="ltx-k-val">2,048 tokens</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Pre-training Data</span><span class="ltx-k-val">WebText 40GB</span></div>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <strong>Emergence of Zero-Shot &amp; In-Context Learning:</strong> Trained on WebText (45M curated Reddit outbound links). Scaling parameters and data enabled the model to reach state-of-the-art results on 7 of 8 benchmarks <em>using prompt instructions alone, without task-specific fine-tuning</em>.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="gpt3">
+      <div class="ltx-kpi-row">
+        <div class="ltx-kpi"><span class="ltx-k-label">Parameters</span><span class="ltx-k-val">175B</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Layers</span><span class="ltx-k-val">96 Layers</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Context Window</span><span class="ltx-k-val">2,048 tokens</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Data Strategy</span><span class="ltx-k-val">Quality-weighted sampling</span></div>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <strong>Few-Shot In-Context Learning:</strong> Scaled GPT-2's architecture more than 100×. Without any gradient updates, providing a few examples in the prompt unlocked strong dialogue, summarization, and code generation (Codex). <em>Last OpenAI model with full architectural details published in a paper.</em>
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="gpt35">
+      <div class="ltx-kpi-row">
+        <div class="ltx-kpi"><span class="ltx-k-label">Base Model</span><span class="ltx-k-val">GPT-3 (175B)</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">SFT Dataset</span><span class="ltx-k-val">12–15K pairs</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Preference Data</span><span class="ltx-k-val">30–40K rankings</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Flagship Product</span><span class="ltx-k-val">Initial ChatGPT</span></div>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <strong>Alignment (SFT + RLHF):</strong> Raw GPT-3 frequently misread user intent or produced unhelpful continuations. Applying <strong>SFT</strong> on human-written demonstrations, training a <strong>Reward Model</strong> on ranked responses, and optimizing with <strong>RLHF (PPO)</strong> aligned outputs with human instructions.
+      </p>
+    </div>
+
+    <div class="ltx-tab-panel" role="tabpanel" data-panel="gpt4">
+      <div class="ltx-kpi-row">
+        <div class="ltx-kpi"><span class="ltx-k-label">Modalities</span><span class="ltx-k-val">Text &amp; Image (Multimodal)</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Context</span><span class="ltx-k-val">32K+ (extended)</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Multilingual</span><span class="ltx-k-val">Broad language fluency</span></div>
+        <div class="ltx-kpi"><span class="ltx-k-label">Variants</span><span class="ltx-k-val">GPT-4o · 4o mini</span></div>
+      </div>
+      <p style="margin:0;font-size:0.87rem;line-height:1.6;color:var(--muted-foreground);">
+        <strong>Multimodal &amp; Cost Optimization:</strong> Unified text and image understanding, while GPT-4o and 4o mini improved the balance of <em>capability, latency, and token pricing</em>. Exact parameter counts and internal layout remain proprietary.
+      </p>
+    </div>
+  </div>
+</HtmlBlock>
+
+<HtmlBlock
+  title="GPT-3.5 Three-Stage Alignment Pipeline"
+  caption="SFT → Reward Model → RLHF (PPO) workflow for aligning a pre-trained base model into a conversational assistant"
+>
+  <div class="ltx-svg-wrap">
+    <svg viewBox="0 0 800 135" role="img" aria-label="GPT-3.5 SFT, Reward Model, and RLHF three-stage pipeline">
+      <rect x="16" y="22" width="228" height="90" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="130" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">Step 1 · SFT</text>
+      <text x="130" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Supervised Fine-Tuning</text>
+      <text x="130" y="84" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Human prompt–answer pairs (12–15K)</text>
+      <text x="130" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Supervised next-token prediction</text>
+
+      <line x1="244" y1="67" x2="282" y2="67" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="282,67 274,62 274,72" fill="var(--accent)" />
+
+      <rect x="286" y="22" width="228" height="90" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="400" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">Step 2 · Reward Model</text>
+      <text x="400" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Human Preference Scoring</text>
+      <text x="400" y="84" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Ranked comparison pairs (30–40K)</text>
+      <text x="400" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Separates preferred vs rejected outputs</text>
+
+      <line x1="514" y1="67" x2="552" y2="67" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="552,67 544,62 544,72" fill="var(--accent)" />
+
+      <rect x="556" y="22" width="228" height="90" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="670" y="45" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">Step 3 · RLHF (PPO)</text>
+      <text x="670" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">RL Policy Alignment</text>
+      <text x="670" y="84" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Maximizes Reward Model score</text>
+      <text x="670" y="99" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">KL penalty curbs drift from base model</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    document.querySelectorAll('.ltx-widget').forEach(function (root) {
+      if (root.dataset.ltxBound === 'true') return;
+      root.dataset.ltxBound = 'true';
+      var buttons = root.querySelectorAll('.ltx-tab-btn');
+      var panels = root.querySelectorAll('.ltx-tab-panel');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          buttons.forEach(function (b) {
+            b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('is-active', p.getAttribute('data-panel') === target);
+          });
+        });
+      });
+    });
+  })();
+`} />
+
+> **Practical Takeaway — Data Quality Beats Volume**: Studies such as Meta's *"Less Is More for Alignment (LIMA)"* (2023) and Microsoft's *"Textbooks Are All You Need"* show that a compact instruction dataset with **diverse task formats and high-quality answers** consistently outperforms much larger, noisier datasets.
+
+> **Sources & Notes**: Reconstructed from 2025 LLM architecture lecture materials, public papers (*Attention Is All You Need*, *Word2Vec*, *GPT-1/2/3*, *InstructGPT*, *LIMA*), and the OpenAI Tokenizer tool. Post-GPT-3 figures reflect publicly available descriptions and contain no proprietary organizational data.

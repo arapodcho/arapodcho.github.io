@@ -3,6 +3,7 @@ import path from "node:path";
 
 const ROOT = process.cwd();
 const POSTS_DIR = path.join(ROOT, "src", "content", "posts");
+const POSTS_EN_DIR = path.join(ROOT, "src", "content", "posts-en");
 const WRONG_BLOG_DIR = path.join(ROOT, "src", "content", "blog");
 const PUBLIC_DIR = path.join(ROOT, "public");
 const PUBLIC_HTML_DIR = path.join(PUBLIC_DIR, "html");
@@ -407,6 +408,64 @@ for (const [subKey, count] of subcategoryCounts.entries()) {
   }
 }
 
+// 4.6. Validate English posts in `src/content/posts-en/` and 1:1 KO/EN slug parity
+const postFilesEn = walkFiles(POSTS_EN_DIR, name => /\.(md|mdx)$/i.test(name));
+const koSlugSet = new Set(
+  postFiles.map(fp => path.relative(POSTS_DIR, fp).replace(/\\/g, "/"))
+);
+const enSlugSet = new Set(
+  postFilesEn.map(fp => path.relative(POSTS_EN_DIR, fp).replace(/\\/g, "/"))
+);
+const seenEnTitles = new Map();
+
+for (const filePath of postFilesEn) {
+  const relPath = path.relative(ROOT, filePath).replace(/\\/g, "/");
+  const raw = fs.readFileSync(filePath, "utf8");
+  const fm = parseFrontmatter(raw);
+
+  checkPrivacy(relPath, raw);
+
+  if (!fm) {
+    errors.push(`${relPath}: Missing YAML frontmatter block.`);
+    continue;
+  }
+
+  for (const requiredKey of ["title", "pubDatetime", "description", "category", "subcategory"]) {
+    if (!fm[requiredKey]) {
+      errors.push(`${relPath}: Missing required frontmatter field \`${requiredKey}\`.`);
+    }
+  }
+
+  if (fm.title) {
+    if (seenEnTitles.has(fm.title)) {
+      errors.push(`${relPath}: Duplicate English \`title\` (already used by ${seenEnTitles.get(fm.title)}).`);
+    } else {
+      seenEnTitles.set(fm.title, relPath);
+    }
+  }
+
+  if (fm.htmlPage) {
+    const normalized = String(fm.htmlPage).replace(/^\/+/, "");
+    const targetPath = path.join(PUBLIC_DIR, normalized);
+    referencedHtmlPages.add(path.resolve(targetPath));
+    if (!fs.existsSync(targetPath)) {
+      errors.push(`${relPath}: \`htmlPage\` points to missing file \`public/${normalized}\`.`);
+    }
+  }
+
+  if (/\.mdx$/i.test(filePath)) {
+    checkCssContrast(relPath, raw);
+  }
+}
+
+if (postFilesEn.length > 0) {
+  for (const slug of koSlugSet) {
+    if (!enSlugSet.has(slug)) {
+      warnings.push(`src/content/posts-en/${slug}: Missing English counterpart for Korean post \`${slug}\`.`);
+    }
+  }
+}
+
 // 5. Validate standalone HTML pages in `public/html/`
 const htmlFiles = walkFiles(PUBLIC_HTML_DIR, name => /\.html?$/i.test(name));
 
@@ -453,7 +512,7 @@ console.log(
   `[verify:content] Taxonomy: ${taxonomyMap.size} domain(s), ${[...taxonomyMap.values()].reduce((acc, s) => acc + s.size, 0)} subcategory(ies).`
 );
 console.log(
-  `[verify:content] Checked ${postFiles.length} post(s), ${contentPages.length} page(s), and ${htmlFiles.length} standalone HTML file(s).`
+  `[verify:content] Checked ${postFiles.length} KO post(s), ${postFilesEn.length} EN post(s), ${contentPages.length} page(s), and ${htmlFiles.length} standalone HTML file(s).`
 );
 
 for (const w of warnings) {

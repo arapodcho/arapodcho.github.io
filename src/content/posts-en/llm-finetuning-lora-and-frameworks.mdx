@@ -1,0 +1,307 @@
+---
+title: "LLM Fine-Tuning (LoRA & QLoRA) and Framework & Serving Selection"
+pubDatetime: 2027-01-02T14:40:00+09:00
+description: "Parameter-efficient fine-tuning with PEFT, LoRA, QLoRA, and Unsloth, Rank/Alpha tuning guidelines, and choosing orchestration (LangGraph, LlamaIndex, CrewAI) and serving engines."
+tags:
+  - llm
+  - fine-tuning
+  - lora
+  - langgraph
+  - vllm
+  - series
+category: "tech-dev"
+subcategory: "llm-foundations"
+summary:
+  - "LoRA freezes base weights (W) and trains compact low-rank matrices (A and B), cutting trainable parameters by orders of magnitude with zero added inference latency after merging."
+  - "QLoRA quantizes the base model to 4-bit (NF4) so large models can be fine-tuned on a single consumer GPU, while Unsloth applies custom Triton kernels for 2–5× faster training and up to 80% lower VRAM."
+  - "Select orchestration frameworks by workload: LangGraph for stateful production control, LlamaIndex for data/RAG pipelines, and CrewAI for rapid role-based prototypes."
+  - "Inference serving splits cleanly between vLLM (high-concurrency production and dynamic multi-LoRA) and Ollama (local development and offline edge testing)."
+audience: "LLM engineers, AI backend developers, and MLOps practitioners"
+readingTime: "10 min"
+series: "llm-foundations-guide"
+seriesTitle: "LLM Architecture, Reasoning & Fine-Tuning"
+seriesOrder: 4
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/llm-finetuning-lora-and-frameworks/${name}`);
+
+Deploying an open-weight LLM in production raises two immediate engineering decisions: **1. How to adapt the model to a specific domain under tight GPU memory budgets**, and **2. Which orchestration framework and inference serving engine to run in production**.
+
+---
+
+## 1. PEFT Fundamentals: Full Fine-Tuning vs LoRA vs QLoRA vs Unsloth
+
+Updating every weight in a multi-billion-parameter model (**Full Fine-Tuning**) demands massive VRAM and compute, and frequently triggers **Catastrophic Forgetting** of general capabilities. **PEFT (Parameter-Efficient Fine-Tuning)**—led by **LoRA (Low-Rank Adaptation)**—avoids both problems.
+
+LoRA keeps the pre-trained weight matrix `W` frozen and attaches two small low-rank matrices `A` and `B`. The weight update scales as **`ΔW = (α / r) · B · A`**. Once training completes, `B · A` merges directly into `W`, leaving **zero inference latency overhead**.
+
+<HtmlBlock
+  title="LoRA Low-Rank Adapter Training & Weight Merge Architecture"
+  caption="Frozen base weights (W) with trainable low-rank adapters (A, B) during training; merged into W + B·A for zero-overhead inference (Source: Hugging Face PEFT)"
+  badge="Visual"
+>
+  <figure style="margin:0;border:1px solid var(--border);border-radius:0.75rem;background:var(--surface);overflow:hidden;">
+    <div style="background:#ffffff;padding:0.85rem;text-align:center;border-bottom:1px solid var(--border);">
+      <img
+        src={img("lora-merge-architecture.png")}
+        alt="LoRA architecture showing frozen weights W with parallel low-rank matrices A and B during training, merged into W + BA for inference"
+        loading="lazy"
+        style="max-width:100%;height:auto;display:block;margin:0 auto;border-radius:0.35rem;"
+      />
+    </div>
+    <figcaption style="padding:0.7rem 0.9rem;font-size:0.82rem;line-height:1.52;color:var(--muted-foreground);">
+      <strong style="color:var(--foreground);">During Training vs After Training</strong> — Only Gaussian-initialized matrix A and zero-initialized matrix B (rank r) update during training, then fold into a single matrix W_merged at deployment.
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+<HtmlBlock
+  title="Fine-Tuning Method VRAM & Speed Simulator (7B–8B Model Baseline)"
+  caption="Select a tuning method to compare estimated VRAM usage, relative training speed, and practical trade-offs"
+  badge="Interactive"
+>
+  <div class="lff-sim" id="lff-tune-sim">
+    <style>{`
+      .lff-sim {
+        display: grid;
+        gap: 0.8rem;
+      }
+      .lff-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .lff-tab {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.85rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .lff-tab.is-active {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .lff-panel {
+        display: grid;
+        gap: 0.65rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.05rem;
+      }
+      .lff-row {
+        display: grid;
+        gap: 0.28rem;
+      }
+      .lff-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: var(--foreground);
+      }
+      .lff-track {
+        height: 10px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .lff-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        transition: width 0.25s ease;
+      }
+      .lff-note {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        padding: 0.72rem 0.88rem;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+      .lff-note strong {
+        color: var(--foreground);
+      }
+      .lff-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+      }
+      .lff-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.9rem 1rem;
+      }
+      .lff-card.is-muted {
+        background: var(--surface-subtle);
+      }
+      .lff-card.is-featured {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .lff-badge {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--accent);
+        margin-bottom: 0.25rem;
+      }
+      .lff-title {
+        font-size: 0.94rem;
+        font-weight: 800;
+        color: var(--foreground);
+        margin-bottom: 0.35rem;
+      }
+      .lff-card p {
+        margin: 0;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+    `}</style>
+    <div class="lff-tabs" role="tablist" aria-label="Fine-tuning method selector">
+      <button type="button" class="lff-tab is-active" data-ft="full">Full Fine-Tuning (BF16)</button>
+      <button type="button" class="lff-tab" data-ft="lora">LoRA (BF16 · r=16)</button>
+      <button type="button" class="lff-tab" data-ft="qlora">QLoRA (4-bit NF4 · r=16)</button>
+      <button type="button" class="lff-tab" data-ft="unsloth">QLoRA + Unsloth (Triton)</button>
+    </div>
+    <div class="lff-panel">
+      <div class="lff-row">
+        <div class="lff-head"><span>Estimated VRAM Usage (8B Model)</span><strong id="lff-vram">~60–80 GB (A100-class required)</strong></div>
+        <div class="lff-track"><div class="lff-fill" id="lff-vram-bar" style="width:96%"></div></div>
+      </div>
+      <div class="lff-row">
+        <div class="lff-head"><span>Relative Training Speed</span><strong id="lff-spd">1.0× (baseline)</strong></div>
+        <div class="lff-track"><div class="lff-fill" id="lff-spd-bar" style="width:30%"></div></div>
+      </div>
+      <div class="lff-note" id="lff-note">
+        <strong>Updates every parameter</strong> — Effective for heavy domain knowledge injection, but expensive and prone to forgetting general capabilities.
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("lff-tune-sim");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const data = {
+      full: {
+        vram: "~60–80 GB (A100-class required)",
+        vW: "96%",
+        spd: "1.0× (baseline)",
+        sW: "30%",
+        note: "<strong>Updates every parameter</strong> — Effective for heavy domain knowledge injection, but expensive and prone to forgetting general capabilities.",
+      },
+      lora: {
+        vram: "~18–24 GB (fits RTX 4090)",
+        vW: "44%",
+        spd: "1.6× faster",
+        sW: "52%",
+        note: "<strong>Frozen base + low-rank adapters</strong> — Cuts trainable parameters below 1% while preserving quality, with zero inference latency after merging.",
+      },
+      qlora: {
+        vram: "~8–12 GB (single consumer GPU)",
+        vW: "24%",
+        spd: "1.3× (dequantization overhead)",
+        sW: "44%",
+        note: "<strong>4-bit NF4 quantization + LoRA</strong> — Cost-efficient standard enabling even 70B-class tuning on modest GPU clusters.",
+      },
+      unsloth: {
+        vram: "~6–8 GB (up to 80% savings)",
+        vW: "16%",
+        spd: "2.5–4.0× faster (custom Triton)",
+        sW: "92%",
+        note: "<strong>Hand-tuned Triton kernels</strong> — Cuts memory and wall-clock training time across Llama, Qwen, and Mistral families without accuracy loss.",
+      },
+    };
+    const btns = root.querySelectorAll(".lff-tab");
+    const vram = document.getElementById("lff-vram");
+    const vBar = document.getElementById("lff-vram-bar");
+    const spd = document.getElementById("lff-spd");
+    const sBar = document.getElementById("lff-spd-bar");
+    const note = document.getElementById("lff-note");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const k = btn.getAttribute("data-ft");
+        const d = data[k];
+        if (!d || !vram || !vBar || !spd || !sBar || !note) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        vram.textContent = d.vram;
+        vBar.style.width = d.vW;
+        spd.textContent = d.spd;
+        sBar.style.width = d.sW;
+        note.innerHTML = d.note;
+      });
+    });
+  })();
+`} />
+
+### Practical Hyperparameter Defaults: Rank (r) and Alpha (α)
+- **Rank (`r`)**: Controls adapter capacity. Use `r = 8–16` for tone and output-format alignment, and `r = 32–64` for deeper domain-specific reasoning.
+- **Alpha (`α`)**: Typically fixed at `α = r` or `α = 2r` to keep effective learning-rate scaling predictable.
+- **Target Modules**: Applying LoRA to all linear layers (`q, k, v, o` plus FFN `gate, up, down`) delivers noticeably more stable quality than targeting only `q_proj` and `v_proj`.
+
+---
+
+## 2. Orchestration Frameworks & Inference Serving Engines
+
+Once the model is ready, pair an **orchestration layer** (controlling execution flow) with an **inference serving engine** (delivering throughput and low latency).
+
+<HtmlBlock
+  title="Three Core LLM Orchestration Frameworks"
+  caption="Role separation across stateful control (LangGraph), data/RAG pipelines (LlamaIndex), and role-based prototyping (CrewAI)"
+  badge="Visual"
+>
+  <div class="lff-grid-3">
+    <div class="lff-card is-featured">
+      <div class="lff-badge">Stateful Control · Production Standard</div>
+      <div class="lff-title">LangGraph</div>
+      <p>Models agent workflows as cyclic state graphs. Best suited for enterprise services requiring branching, retries, human-in-the-loop approvals, and tracing (LangSmith).</p>
+    </div>
+    <div class="lff-card">
+      <div class="lff-badge">Data &amp; RAG Pipelines</div>
+      <div class="lff-title">LlamaIndex Workflows</div>
+      <p>Excels at large-scale document parsing, hybrid indexing, and structured retrieval pipelines for data-intensive agent applications.</p>
+    </div>
+    <div class="lff-card">
+      <div class="lff-badge">Rapid Role-Based PoC</div>
+      <div class="lff-title">CrewAI</div>
+      <p>Assembles multi-agent teams intuitively by Role, Goal, and Task, accelerating early proof-of-concept validation.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+### Inference Serving Engine Selection: vLLM vs Ollama
+
+| Dimension | vLLM (Production Serving Standard) | Ollama (Local Dev & Edge Standard) |
+| :--- | :--- | :--- |
+| **Core Technology** | **PagedAttention**, Continuous Batching, Dynamic Multi-LoRA | Lightweight GGUF quantized runtime (llama.cpp-based) |
+| **Primary Strength** | High concurrent throughput; serves multiple LoRA adapters over one base model | Single-command install; runs immediately on laptops and CPU-only workstations |
+| **Recommended Environment** | Multi-user enterprise or hospital GPU servers | Local developer testing, offline or privacy-first edge PoCs |
+
+---
+
+## Key Takeaways
+
+A reliable open-weight LLM stack pairs **QLoRA + Unsloth** (low-cost, fast adaptation), **LangGraph or LlamaIndex** (deterministic workflow and RAG control), and **vLLM** (production serving) alongside **Ollama** (local development). Matching adapter tuning and serving infrastructure to the workload outperforms blindly scaling model size.

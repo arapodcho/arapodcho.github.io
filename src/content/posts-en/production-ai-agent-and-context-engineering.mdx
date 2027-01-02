@@ -1,0 +1,555 @@
+---
+title: "Production AI Agents: Workflows, Tool Calling & Context Engineering"
+pubDatetime: 2027-01-01T17:00:00+09:00
+description: "Moving from autonomous multi-agent prototypes to staged production workflows: Agent Loop, Tool Calling, Context Engineering (Write, Select, Compress, Isolate), and operations."
+tags:
+  - llm
+  - ai-agent
+  - workflow
+  - context-engineering
+  - tool-calling
+  - observability
+  - series
+category: "tech-dev"
+subcategory: "agent-protocols"
+summary:
+  - "An AI agent executes a Perceive → Reason → Act → Observe loop built from four components: LLM (brain), Tools (hands), Memory (state), and Instructions (operating rules)."
+  - "Autonomous multi-agent setups (e.g., CrewAI) accelerate exploratory prototypes, but production reporting workloads requiring consistent formatting, evidence, and cost control benefit from code-fixed staged workflows with targeted LLM nodes."
+  - "Context Engineering (Write, Select, Compress, Isolate) and harness design now matter more than single-line prompt wording."
+  - "As agents gain execution privileges, three operational safeguards become mandatory: Permissions & HITL Approvals, Step-Level Observability (traces), and Regression Evaluation."
+audience: "AI agent developers, AX/product planners, and systems architects"
+readingTime: "11 min"
+series: "enterprise-agent-guide"
+seriesTitle: "RAG & Production AI Agent Systems"
+seriesOrder: 2
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+
+When moving beyond retrieval chatbots to **AI agents that invoke tools and produce end-to-end business deliverables**, predictability and control matter more than open-ended autonomy. This guide covers the Agent Loop, transitioning from autonomous prototypes to staged production workflows, Tool Calling mechanics, Context Engineering, and core operational safeguards.
+
+---
+
+## 1. AI Agent Architecture: Agent Loop & Three-Tier Spectrum
+
+An **AI Agent** reacts to external triggers, uses an LLM to choose the next action or tool, and iterates until a goal is satisfied. Conceptually, the **LLM is the brain, Tools are the hands, Memory is the working state, and Instructions define the operating rules**.
+
+<HtmlBlock
+  title="AI Agent Loop (Perceive → Reason → Act → Observe) & Core Components"
+  caption="Distinction from Anthropic 'Building effective agents' (Dec 2024): code-orchestrated Workflows vs model-directed Agents"
+>
+  <div class="agt-svg-wrap">
+    <style>{`
+      .agt-svg-wrap {
+        overflow-x: auto;
+        padding: 0.25rem 0;
+      }
+      .agt-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .agt-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
+      }
+      .agt-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+      }
+      .agt-grid-4 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 0.7rem;
+      }
+      .agt-card {
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface-subtle);
+        padding: 0.9rem 1rem;
+      }
+      .agt-card.is-accent {
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+      }
+      .agt-card h4 {
+        margin: 0 0 0.4rem;
+        font-size: 0.93rem;
+        color: var(--foreground);
+      }
+      .agt-card p,
+      .agt-card ul {
+        margin: 0;
+        font-size: 0.84rem;
+        line-height: 1.56;
+        color: var(--muted-foreground);
+      }
+      .agt-card ul {
+        padding-left: 1.1rem;
+      }
+      .agt-card li + li {
+        margin-top: 0.24rem;
+      }
+      .agt-tag {
+        display: inline-block;
+        padding: 0.14rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        margin-bottom: 0.42rem;
+      }
+      .agt-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.85rem;
+      }
+      .agt-tab-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-subtle);
+        color: var(--foreground);
+        border-radius: 999px;
+        padding: 0.42rem 0.9rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+      .agt-tab-btn:hover {
+        border-color: var(--accent);
+      }
+      .agt-tab-btn[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .agt-tab-panel {
+        display: none;
+        border: 1px solid var(--border);
+        border-radius: 0.7rem;
+        background: var(--surface);
+        padding: 0.95rem;
+      }
+      .agt-tab-panel.is-active {
+        display: block;
+      }
+      .agt-bar-list {
+        display: grid;
+        gap: 0.45rem;
+        margin-top: 0.7rem;
+      }
+      .agt-bar-row {
+        display: grid;
+        grid-template-columns: 145px 1fr 90px;
+        gap: 0.6rem;
+        align-items: center;
+        font-size: 0.8rem;
+      }
+      .agt-bar-track {
+        height: 12px;
+        border-radius: 999px;
+        background: var(--surface-subtle);
+        border: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .agt-bar-fill {
+        height: 100%;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-radius: 999px;
+      }
+    `}</style>
+    <svg viewBox="0 0 820 170" role="img" aria-label="Four-stage AI Agent Loop">
+      <rect x="20" y="34" width="166" height="74" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="103" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">1. Perceive</text>
+      <text x="103" y="77" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Capture Trigger</text>
+      <text x="103" y="94" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">Query · File · Schedule</text>
+
+      <line x1="186" y1="71" x2="218" y2="71" stroke="var(--accent)" stroke-width="2.2" />
+      <polygon points="220,71 212,66 212,76" fill="var(--accent)" />
+
+      <rect x="222" y="34" width="166" height="74" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="305" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">2. Reason</text>
+      <text x="305" y="77" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Plan &amp; Decompose</text>
+      <text x="305" y="94" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">Choose next tool &amp; order</text>
+
+      <line x1="388" y1="71" x2="420" y2="71" stroke="var(--accent)" stroke-width="2.2" />
+      <polygon points="422,71 414,66 414,76" fill="var(--accent)" />
+
+      <rect x="424" y="34" width="166" height="74" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="507" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">3. Act</text>
+      <text x="507" y="77" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Execute Tool</text>
+      <text x="507" y="94" text-anchor="middle" font-size="9" fill="var(--muted-foreground)">API · Search · DB · Code</text>
+
+      <line x1="590" y1="71" x2="622" y2="71" stroke="var(--accent)" stroke-width="2.2" />
+      <polygon points="624,71 616,66 616,76" fill="var(--accent)" />
+
+      <rect x="626" y="34" width="174" height="74" rx="10" fill="var(--accent)" />
+      <text x="713" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent-foreground)">4. Observe</text>
+      <text x="713" y="77" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-foreground)">Evaluate Result</text>
+      <text x="713" y="94" text-anchor="middle" font-size="9" fill="var(--accent-foreground)">Loop or return output</text>
+
+      <path d="M 713 108 L 713 144 L 305 144 L 305 110" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-dasharray="5,3" />
+      <polygon points="305,108 300,115 310,115" fill="var(--accent)" />
+      <rect x="442" y="133" width="136" height="22" rx="11" fill="var(--surface)" stroke="var(--border)" />
+      <text x="510" y="148" text-anchor="middle" font-size="9" font-weight="600" fill="var(--foreground)">Re-plan if goal unmet</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+| Dimension | Chatbot (Single LLM) | Workflow (Staged) | Agent (Autonomous Loop) |
+| :--- | :--- | :--- | :--- |
+| **Control Flow** | One turn in, one turn out | **Fixed in code by engineers** | **Decided dynamically by the LLM** |
+| **Tool Usage** | None (parametric knowledge) | Designated tools at fixed stages | Selects and invokes tools iteratively |
+| **Predictability** | High | **Very high (reproducible & traceable)** | Lower (flexible, higher cost variance) |
+| **Best-Fit Workloads** | General Q&A and summaries | Structured, repeatable reports and docs | Open-ended research and debugging |
+
+<HtmlBlock
+  title="Workload Architecture Selector (Chatbot · Workflow · Agent)"
+  caption="Select a business scenario to view the recommended architecture and required guardrails"
+>
+  <div class="agt-diag" id="agt-arch-diag">
+    <style>{`
+      .agt-diag {
+        display: grid;
+        gap: 0.75rem;
+      }
+      .agt-diag-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .agt-diag-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.85rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .agt-diag-btn.is-active {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .agt-diag-out {
+        border: 1.5px solid var(--accent);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.9rem 1.05rem;
+        font-size: 0.84rem;
+        line-height: 1.55;
+        color: var(--foreground);
+      }
+      .agt-diag-out p {
+        margin: 0.35rem 0 0;
+        color: var(--muted-foreground);
+      }
+    `}</style>
+    <div class="agt-diag-btns" role="tablist" aria-label="Workload scenario selector">
+      <button type="button" class="agt-diag-btn is-active" data-sc="0">1. Structured B2B Analysis Report</button>
+      <button type="button" class="agt-diag-btn" data-sc="1">2. Open-Ended Bug &amp; Code Investigation</button>
+      <button type="button" class="agt-diag-btn" data-sc="2">3. Payment, Order, or Email Execution</button>
+      <button type="button" class="agt-diag-btn" data-sc="3">4. Internal FAQ &amp; Document Summary</button>
+    </div>
+    <div class="agt-diag-out" id="agt-diag-out" aria-live="polite">
+      <span class="agt-tag">Recommended: Staged Workflow</span>
+      <div><strong>Repeatable deliverables requiring strict format and quality consistency</strong></div>
+      <p>Fixing node order (Collect → Filter → Draft → Verify) bounds cost and latency while per-node trace logs pinpoint any failure immediately.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("agt-arch-diag");
+    const out = document.getElementById("agt-diag-out");
+    if (!root || !out || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const items = [
+      {
+        tag: "Recommended: Staged Workflow",
+        title: "Repeatable deliverables requiring strict format and quality consistency",
+        desc: "Fixing node order (Collect → Filter → Draft → Verify) bounds cost and latency while per-node trace logs pinpoint any failure immediately.",
+      },
+      {
+        tag: "Recommended: Autonomous Agent Loop",
+        title: "Open-ended exploration where execution paths cannot be fixed upfront",
+        desc: "The LLM iterates across search, code execution, and error inspection to narrow down root causes. Always enforce max_steps and token-budget ceilings.",
+      },
+      {
+        tag: "Recommended: Workflow + Human-in-the-Loop Approval Gate",
+        title: "High-risk actions that mutate external state",
+        desc: "Automate lookup and drafting only; pause for explicit human approval immediately before sending messages, charging payments, or writing clinical/production records.",
+      },
+      {
+        tag: "Recommended: Single LLM + RAG Chatbot",
+        title: "Direct Q&A without multi-step tool orchestration",
+        desc: "Skip unnecessary agent loops and pair verified RAG retrieval with a single generation pass for maximum speed and cost efficiency.",
+      },
+    ];
+    const btns = root.querySelectorAll(".agt-diag-btn");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const idx = Number(btn.getAttribute("data-sc") || 0);
+        const it = items[idx];
+        if (!it) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        out.innerHTML =
+          '<span class="agt-tag">' +
+          it.tag +
+          "</span><div><strong>" +
+          it.title +
+          "</strong></div><p>" +
+          it.desc +
+          "</p>";
+      });
+    });
+  })();
+`} />
+
+---
+
+## 2. Prototype to Production: Autonomous Multi-Agent → Staged Workflow
+
+Teams building real automation systems (such as generating structured B2B research briefings from public filings, news, and industry datasets) frequently hit a common inflection point. **Prototypes** validate value quickly using autonomous multi-agent frameworks (such as CrewAI), whereas **production systems** refactor into staged workflows to guarantee **consistency, traceability, and predictable cost**.
+
+<HtmlBlock
+  title="Autonomous Multi-Agent (Prototype) vs Staged Workflow (Production)"
+  caption="Carrying prototype role definitions and tools forward into deterministic production workflow nodes"
+>
+  <div class="agt-grid-2">
+    <div class="agt-card">
+      <span class="agt-tag">Prototype · Fast Validation</span>
+      <h4>Autonomous Multi-Agent (e.g., CrewAI)</h4>
+      <ul>
+        <li><strong>Structure</strong>: ~8 role-specialized agents delegating tasks autonomously</li>
+        <li><strong>Strength</strong>: Fast, flexible exploration of new workflows</li>
+        <li><strong>Production friction</strong>: High run-to-run variance, spiking token bills, hard-to-debug failure chains</li>
+      </ul>
+    </div>
+    <div class="agt-card is-accent">
+      <span class="agt-tag">Production · Reproducibility &amp; Control</span>
+      <h4>Staged Workflow + Focused LLM Nodes</h4>
+      <ul>
+        <li><strong>Structure</strong>: Code fixes collection order; LLMs focus strictly on query design, filtering, and drafting</li>
+        <li><strong>Strength</strong>: <strong>Reproducibility, per-node traces, caching, and consistent citations</strong></li>
+        <li><strong>Key lesson</strong>: Replace separate "fact-checker agents" with structural rules—<em>source citations, verbatim numeric checks, and injection guards</em></li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+### Case Pattern: Four-Stage, Eight-Node Evidence-Based Report Pipeline
+
+Below is a generalized production pipeline that compiles a **5-page structured research brief** for a target organization from public financial disclosures and news APIs.
+
+<HtmlBlock
+  title="Four-Stage, Eight-Node Report Automation Pipeline (Generalized)"
+  caption="Per-node trace logging of inputs, prompts, outputs, latency, and token usage enables targeted optimization"
+>
+  <div class="agt-svg-wrap">
+    <svg viewBox="0 0 860 156" role="img" aria-label="Four-stage eight-node research report pipeline">
+      <rect x="12" y="18" width="194" height="118" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="109" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">1. COLLECT (Evidence)</text>
+      <rect x="24" y="48" width="170" height="32" rx="6" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="109" y="68" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">1. Check cache/archive (Code)</text>
+      <rect x="24" y="88" width="170" height="34" rx="6" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="109" y="109" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">2. Extract filings/financials (API)</text>
+
+      <line x1="206" y1="77" x2="226" y2="77" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="228,77 221,72 221,82" fill="var(--accent)" />
+
+      <rect x="230" y="18" width="194" height="118" rx="10" fill="var(--surface)" stroke="var(--border)" />
+      <text x="327" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">2. SEARCH (News Filter)</text>
+      <rect x="242" y="48" width="170" height="32" rx="6" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="327" y="68" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">3. Query synthesis (1 LLM call)</text>
+      <rect x="242" y="88" width="170" height="34" rx="6" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="327" y="109" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">4. 6-track parallel filter (6 LLM)</text>
+
+      <line x1="424" y1="77" x2="444" y2="77" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="446,77 439,72 439,82" fill="var(--accent)" />
+
+      <rect x="448" y="18" width="204" height="118" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+      <text x="550" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">3. DRAFT (Synthesis)</text>
+      <rect x="460" y="48" width="180" height="32" rx="6" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="550" y="68" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">5. 3 parallel deep sections (3 LLM)</text>
+      <rect x="460" y="88" width="180" height="34" rx="6" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="550" y="109" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">6. Executive overview (1 LLM)</text>
+
+      <line x1="652" y1="77" x2="672" y2="77" stroke="var(--accent)" stroke-width="2" />
+      <polygon points="674,77 667,72 667,82" fill="var(--accent)" />
+
+      <rect x="676" y="18" width="172" height="118" rx="10" fill="var(--accent)" />
+      <text x="762" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent-foreground)">4. LOAD (Persist)</text>
+      <rect x="688" y="48" width="148" height="32" rx="6" fill="var(--surface)" opacity="0.95" />
+      <text x="762" y="68" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">7. Org &amp; meta tree (Code)</text>
+      <rect x="688" y="88" width="148" height="34" rx="6" fill="var(--surface)" opacity="0.95" />
+      <text x="762" y="109" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--foreground)">8. Versioned DB (HITL)</text>
+    </svg>
+  </div>
+  <div class="agt-bar-list">
+    <div class="agt-bar-row">
+      <span>Evidence Collect (API)</span>
+      <div class="agt-bar-track"><div class="agt-bar-fill" style="width:82%;"></div></div>
+      <span style="text-align:right;color:var(--muted-foreground);">~113s (Code)</span>
+    </div>
+    <div class="agt-bar-row">
+      <span>News Filter (6× parallel)</span>
+      <div class="agt-bar-track"><div class="agt-bar-fill" style="width:24%;"></div></div>
+      <span style="text-align:right;color:var(--muted-foreground);">~31s (46K tok)</span>
+    </div>
+    <div class="agt-bar-row">
+      <span>Drafting (4 LLM calls)</span>
+      <div class="agt-bar-track"><div class="agt-bar-fill" style="width:98%;"></div></div>
+      <span style="text-align:right;color:var(--muted-foreground);">~135s (116K tok)</span>
+    </div>
+    <div class="agt-bar-row">
+      <span>Structuring &amp; DB Load</span>
+      <div class="agt-bar-track"><div class="agt-bar-fill" style="width:2%;"></div></div>
+      <span style="text-align:right;color:var(--muted-foreground);">~0.3s (Code)</span>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 3. Reasoning Models & Tool Calling Sequence
+
+**Tool Calling (Function Calling)** does not grant the LLM direct execution over external APIs. Instead, the model emits a **structured JSON proposal specifying which tool and arguments to call**, and application code executes the call after verifying credentials and permissions.
+
+<HtmlBlock
+  title="Tool Calling Six-Step Sequence Diagram"
+  caption="Reasoning-driven tool selection, parallel tool calls, and deferred tool discovery (tool_search) to preserve context budget"
+>
+  <div class="agt-svg-wrap">
+    <svg viewBox="0 0 800 220" role="img" aria-label="Tool Calling sequence diagram">
+      <rect x="34" y="12" width="160" height="32" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="114" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">App (Agent Runtime)</text>
+      <rect x="320" y="12" width="160" height="32" rx="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6" />
+      <text x="400" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">LLM (Reasoning Model)</text>
+      <rect x="606" y="12" width="160" height="32" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="686" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Tool (External API/DB)</text>
+
+      <line x1="114" y1="44" x2="114" y2="206" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="4,3" />
+      <line x1="400" y1="44" x2="400" y2="206" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="4,3" />
+      <line x1="686" y1="44" x2="686" y2="206" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="4,3" />
+
+      <line x1="114" y1="68" x2="394" y2="68" stroke="var(--accent)" stroke-width="1.8" />
+      <polygon points="396,68 389,63 389,73" fill="var(--accent)" />
+      <text x="255" y="61" text-anchor="middle" font-size="9.5" fill="var(--foreground)">1. User query + Tool JSON Schema</text>
+
+      <line x1="400" y1="100" x2="120" y2="100" stroke="var(--accent)" stroke-width="1.8" />
+      <polygon points="118,100 125,95 125,105" fill="var(--accent)" />
+      <text x="255" y="93" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--accent)">2. tool_call (tool name + args JSON)</text>
+
+      <line x1="114" y1="132" x2="680" y2="132" stroke="var(--muted-foreground)" stroke-width="1.8" />
+      <polygon points="682,132 675,127 675,137" fill="var(--muted-foreground)" />
+      <text x="400" y="125" text-anchor="middle" font-size="9.5" fill="var(--foreground)">3. Execute API (with auth &amp; permission checks)</text>
+
+      <line x1="686" y1="160" x2="120" y2="160" stroke="var(--muted-foreground)" stroke-width="1.8" stroke-dasharray="4,2" />
+      <polygon points="118,160 125,155 125,165" fill="var(--muted-foreground)" />
+      <text x="400" y="153" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">4. Return result payload (financials / filings JSON)</text>
+
+      <line x1="114" y1="190" x2="394" y2="190" stroke="var(--accent)" stroke-width="1.8" />
+      <polygon points="396,190 389,185 389,195" fill="var(--accent)" />
+      <text x="255" y="183" text-anchor="middle" font-size="9.5" fill="var(--foreground)">5. Feed tool output → re-reason or finalize answer</text>
+    </svg>
+  </div>
+</HtmlBlock>
+
+---
+
+## 4. From Prompt Engineering to Context Engineering
+
+Even with million-token context windows, stuffing irrelevant tokens degrades reasoning accuracy. Agent reliability now depends less on phrasing a single prompt and more on **Context Engineering**—controlling precisely what enters and leaves the model's context at every step.
+
+<HtmlBlock
+  title="Four Strategies of Context Engineering (Write · Select · Compress · Isolate)"
+  caption="Synthesized from Anthropic Engineering ('Effective context engineering for AI agents') and LangChain Context Engineering"
+>
+  <div class="agt-grid-4">
+    <div class="agt-card is-accent">
+      <span class="agt-tag">1. Write</span>
+      <h4>Persist Shared State</h4>
+      <p>Store verified facts and intermediate artifacts in files, databases, or shared memory blocks so downstream steps reuse them without redundant calls.</p>
+    </div>
+    <div class="agt-card">
+      <span class="agt-tag">2. Select</span>
+      <h4>Minimal High-Signal Input</h4>
+      <p>Filter candidate pools (e.g., 40 news items) down to goal-relevant records first, and defer loading tool schemas until needed.</p>
+    </div>
+    <div class="agt-card">
+      <span class="agt-tag">3. Compress</span>
+      <h4>Structured Extraction</h4>
+      <p>Extract targeted sections and tables into compact Markdown instead of injecting hundreds of pages of raw XML or PDF text.</p>
+    </div>
+    <div class="agt-card">
+      <span class="agt-tag">4. Isolate</span>
+      <h4>Scoped Sub-Contexts</h4>
+      <p>Split parallel tracks, sub-agents, and procedural rule files (Skills) so competing instructions never bleed across tasks.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+> **Harness Engineering**: As modern agent SDKs handle memory, tool loops, and orchestration primitives out of the box, engineering effort shifts from writing retry loops to designing the **harness**—verification gates, approval boundaries, observability, and context isolation.
+
+---
+
+## 5. Three Non-Negotiable Safeguards for Production Agents
+
+Once an agent can trigger **payments, emails, database writes, or external API calls**, every granted permission is a potential blast radius. Three safeguards belong in every production rollout.
+
+<HtmlBlock
+  title="Three Operational Safeguards (Permissions · Observability · Evaluation)"
+  caption="Unapproved autonomous execution remains the top trust failure mode across consumer and enterprise agent deployments"
+>
+  <div class="agt-grid-3">
+    <div class="agt-card is-accent">
+      <span class="agt-tag">Control &amp; Security</span>
+      <h4>Permissions &amp; HITL Approval</h4>
+      <ul>
+        <li>Require <strong>explicit human approval</strong> before irreversible actions (payments, outbound emails, deletions, DB commits)</li>
+        <li>Apply least-privilege tool scopes and per-user execution sandboxes (VMs/containers)</li>
+      </ul>
+    </div>
+    <div class="agt-card">
+      <span class="agt-tag">Debugging &amp; Cost</span>
+      <h4>Observability</h4>
+      <ul>
+        <li>Record per-step inputs, tool calls, outputs, latency, and tokens (e.g., Langfuse)</li>
+        <li>Trace bad outputs immediately to distinguish <em>retrieval misses</em> from <em>synthesis errors</em></li>
+      </ul>
+    </div>
+    <div class="agt-card">
+      <span class="agt-tag">Quality &amp; Stability</span>
+      <h4>Evaluation</h4>
+      <ul>
+        <li>Run <strong>regression suites</strong> against golden question-answer sets before every prompt or model update</li>
+        <li>Audit citation accuracy, grounding fidelity, and policy violation rates continuously</li>
+      </ul>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## Key Takeaways
+
+Production AI agents succeed by pairing **staged workflows** (where consistency matters) with **disciplined Context Engineering** (`Write · Select · Compress · Isolate`) and **operational safeguards** (least-privilege HITL approvals, full trace observability, and regression evaluations).
+
+> **Sources & Notes**: Generalized from production AI agent engineering work and public technical guides (*Anthropic "Building effective agents"*, *Anthropic "Effective context engineering"*, *LangChain Context Engineering*, *OpenAI Function Calling Guide*, *Langfuse*). All company names, internal account data, and proprietary prompts have been sanitized.

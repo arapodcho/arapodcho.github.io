@@ -10,6 +10,7 @@ import Footer from "@/components/Footer.astro";
 import Pagination from "@/components/Pagination.astro";
 import { getUniqueTags } from "@/utils/getUniqueTags";
 import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getSiteMeta } from "@/utils/i18nSite";
 import { slugifyAll } from "@/utils/slugify";
 import { useTranslations } from "@/i18n";
 import config from "@/config";
@@ -34,10 +35,11 @@ export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
 const { page, tagName } = Astro.props;
 
 const locale = Astro.currentLocale ?? config.site.lang;
+const siteMeta = getSiteMeta(locale);
 const t = useTranslations(locale);
 ---
 
-<Layout title={`${t.pages.tagTitle}: ${tagName} | ${config.site.title}`}>
+<Layout title={`${t.pages.tagTitle}: ${tagName} | ${siteMeta.title}`}>
   <Header />
 
   <Breadcrumb />
