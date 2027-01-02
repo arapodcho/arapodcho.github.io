@@ -1,0 +1,440 @@
+---
+import { getCollection } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import { TAXONOMY } from "@/data/taxonomy";
+import { getSortedPosts } from "@/utils/getSortedPosts";
+import { getPostUrl } from "@/utils/getPostPaths";
+import config from "@/config";
+
+const locale = Astro.currentLocale ?? config.site.lang;
+const allPosts = getSortedPosts(await getCollection("posts"));
+
+const sortGroupPosts = (posts: typeof allPosts) =>
+  [...posts].sort((a, b) => {
+    const aSeries = a.data.series ?? "";
+    const bSeries = b.data.series ?? "";
+    if (aSeries && bSeries) {
+      if (aSeries === bSeries) {
+        return (a.data.seriesOrder ?? 99) - (b.data.seriesOrder ?? 99);
+      }
+      return aSeries.localeCompare(bSeries);
+    }
+    if (aSeries && !bSeries) return -1;
+    if (!aSeries && bSeries) return 1;
+    return b.data.pubDatetime.valueOf() - a.data.pubDatetime.valueOf();
+  });
+
+const domainTree = TAXONOMY.map(cat => {
+  const catPosts = allPosts.filter(
+    p => (p.data.category ?? "practice-notes") === cat.id
+  );
+  const validSubIds = new Set(cat.subcategories.map(s => s.id));
+  const subGroups = cat.subcategories.map(sub => {
+    const subPosts = sortGroupPosts(
+      catPosts.filter(p => p.data.subcategory === sub.id)
+    );
+    return {
+      ...sub,
+      href: getRelativeLocaleUrl(locale, `categories/${cat.id}/${sub.id}`),
+      posts: subPosts.map(post => ({
+        id: post.id,
+        title: post.data.title,
+        href: getPostUrl(post.id, post.filePath, locale),
+      })),
+    };
+  });
+  const uncategorizedPosts = sortGroupPosts(
+    catPosts.filter(
+      p => !p.data.subcategory || !validSubIds.has(p.data.subcategory)
+    )
+  );
+  if (uncategorizedPosts.length > 0) {
+    subGroups.push({
+      id: "general",
+      label: "기타",
+      description: "",
+      href: getRelativeLocaleUrl(locale, `categories/${cat.id}`),
+      posts: uncategorizedPosts.map(post => ({
+        id: post.id,
+        title: post.data.title,
+        href: getPostUrl(post.id, post.filePath, locale),
+      })),
+    });
+  }
+  return {
+    ...cat,
+    href: getRelativeLocaleUrl(locale, `categories/${cat.id}`),
+    totalCount: catPosts.length,
+    subGroups,
+  };
+});
+
+const topicsHref = getRelativeLocaleUrl(locale, "topics");
+const htmlLabHref = getRelativeLocaleUrl(locale, "html");
+---
+
+<div
+  id="hs-backdrop"
+  class="hs-backdrop"
+  aria-hidden="true"
+  transition:persist="hierarchy-sidebar-backdrop"
+>
+</div>
+
+<aside
+  id="hierarchy-sidebar"
+  class="hs-sidebar"
+  aria-label="전체 글 목록 탐색"
+  transition:persist="hierarchy-sidebar"
+>
+  <div class="hs-head">
+    <div class="hs-head-title">
+      <span class="hs-dot" aria-hidden="true"></span>
+      <span>전체 목록</span>
+      <span class="hs-total-badge">{allPosts.length}</span>
+    </div>
+    <div class="hs-head-actions">
+      <button
+        type="button"
+        id="hs-expand-all"
+        class="hs-icon-btn"
+        title="세부 주제 모두 펼치기/접기"
+        aria-label="세부 주제 모두 펼치기 또는 접기"
+        data-expanded="false"
+      >
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="7 8 12 3 17 8"></polyline>
+          <polyline points="7 16 12 21 17 16"></polyline>
+        </svg>
+      </button>
+      <button
+        type="button"
+        id="hs-close-btn"
+        class="hs-icon-btn"
+        title="사이드바 접기"
+        aria-label="사이드바 접기"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="hs-search-wrap">
+    <input
+      id="hs-filter"
+      type="search"
+      class="hs-search-input"
+      placeholder="포스트·주제 빠른 필터..."
+      aria-label="목록 내 포스트 빠른 검색"
+      autocomplete="off"
+    />
+  </div>
+
+  <nav class="hs-tree" aria-label="4대 분야 및 전체 포스트 트리">
+    {
+      domainTree.map(domain => (
+        <details
+          class="hs-domain"
+          data-hs-domain={domain.id}
+          data-hs-text={`${domain.label} ${domain.en}`.toLowerCase()}
+          open
+        >
+          <summary class="hs-domain-summary">
+            <span class="hs-chevron" aria-hidden="true">
+              &#9656;
+            </span>
+            <span class="hs-domain-idx">{domain.index}</span>
+            <span class="hs-domain-label">{domain.shortLabel}</span>
+            <span class="hs-count">{domain.totalCount}</span>
+          </summary>
+
+          <div class="hs-sub-list">
+            {domain.subGroups.map(sub => (
+              <details
+                class="hs-sub"
+                data-hs-sub={sub.id}
+                data-hs-sub-href={sub.href}
+                data-hs-text={sub.label.toLowerCase()}
+              >
+                <summary class="hs-sub-summary">
+                  <span class="hs-chevron hs-chevron-sm" aria-hidden="true">
+                    &#9656;
+                  </span>
+                  <span class="hs-sub-label">{sub.label}</span>
+                  <span class="hs-count hs-count-sm">{sub.posts.length}</span>
+                </summary>
+
+                <ul class="hs-post-list">
+                  {sub.posts.map(post => (
+                    <li
+                      class="hs-post-item"
+                      data-hs-text={post.title.toLowerCase()}
+                    >
+                      <a
+                        href={post.href}
+                        class="hs-post-link"
+                        data-hs-href={post.href}
+                        title={post.title}
+                      >
+                        <span class="hs-post-bullet" aria-hidden="true"></span>
+                        <span class="hs-post-title">{post.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
+        </details>
+      ))
+    }
+    <p id="hs-empty" class="hs-empty" hidden>일치하는 포스트가 없습니다.</p>
+  </nav>
+
+  <div class="hs-foot">
+    <a href={topicsHref} class="hs-foot-link">전체 목록 보기 &rarr;</a>
+    <a href={htmlLabHref} class="hs-foot-link">HTML Lab</a>
+  </div>
+</aside>
+
+<script is:inline data-astro-rerun>
+  (function () {
+    const STORAGE_KEY = "blog-sidebar-collapsed";
+    const DESKTOP_BP = 1280;
+
+    function normalizePath(path) {
+      if (!path) return "/";
+      const clean = path.split("?")[0].split("#")[0];
+      return clean.endsWith("/") && clean !== "/" ? clean.slice(0, -1) : clean;
+    }
+
+    function isDesktop() {
+      return window.innerWidth >= DESKTOP_BP;
+    }
+
+    function syncActiveState() {
+      const sidebar = document.getElementById("hierarchy-sidebar");
+      if (!sidebar) return;
+
+      const current = normalizePath(window.location.pathname);
+      let matchedLink = null;
+
+      sidebar.querySelectorAll(".hs-post-link").forEach(link => {
+        const href = normalizePath(link.getAttribute("data-hs-href") || "");
+        const active = href === current;
+        link.classList.toggle("is-active", active);
+        if (active) {
+          link.setAttribute("aria-current", "page");
+          matchedLink = link;
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      });
+
+      if (matchedLink) {
+        const subDetails = matchedLink.closest("details.hs-sub");
+        const domDetails = matchedLink.closest("details.hs-domain");
+        if (domDetails) domDetails.open = true;
+        if (subDetails) subDetails.open = true;
+        requestAnimationFrame(() => {
+          matchedLink.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        });
+      } else {
+        // If on a category or subcategory page, open that matching branch
+        sidebar.querySelectorAll("details.hs-sub").forEach(sub => {
+          const subHref = normalizePath(
+            sub.getAttribute("data-hs-sub-href") || ""
+          );
+          if (subHref === current) {
+            sub.open = true;
+            const dom = sub.closest("details.hs-domain");
+            if (dom) dom.open = true;
+          }
+        });
+      }
+    }
+
+    function toggleSidebar() {
+      const root = document.documentElement;
+      if (isDesktop()) {
+        const nextCollapsed = !root.classList.contains("sidebar-collapsed");
+        root.classList.toggle("sidebar-collapsed", nextCollapsed);
+        try {
+          localStorage.setItem(STORAGE_KEY, nextCollapsed ? "1" : "0");
+        } catch {}
+      } else {
+        root.classList.toggle("sidebar-mobile-open");
+      }
+      updateToggleAria();
+    }
+
+    function closeSidebar() {
+      const root = document.documentElement;
+      if (isDesktop()) {
+        root.classList.add("sidebar-collapsed");
+        try {
+          localStorage.setItem(STORAGE_KEY, "1");
+        } catch {}
+      } else {
+        root.classList.remove("sidebar-mobile-open");
+      }
+      updateToggleAria();
+    }
+
+    function updateToggleAria() {
+      const btn = document.getElementById("sidebar-toggle-btn");
+      if (!btn) return;
+      const root = document.documentElement;
+      const isOpen = isDesktop()
+        ? !root.classList.contains("sidebar-collapsed")
+        : root.classList.contains("sidebar-mobile-open");
+      btn.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    function bindSidebarControls() {
+      const sidebar = document.getElementById("hierarchy-sidebar");
+      const backdrop = document.getElementById("hs-backdrop");
+      const toggleBtn = document.getElementById("sidebar-toggle-btn");
+      const closeBtn = document.getElementById("hs-close-btn");
+      const expandAllBtn = document.getElementById("hs-expand-all");
+      const filterInput = document.getElementById("hs-filter");
+      const emptyMsg = document.getElementById("hs-empty");
+
+      if (toggleBtn && toggleBtn.dataset.hsBound !== "true") {
+        toggleBtn.dataset.hsBound = "true";
+        toggleBtn.addEventListener("click", toggleSidebar);
+      }
+
+      if (closeBtn && closeBtn.dataset.hsBound !== "true") {
+        closeBtn.dataset.hsBound = "true";
+        closeBtn.addEventListener("click", closeSidebar);
+      }
+
+      if (backdrop && backdrop.dataset.hsBound !== "true") {
+        backdrop.dataset.hsBound = "true";
+        backdrop.addEventListener("click", () => {
+          document.documentElement.classList.remove("sidebar-mobile-open");
+          updateToggleAria();
+        });
+      }
+
+      if (expandAllBtn && expandAllBtn.dataset.hsBound !== "true" && sidebar) {
+        expandAllBtn.dataset.hsBound = "true";
+        expandAllBtn.addEventListener("click", () => {
+          const expanded = expandAllBtn.dataset.expanded === "true";
+          const next = !expanded;
+          expandAllBtn.dataset.expanded = String(next);
+          sidebar.querySelectorAll("details.hs-domain").forEach(d => {
+            d.open = true;
+          });
+          sidebar.querySelectorAll("details.hs-sub").forEach(s => {
+            s.open = next;
+          });
+        });
+      }
+
+      if (filterInput && filterInput.dataset.hsBound !== "true" && sidebar) {
+        filterInput.dataset.hsBound = "true";
+        filterInput.addEventListener("input", () => {
+          const q = filterInput.value.trim().toLowerCase();
+          let anyMatch = false;
+
+          sidebar.querySelectorAll("details.hs-domain").forEach(dom => {
+            const domText = dom.getAttribute("data-hs-text") || "";
+            const domMatches = q && domText.includes(q);
+            let domHasVisible = false;
+
+            dom.querySelectorAll("details.hs-sub").forEach(sub => {
+              const subText = sub.getAttribute("data-hs-text") || "";
+              const subMatches = q && subText.includes(q);
+              let subHasVisible = false;
+
+              sub.querySelectorAll(".hs-post-item").forEach(item => {
+                const postText = item.getAttribute("data-hs-text") || "";
+                const show =
+                  !q || domMatches || subMatches || postText.includes(q);
+                item.hidden = !show;
+                if (show) subHasVisible = true;
+              });
+
+              sub.hidden = !subHasVisible;
+              if (q && subHasVisible) sub.open = true;
+              if (subHasVisible) domHasVisible = true;
+            });
+
+            dom.hidden = !domHasVisible;
+            if (q && domHasVisible) dom.open = true;
+            if (domHasVisible) anyMatch = true;
+          });
+
+          if (emptyMsg) emptyMsg.hidden = anyMatch || !q;
+        });
+      }
+
+      if (sidebar && sidebar.dataset.hsLinkBound !== "true") {
+        sidebar.dataset.hsLinkBound = "true";
+        sidebar.addEventListener("click", e => {
+          const target = e.target;
+          if (target instanceof Element && target.closest("a")) {
+            if (!isDesktop()) {
+              document.documentElement.classList.remove("sidebar-mobile-open");
+              updateToggleAria();
+            }
+          }
+        });
+      }
+
+      if (!window.__hsKeyBound) {
+        window.__hsKeyBound = true;
+        document.addEventListener("keydown", e => {
+          if (
+            e.key === "Escape" &&
+            document.documentElement.classList.contains("sidebar-mobile-open")
+          ) {
+            document.documentElement.classList.remove("sidebar-mobile-open");
+            updateToggleAria();
+          }
+        });
+      }
+
+      syncActiveState();
+      updateToggleAria();
+    }
+
+    bindSidebarControls();
+    if (!window.__hsPageLoadBound) {
+      window.__hsPageLoadBound = true;
+      document.addEventListener("astro:page-load", bindSidebarControls);
+      document.addEventListener("astro:after-swap", () => {
+        try {
+          if (localStorage.getItem(STORAGE_KEY) === "1") {
+            document.documentElement.classList.add("sidebar-collapsed");
+          }
+        } catch {}
+      });
+    }
+  })();
+</script>

@@ -246,6 +246,7 @@ const referencedHtmlPages = new Set();
 const seriesRegistry = new Map();
 const seenTitles = new Map();
 const seenDescriptions = new Map();
+const subcategoryCounts = new Map();
 const postFiles = walkFiles(POSTS_DIR, name => /\.(md|mdx)$/i.test(name));
 
 for (const filePath of postFiles) {
@@ -308,19 +309,26 @@ for (const filePath of postFiles) {
 
   if (taxonomyMap.size > 0) {
     if (!fm.category) {
-      warnings.push(
-        `${relPath}: Missing \`category\` field (defaults to "practice-notes"). Choose one of: ${[...taxonomyMap.keys()].join(", ")}.`
+      errors.push(
+        `${relPath}: Missing required \`category\` field. Choose one of: ${[...taxonomyMap.keys()].join(", ")}.`
       );
     } else if (!taxonomyMap.has(fm.category)) {
       errors.push(
         `${relPath}: Invalid \`category: "${fm.category}"\`. Must be one of: ${[...taxonomyMap.keys()].join(", ")}.`
       );
-    } else if (fm.subcategory) {
+    } else if (!fm.subcategory) {
+      errors.push(
+        `${relPath}: Missing required \`subcategory\` field for category "${fm.category}". Valid options: ${[...taxonomyMap.get(fm.category)].join(", ")}.`
+      );
+    } else {
       const validSubs = taxonomyMap.get(fm.category);
       if (!validSubs.has(fm.subcategory)) {
         errors.push(
           `${relPath}: Invalid \`subcategory: "${fm.subcategory}"\` for category "${fm.category}". Valid options: ${[...validSubs].join(", ")} (or add it to src/data/taxonomy.ts).`
         );
+      } else {
+        const subKey = `${fm.category}/${fm.subcategory}`;
+        subcategoryCounts.set(subKey, (subcategoryCounts.get(subKey) ?? 0) + 1);
       }
     }
   }
@@ -387,6 +395,15 @@ for (const filePath of postFiles) {
 
   if (/\.mdx$/i.test(filePath)) {
     checkCssContrast(relPath, raw);
+  }
+}
+
+// 4.5. Check subcategory density so the left sidebar and /topics/ stay scannable as posts grow
+for (const [subKey, count] of subcategoryCounts.entries()) {
+  if (count > 12) {
+    warnings.push(
+      `taxonomy (${subKey}): ${count} posts in one subcategory (>12). Consider splitting or adding a new subcategory in src/data/taxonomy.ts to keep the left sidebar scannable.`
+    );
   }
 }
 

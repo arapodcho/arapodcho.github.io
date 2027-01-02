@@ -65,7 +65,11 @@ Every post belongs to one of **4 domains (`category`)** and a **subcategory (`su
 
 - **Mandatory authoring step (Before & After writing)**:
   1. **Before writing**: Confirm one of the 4 `category` values above (or follow the assignment in `.agents/skills/publish-html-post/resources/content-roadmap.md`).
-  2. **After drafting / before publishing**: Recommend or confirm the exact `subcategory` (and `series` / `seriesOrder` when part of a multi-part guide) with the user. If no existing subcategory fits, propose adding a new one to `src/data/taxonomy.ts`.
+  2. **After drafting / before publishing**: Confirm the exact `subcategory` (and `series` / `seriesOrder` when part of a multi-part guide) with the user. Both `category` and `subcategory` are **strictly required** by `npm run verify` so the left navigation panel (`src/components/HierarchySidebar.astro`), `/topics/`, and `/categories/` stay automatically synchronized without orphaned posts.
+- **Left Panel & Navigation Scaling Rules (`src/components/HierarchySidebar.astro`)**:
+  - **Uniform item display**: The left panel organizes posts strictly by `category → subcategory → post` with uniform bullets (never prepend raw cross-subcategory `#N` `seriesOrder` numbers in the sidebar; series ordering badges belong exclusively in `SeriesNav.astro`).
+  - **Deterministic sorting**: Inside each subcategory, series posts are grouped together in ascending `seriesOrder` first, followed by standalone posts sorted by `pubDatetime` descending.
+  - **Subcategory scaling threshold**: When a single subcategory grows past ~10–12 posts or a distinct new topic cluster emerges, split it or add a new subcategory in `src/data/taxonomy.ts` and update affected posts' `subcategory` frontmatter so the left panel stays clean and scannable.
 
 ## 2.7. Unified Tone, Visual-Guide Format, Writing DO/DON'T & Privacy Rules
 

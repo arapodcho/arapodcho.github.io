@@ -15,12 +15,13 @@ For the 18-post HITL lecture-material migration queue, consult [content-roadmap.
 
 ## Step 1: Select Domain (`category`), Subcategory, Series & Mode
 
-1. **Confirm Domain (`category`) & Subcategory (`subcategory`) before writing**:
+1. **Confirm Domain (`category`) & Subcategory (`subcategory`) before writing (Both Strictly Required)**:
    Pick from the canonical 4-domain × 15-subcategory hierarchy in `src/data/taxonomy.ts`:
    - `healthcare` (의료 산업 · 병원 IT & 규제): `industry-biz`, `hospital-it-data`, `devices-regulation`
    - `medical-ai` (의료 AI & 병원 AX): `vision-deep-learning`, `clinical-ai-cases`, `medical-llm-basics`, `hospital-ax`
    - `tech-dev` (기술 및 개발): `llm-foundations`, `rag-knowledge`, `agent-protocols`, `computer-vision`, `software-dev`
    - `practice-notes` (실무 가이드 · 커리어 & 레퍼런스): `dev-career`, `glossary-refs`, `insights`
+   - Both `category` and `subcategory` are enforced by `verify:content` so the persistent left panel (`HierarchySidebar.astro`), `/topics/`, and `/categories/` automatically place every new post cleanly without orphans. If any subcategory grows past ~10–12 posts, propose splitting or adding a new subcategory in `src/data/taxonomy.ts`.
 
 2. **Decide whether to split into a series**:
    - If the topic exceeds ~10–12 minutes of reading or covers 3+ distinct conceptual pillars, split it into multiple linked posts.

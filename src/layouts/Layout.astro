@@ -7,6 +7,7 @@ import config from "@/config";
 import "@/styles/global.css";
 import CustomHead from "@/custom/Head.astro";
 import CustomBodyEnd from "@/custom/BodyEnd.astro";
+import HierarchySidebar from "@/components/HierarchySidebar.astro";
 
 type Props = {
   title?: string;
@@ -132,6 +133,9 @@ const rssHref = getAssetPath("rss.xml");
         const root = document.firstElementChild;
         root?.setAttribute("data-theme", theme);
         root?.classList.toggle("dark", theme === "dark");
+        if (localStorage.getItem("blog-sidebar-collapsed") === "1") {
+          root?.classList.add("sidebar-collapsed");
+        }
         // Expose value so theme.ts can skip re-detection.
         window.__theme = { value: theme };
       })();
@@ -144,6 +148,7 @@ const rssHref = getAssetPath("rss.xml");
   <body
     class="bg-background font-app text-foreground selection:bg-accent/75 selection:text-accent-foreground flex min-h-svh flex-col"
   >
+    <HierarchySidebar />
     <slot />
     <script>
       import "@/scripts/theme";
