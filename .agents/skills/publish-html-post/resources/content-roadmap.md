@@ -73,7 +73,13 @@
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 고수의 특강/20250628_메스를 든 인공지능_3_1_의료AI 현황 및 사례.pptx`, `reference/강의자료/사외 강의/KHF2026_오픈세미나_의료AI트렌드 및 병원AX사례 (최종).pdf` (P03~P08), `reference/강의자료/사내 강의/2026년 의료사업 노하우/2권_의료기기·의료기술과_의료AI.docx` (2장)
   - **계획 그래픽**: ① 의료 AI 발전 6단계 타임라인(규칙형→ML→DL→GAN→특화 LLM→에이전트/AX) ② 분야별 상용화 사례 매트릭스 ③ 국내 주요 상장사 매출·영업이익 구조 비교 시각화(SVG 막대) ④ 수가 진입·구독형 수익화 인사이트
 
-- [x] **#09 (`seriesOrder: 4`)** · `hospital-ax-medical-os-and-agents`
+- [x] **#09 (`seriesOrder: 4`)** · `medical-llm-easy-guide`
+  - **제목**: 비전공자·의료인을 위한 쉬운 LLM 입문: '파리에 가다'로 이해하는 언어 모델·RAG·추론·MCP
+  - **분류**: `medical-ai` / `medical-llm-basics` · **모드**: `html-hybrid` (`.mdx`)
+  - **근거 자료**: `reference/강의자료/사내 강의/2025년 고수의 특강/20250524_메스를 든 인공지능_2_Vision and Language Model.pptx` (S24~S33), `reference/강의자료/사내 강의/2025년 담당교육 1/01_LLM 기술 키워드_20250404.pptx` (S03~S06)
+  - **계획 그래픽**: ① 다음 단어 확률 예측 도해 ② '나는 프랑스 파리에 가서, 날아다니는 파리를 잡았다' 인터랙티브 Self-Attention 체험기 ③ Multi-Head 4시선 카드 ④ 의대생 3단계 학습 비유 + Pretraining/Finetuning 도해 ⑤ 오픈북 RAG 흐름도 SVG ⑥ 일반 vs 추론(사과 10개) 비교 도해 ⑦ 멀티모달 & API 열쇠 vs MCP USB-C 허브 도해
+
+- [x] **#10 (`seriesOrder: 5`)** · `hospital-ax-medical-os-and-agents`
   - **제목**: 진단 AI에서 병원 AX로: 메디컬 OS, 글로벌 플랫폼(Claude·GPT), KOSTOM RAG & FHIR MCP
   - **분류**: `medical-ai` / `hospital-ax` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사외 강의/KHF2026_오픈세미나_의료AI트렌드 및 병원AX사례 (최종).pdf` (P09~P15), `reference/강의자료/사내 강의/2026년 의료사업 노하우/5권_고객니즈와_KT사업기회.docx` (1장 위주, 일반화)
@@ -84,55 +90,55 @@
 
 ## 시리즈 3: LLM 아키텍처와 추론 모델 완전 정복 (`series: "llm-foundations-guide"`, 3편)
 
-`category: "llm-agents"`
+`category: "tech-dev"`
 
-- [x] **#10 (`seriesOrder: 1`)** · `llm-transformer-and-gpt-evolution`
+- [x] **#11 (`seriesOrder: 1`)** · `llm-transformer-and-gpt-evolution`
   - **제목**: LLM 핵심 원리: Word2Vec·RNN에서 Transformer와 Decoder-Only GPT의 진화까지
-  - **분류**: `llm-agents` / `llm-foundations` · **모드**: `html-hybrid` (`.mdx`)
+  - **분류**: `tech-dev` / `llm-foundations` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 팀교육/02_LLM Model-1 Language Model and Transformer.pptx`, `03_LLM Model-2 GPTx.pptx`, `reference/강의자료/사내 강의/2025년 담당교육 1/00_LLM 개요_20250319.pptx`
   - **계획 그래픽**: ① 언어 모델 진화 타임라인 SVG(Word2Vec→RNN/LSTM→Seq2Seq+Attention→Transformer) ② Embedding & Masked Multi-Head Self-Attention 직관 도식 ③ Encoder-only vs Decoder-only vs Encoder-Decoder 비교 & GPT-1~3.5 핵심 변화 탭
 
-- [x] **#11 (`seriesOrder: 2`)** · `llm-training-alignment-and-optimization`
+- [x] **#12 (`seriesOrder: 2`)** · `llm-training-alignment-and-optimization`
   - **제목**: LLM 학습과 최적화: Pre-training·SFT·RLHF/DPO부터 MoE·MQA·양자화까지
-  - **분류**: `llm-agents` / `llm-foundations` · **모드**: `html-hybrid` (`.mdx`)
+  - **분류**: `tech-dev` / `llm-foundations` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 담당교육 1/01_LLM 기술_20250415.pdf` (P06~P11), `reference/강의자료/사내 강의/2025년 팀교육/04_LLM Model-3 GPT4x and latest research.pptx`
   - **계획 그래픽**: ① Pre-training(CLM) → SFT → RLHF/DPO 정렬 파이프라인 SVG ② 피상적인 정렬 가설·RLHF vs DPO 비교 카드 ③ MoE(Router+Expert)·MQA·Speculative Decoding·Knowledge Distillation 개념도 ④ 양자화(FP32/BF16/FP16/INT8, PTQ vs QAT) 인터랙티브 비교
 
-- [x] **#12 (`seriesOrder: 3`)** · `reasoning-llm-and-deepseek-r1`
+- [x] **#13 (`seriesOrder: 3`)** · `reasoning-llm-and-deepseek-r1`
   - **제목**: 추론 모델(Reasoning LLM)의 원리: Test-Time Compute와 DeepSeek-R1 5단계 학습 해부
-  - **분류**: `llm-agents` / `llm-foundations` · **모드**: `html-hybrid` (`.mdx`)
+  - **분류**: `tech-dev` / `llm-foundations` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 담당교육 1/01_LLM 기술_20250415.pdf` (P12~P20), `reference/강의자료/사내 강의/2025년 팀교육/05_LLM Model-4 Reasoning Model.pptx`
   - **계획 그래픽**: ① Train-Time vs Test-Time Compute 대비 다이어그램 ② Regular LLM vs Reasoning LLM(CoT·Distribution Shift) 비교 ③ DeepSeek-R1 Zero → 5단계(Cold Start → RL → Rejection Sampling → SFT → All-Scenario RL) 인터랙티브 스텝퍼 ④ Distillation & 동적 양자화 요약 카드
 
 ---
 
-## 시리즈 4: 엔터프라이즈 RAG와 실전 AI 에이전트 구축 (`series: "enterprise-agent-guide"`, 4편)
+## 시리즈 4: RAG와 실전 AI 에이전트 구축 (`series: "enterprise-agent-guide"`, 4편)
 
-`category: "llm-agents"`
+`category: "tech-dev"`
 
-- [x] **#13 (`seriesOrder: 1`)** · `enterprise-rag-wiki-graphrag`
-  - **제목**: 엔터프라이즈 지식 검색 아키텍처: Vector RAG·LLM Wiki·GraphRAG 3중 결합
-  - **분류**: `llm-agents` / `rag-knowledge` · **모드**: `html-hybrid` (`.mdx`)
+- [x] **#14 (`seriesOrder: 1`)** · `enterprise-rag-wiki-graphrag`
+  - **제목**: 지식 검색 아키텍처: Vector RAG·LLM Wiki·GraphRAG 3중 결합
+  - **분류**: `tech-dev` / `rag-knowledge` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 학습조직/학습조직_AI Appication_1_20261113.pptx`, `reference/강의자료/사내 강의/2025년 팀교육/01_LLM application.pptx`
   - **계획 그래픽**: ① 챗봇 4유형 비교표 ② 의도 분류 → 지식 검색(Vector DB + LLM Wiki + GraphRAG) → 응답 생성 3단계 아키텍처 SVG ③ 문서 수집·검수 → 청킹·임베딩 → 위키 누적 → 그래프 추출(노드/관계 스키마) 파이프라인 ④ 캐싱·검증·로깅 운영 체크리스트
   - **정제 포인트**: 사내 상품명·내부 라우터 프롬프트 원문은 일반 B2B 엔터프라이즈 지식베이스 설계 패턴으로 일반화
 
-- [x] **#14 (`seriesOrder: 2`)** · `production-ai-agent-and-context-engineering`
+- [x] **#15 (`seriesOrder: 2`)** · `production-ai-agent-and-context-engineering`
   - **제목**: 프로토타입에서 실서비스 AI 에이전트로: 멀티 에이전트·워크플로우·Context Engineering
-  - **분류**: `llm-agents` / `agent-protocols` · **모드**: `html-hybrid` (`.mdx`)
+  - **분류**: `tech-dev` / `agent-protocols` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2026년 학습조직/학습조직_AI Application_2_20261123.pptx` (S01~S17, S20~S27)
   - **계획 그래픽**: ① 자율 멀티 에이전트(프로토타입) vs 단계형 워크플로우(실서비스) 비교 매트릭스 ② 4단계·8노드 근거 기반 리포트 생성 파이프라인 SVG ③ Prompt Engineering → Context Engineering 전환 도식 ④ 실서비스 필수 조건(권한·승인·관측·평가) 체크리스트
   - **정제 포인트**: 내부 기업명·실제 계정계획 데이터는 일반 리서치/B2B 제안 자동화 예시로 일반화
 
-- [x] **#15 (`seriesOrder: 3`)** · `agent-protocol-stack-mcp-skill-a2a`
+- [x] **#16 (`seriesOrder: 3`)** · `agent-protocol-stack-mcp-skill-a2a`
   - **제목**: AI 에이전트 표준 프로토콜 스택: MCP('AI의 USB-C')·SKILL·A2A·AG-UI 완벽 정리
-  - **분류**: `llm-agents` / `agent-protocols` · **모드**: `html-hybrid` (`.mdx`)
+  - **분류**: `tech-dev` / `agent-protocols` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 팀교육/MCP_Model_Context_Protocol_20250512.pptx`, `reference/강의자료/사내 강의/2026년 학습조직/학습조직_AI Application_2_20261123.pptx` (S18~S19, S25)
   - **계획 그래픽**: ① MCP Host-Client-Server 구조 및 초기화 시퀀스 SVG ② MCP Context 3요소(Tools·Resources·Prompts) 인터랙티브 카드 ③ MCP vs SKILL 폴더 구조 비교 ④ 에이전트 프로토콜 스택 레이어(MCP · A2A · AG-UI)
 
-- [x] **#16 (`seriesOrder: 4`)** · `nocode-ai-agent-langflow-crewai`
+- [x] **#17 (`seriesOrder: 4`)** · `nocode-ai-agent-langflow-crewai`
   - **제목**: 노코드 AI 에이전트 개발 실전: LangFlow(RAG·MCP)와 CrewAI Studio(멀티 에이전트)
-  - **분류**: `llm-agents` / `agent-protocols` · **모드**: `html-hybrid` (`.mdx`)
+  - **분류**: `tech-dev` / `agent-protocols` · **모드**: `html-hybrid` (`.mdx`)
   - **근거 자료**: `reference/강의자료/사내 강의/2025년 담당교육 1/02_AI_Agent_Dev_Framework_LangFlow_20251126.pptx`, `03_AI_Agent_Dev_Framework_CrewAIStudio_20251126.pptx`
   - **계획 그래픽**: ① LangFlow vs CrewAI Studio 선택 기준 비교 카드 ② LangFlow RAG + Tool + MCP 연결 흐름 SVG ③ CrewAI 멀티 에이전트(입력 파서→검색→액션→결과 작성) 파이프라인 ④ 실전 배포·스케줄링 체크리스트
   - **정제 포인트**: API 키·개인 계정 캡처 텍스트 등은 제외하고 범용 아키텍처·설정 흐름만 정리

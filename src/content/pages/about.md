@@ -18,8 +18,8 @@ description: "의료와 공학의 경계에서 의료 산업·병원 IT·규제,
 ## 4대 콘텐츠 트랙
 
 1. **01 · 의료 산업 · 병원 IT & 규제 (`HEALTHCARE & IT`)**: 의료전달체계, 병원 고객·구매 구조, HIS·EMR·PACS·디지털병리, HL7 FHIR·DICOM·SNOMED CT·LOINC, 디지털의료제품법과 수가·보안 이슈를 다룹니다.
-2. **02 · 의료 AI & 병원 AX (`MEDICAL AI & AX`)**: 의료영상 딥러닝 원리·개발 노하우, 임상 진단 보조 AI 상용화 사례와 비즈니스 모델, 그리고 병원 AX 전환과 메디컬 에이전트 사례를 정리합니다.
-3. **03 · LLM & AI 에이전트 (`LLM & AGENTS`)**: Transformer·GPT·추론 모델(Reasoning LLM), 엔터프라이즈 Vector RAG·LLM Wiki·GraphRAG, 에이전트 프로토콜(MCP·SKILL·A2A·AG-UI)과 노코드 도구를 해설합니다.
+2. **02 · 의료 AI & 병원 AX (`MEDICAL AI & AX`)**: 의료영상 딥러닝 원리·개발 노하우, 임상 진단 보조 AI 상용화 사례, 비전공자·의료인을 위한 쉬운 LLM 입문, 그리고 병원 AX 전환과 메디컬 에이전트 사례를 정리합니다.
+3. **03 · 기술 및 개발 (`TECH & DEVELOPMENT`)**: Transformer·GPT·추론 모델(Reasoning LLM), Vector RAG·LLM Wiki·GraphRAG, 에이전트 프로토콜(MCP·SKILL·A2A·AG-UI)과 노코드 도구, 소프트웨어 개발 아키텍처 등 보편적이고 심층적인 기술 주제를 해설합니다.
 4. **04 · 실무 가이드 · 커리어 & 레퍼런스 (`PRACTICE & NOTES`)**: 개발 환경·데이터 전략·커리어 Q&A, 의료 IT·규제·AI 용어집 및 주요 기관 레퍼런스를 제공합니다.
 
 ## 이 블로그의 작성 원칙

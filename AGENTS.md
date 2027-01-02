@@ -32,7 +32,7 @@ author: "arapodcho"                           # optional (defaults to site.autho
 featured: false                               # optional (boolean)
 draft: false                                  # optional (boolean)
 tags: ["healthcare", "fhir"]                  # optional (defaults to ["others"])
-category: "healthcare"                        # required: "healthcare" | "medical-ai" | "llm-agents" | "practice-notes"
+category: "healthcare"                        # required: "healthcare" | "medical-ai" | "tech-dev" | "practice-notes"
 subcategory: "hospital-it-data"               # recommended: subcategory id from src/data/taxonomy.ts
 # --- Unified Visual-Guide & Series Harness ---
 summary:                                      # strongly recommended (3-4 bullet takeaways rendered in SummaryBox)
@@ -54,13 +54,13 @@ hideToc: false                                # optional (boolean)
 
 ## 2.5. Canonical 2-Level Category & Hierarchy Workflow (`src/data/taxonomy.ts`)
 
-Every post belongs to one of **4 domains (`category`)** and a **subcategory (`subcategory`)** defined in `src/data/taxonomy.ts` (12 subcategories total):
+Every post belongs to one of **4 domains (`category`)** and a **subcategory (`subcategory`)** defined in `src/data/taxonomy.ts` (14 subcategories total):
 
 | `category` | 분야명 (Display Title) | `subcategory` IDs |
 | :--- | :--- | :--- |
 | `healthcare` | 의료 산업 · 병원 IT & 규제 (`HEALTHCARE & IT`) | `industry-biz`, `hospital-it-data`, `devices-regulation` |
-| `medical-ai` | 의료 AI & 병원 AX (`MEDICAL AI & AX`) | `vision-deep-learning`, `clinical-ai-cases`, `hospital-ax` |
-| `llm-agents` | LLM & AI 에이전트 (`LLM & AGENTS`) | `llm-foundations`, `rag-knowledge`, `agent-protocols` |
+| `medical-ai` | 의료 AI & 병원 AX (`MEDICAL AI & AX`) | `vision-deep-learning`, `clinical-ai-cases`, `medical-llm-basics`, `hospital-ax` |
+| `tech-dev` | 기술 및 개발 (`TECH & DEVELOPMENT`) | `llm-foundations`, `rag-knowledge`, `agent-protocols`, `software-dev` |
 | `practice-notes` | 실무 가이드 · 커리어 & 레퍼런스 (`PRACTICE & NOTES`) | `dev-career`, `glossary-refs`, `insights` |
 
 - **Mandatory authoring step (Before & After writing)**:

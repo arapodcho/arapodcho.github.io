@@ -6,7 +6,7 @@ export default defineAstroPaperConfig({
     url: "https://arapodcho.github.io/",
     title: "MedTech & AI Field Notes",
     description:
-      "의료 산업·병원 IT·규제, 의료 AI·병원 AX, LLM·AI 에이전트 실무 지식을 시각적 안내문과 인터랙티브 리포트로 정리하는 기술 블로그",
+      "의료 산업·병원 IT·규제, 의료 AI·병원 AX, 기술 및 개발(LLM·AI 에이전트·엔지니어링) 실무 지식을 시각적 안내문과 인터랙티브 리포트로 정리하는 기술 블로그",
     author: "arapodcho",
     ogImage: "default-og.jpg",
     lang: "ko",

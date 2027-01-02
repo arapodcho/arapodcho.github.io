@@ -1,7 +1,7 @@
 export type CategoryId =
   | "healthcare"
   | "medical-ai"
-  | "llm-agents"
+  | "tech-dev"
   | "practice-notes";
 
 export interface SubcategoryDef {
@@ -72,6 +72,12 @@ export const TAXONOMY: readonly CategoryDef[] = [
           "X-ray·초음파·생체신호 진단 보조, 화질 개선, 국내외 의료 AI 비즈니스 모델",
       },
       {
+        id: "medical-llm-basics",
+        label: "의료인을 위한 쉬운 LLM 입문",
+        description:
+          "비전공자·의료진이 직관적으로 이해하는 LLM 원리(파리 예시), 학습·RAG·추론·멀티모달·MCP",
+      },
+      {
         id: "hospital-ax",
         label: "병원 AX & 메디컬 에이전트",
         description:
@@ -80,31 +86,37 @@ export const TAXONOMY: readonly CategoryDef[] = [
     ],
   },
   {
-    id: "llm-agents",
+    id: "tech-dev",
     index: "03",
-    en: "LLM & AGENTS",
-    label: "LLM & AI 에이전트",
-    shortLabel: "LLM·에이전트",
+    en: "TECH & DEVELOPMENT",
+    label: "기술 및 개발",
+    shortLabel: "기술 및 개발",
     description:
-      "LLM 아키텍처와 추론 모델 원리, 엔터프라이즈 RAG·지식 그래프, 실전 AI 에이전트와 프로토콜을 해설합니다.",
+      "LLM 아키텍처와 추론 모델, RAG·지식 그래프, AI 에이전트 프로토콜, 소프트웨어 엔지니어링 등 심층 기술 주제를 다룹니다.",
     subcategories: [
       {
         id: "llm-foundations",
-        label: "LLM 원리 & 추론 모델",
+        label: "LLM 아키텍처 & 추론 모델",
         description:
           "Transformer, GPT 진화, SFT·RLHF·DPO, MoE·양자화, 추론 모델(DeepSeek-R1)",
       },
       {
         id: "rag-knowledge",
-        label: "엔터프라이즈 RAG & 지식 그래프",
+        label: "RAG & 지식 그래프",
         description:
           "Vector DB, Hybrid RAG, LLM Wiki, GraphRAG 스키마·구축, 캐싱·검증",
       },
       {
         id: "agent-protocols",
-        label: "에이전트 설계 & MCP·도구",
+        label: "AI 에이전트 & 프로토콜",
         description:
           "멀티 에이전트 vs 워크플로우, Context Engineering, MCP·SKILL·A2A·AG-UI, 노코드 도구",
+      },
+      {
+        id: "software-dev",
+        label: "소프트웨어 개발 & 엔지니어링",
+        description:
+          "보편적인 소프트웨어 아키텍처, 웹·클라우드·DevOps, 개발 생산성 도구 및 기술 심층 노트",
       },
     ],
   },
@@ -141,7 +153,7 @@ export const TAXONOMY: readonly CategoryDef[] = [
 export const CATEGORY_IDS = [
   "healthcare",
   "medical-ai",
-  "llm-agents",
+  "tech-dev",
   "practice-notes",
 ] as const;
 
