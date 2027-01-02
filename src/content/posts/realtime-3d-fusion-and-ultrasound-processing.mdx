@@ -46,19 +46,19 @@ export const img = name =>
 
 <HtmlBlock
   title="실시간 3D CT/MR–초음파 정합(Registration) 6단계 시뮬레이터"
-  caption="단계 버튼 선택 시 초기 정합(15초)부터 정밀 정합 완료(35초)까지 좌표계 동기화 과정 표시됨"
+  caption="단계 버튼 선택 시 각 정합 단계의 실제 장비 화면과 좌표계 동기화 원리 표시됨"
   badge="Interactive"
 >
   <div class="fus-sim" id="fus-reg-sim">
     <style>{`
       .fus-sim {
         display: grid;
-        gap: 0.8rem;
+        gap: 0.85rem;
       }
       .fus-steps {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.4rem;
+        gap: 0.42rem;
       }
       .fus-btn {
         appearance: none;
@@ -66,15 +66,26 @@ export const img = name =>
         background: var(--surface);
         color: var(--foreground);
         border-radius: 0.5rem;
-        padding: 0.4rem 0.78rem;
+        padding: 0.42rem 0.78rem;
         font-size: 0.8rem;
         font-weight: 600;
         cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+      .fus-btn:hover {
+        border-color: var(--accent);
       }
       .fus-btn.is-active {
         background: var(--accent);
         color: var(--accent-foreground);
         border-color: var(--accent);
+      }
+      .fus-panel {
+        display: none;
+        gap: 0.85rem;
+      }
+      .fus-panel.is-active {
+        display: grid;
       }
       .fus-stage {
         border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
@@ -97,94 +108,163 @@ export const img = name =>
       }
       .fus-stage p {
         margin: 0;
-        font-size: 0.83rem;
-        line-height: 1.55;
+        font-size: 0.84rem;
+        line-height: 1.58;
         color: var(--muted-foreground);
-      }
-      .fus-grid-3 {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 0.75rem;
-      }
-      .fus-card {
-        border: 1px solid var(--border);
-        border-radius: 0.75rem;
-        background: var(--surface);
-        padding: 0.9rem 1rem;
-      }
-      .fus-card.is-muted {
-        background: var(--surface-subtle);
-      }
-      .fus-card.is-featured {
-        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
-        border-top: 3px solid var(--accent);
-        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
-      }
-      .fus-card h4 {
-        margin: 0.2rem 0 0.35rem;
-        font-size: 0.94rem;
-        font-weight: 800;
-        color: var(--foreground);
-      }
-      .fus-card p {
-        margin: 0;
-        font-size: 0.82rem;
-        line-height: 1.55;
-        color: var(--muted-foreground);
-      }
-      .fus-media-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: 0.75rem;
       }
       .fus-fig {
         margin: 0;
         border: 1px solid var(--border);
-        border-radius: 0.65rem;
+        border-radius: 0.75rem;
         background: var(--surface);
-        padding: 0.55rem;
+        padding: 0.65rem;
         text-align: center;
       }
       .fus-fig img {
         display: block;
         width: 100%;
+        max-width: 680px;
         height: auto;
-        border-radius: 0.45rem;
+        margin: 0 auto;
+        border-radius: 0.5rem;
         background: #0d1117;
         cursor: zoom-in;
       }
       .fus-fig.is-light img {
         background: #ffffff;
+        padding: 0.45rem;
       }
       .fus-fig figcaption {
-        margin-top: 0.45rem;
-        font-size: 0.76rem;
-        line-height: 1.45;
+        margin-top: 0.55rem;
+        font-size: 0.8rem;
+        line-height: 1.48;
+        color: var(--muted-foreground);
+      }
+      .fus-fig-pair {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 0.8rem;
+      }
+      .fus-fig-pair .fus-fig img {
+        max-width: 100%;
+      }
+      .fus-step-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .fus-nav-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.36rem 0.75rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .fus-nav-btn:hover:not(:disabled) {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .fus-nav-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .fus-step-counter {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
         color: var(--muted-foreground);
       }
     `}</style>
-    <div class="fus-steps" role="tablist" aria-label="3D 정합 단계 선택">
-      <button type="button" class="fus-btn is-active" data-st="0">1. DICOM 볼륨 로드</button>
-      <button type="button" class="fus-btn" data-st="1">2. 기준 위치 프로브 배치</button>
+
+    <div class="fus-steps" role="tablist" aria-label="3D 정합 6단계 선택">
+      <button type="button" class="fus-btn is-active" data-st="0">1. DICOM 로드</button>
+      <button type="button" class="fus-btn" data-st="1">2. 명치 프로브 배치</button>
       <button type="button" class="fus-btn" data-st="2">3. 초기 정합 (15초)</button>
-      <button type="button" class="fus-btn" data-st="3">4. 해부학 랜드마크 지정</button>
+      <button type="button" class="fus-btn" data-st="3">4. 간 하단 랜드마크</button>
       <button type="button" class="fus-btn" data-st="4">5. 정밀 오차 보정</button>
-      <button type="button" class="fus-btn" data-st="5">6. 실시간 연동 완료 (35초)</button>
+      <button type="button" class="fus-btn" data-st="5">6. 최종 정합 (35초)</button>
     </div>
-    <div class="fus-stage" id="fus-stage-out" aria-live="polite">
-      <div class="fus-meta">STEP 01 · 볼륨 준비</div>
-      <div class="fus-title">3D CT / MR DICOM 데이터 로드 및 3축 재구성</div>
-      <p>사전 촬영한 환자의 CT/MR DICOM 슬라이스를 3차원 볼륨 메모리에 적재하고, 임의 단면(MPR)을 고속 슬라이싱할 준비를 마칩니다.</p>
+
+    <div class="fus-panel is-active" data-st-panel="0">
+      <div class="fus-stage">
+        <div class="fus-meta">STEP 01 · Load MR/CT DICOM image</div>
+        <div class="fus-title">3D CT / MR DICOM 데이터 로드 및 볼륨 적재</div>
+        <p>사전 촬영한 환자의 CT/MR DICOM 슬라이스를 3차원 볼륨 메모리에 적재하고, 임의 단면(MPR)을 실시간 슬라이싱할 준비를 마칩니다.</p>
+      </div>
+      <figure class="fus-fig">
+        <img src={img("reg-step-1.png")} alt="1단계: 초음파 장비에 환자 3D MR/CT DICOM 볼륨 데이터를 불러오는 화면" loading="lazy" />
+        <figcaption>1) Load MR/CT DICOM image — 3D 볼륨 데이터 메모리 로딩 진행 상태</figcaption>
+      </figure>
     </div>
-    <div class="fus-media-grid">
+
+    <div class="fus-panel" data-st-panel="1">
+      <div class="fus-stage">
+        <div class="fus-meta">STEP 02 · Position the probe on the solar plexus</div>
+        <div class="fus-title">명치(Solar Plexus) 기준 위치에 프로브 배치</div>
+        <p>환자 명치 부위에 위치 센서가 부착된 초음파 프로브를 수직으로 대어, 전자기 센서 좌표계와 CT/MR 볼륨 좌표계의 초기 기준 축을 정렬합니다.</p>
+      </div>
       <figure class="fus-fig">
-        <img src={img("fusion-initial.png")} alt="초음파 단면과 CT/MR 볼륨 초기 정합 화면" loading="lazy" />
-        <figcaption>초기 정합 단계: 초음파 프로브 위치 센서 기반 CT/MR 단면 정렬 (약 15초)</figcaption>
+        <img src={img("reg-step-2.png")} alt="2단계: 환자 명치(Solar Plexus) 위치에 초음파 프로브를 배치해 기준 단면을 맞추는 화면" loading="lazy" />
+        <figcaption>2) Position the probe on the solar plexus — 프로브 방향과 기준 CT/MR 단면 정렬</figcaption>
       </figure>
+    </div>
+
+    <div class="fus-panel" data-st-panel="2">
+      <div class="fus-stage">
+        <div class="fus-meta">STEP 03 · Initial registration is completed (15 sec)</div>
+        <div class="fus-title">초기 강체 정합(Initial Registration) 완료 — 약 15초</div>
+        <p>프로브 이동과 회전에 맞춰 우측 CT/MR 단면이 실시간으로 동기화되기 시작합니다. 약 15초 만에 1차 좌표 정합이 완료됩니다.</p>
+      </div>
       <figure class="fus-fig">
-        <img src={img("fusion-final.png")} alt="해부학 랜드마크 보정 후 정밀 정합 완료된 초음파-CT/MR 화면" loading="lazy" />
-        <figcaption>최종 정합 완료: 랜드마크 오차 보정 후 실시간 단면 동기화 (약 35초)</figcaption>
+        <img src={img("reg-step-3.png")} alt="3단계: 약 15초 만에 초음파와 CT/MR 단면의 초기 정합이 완료된 화면" loading="lazy" />
+        <figcaption>3) Initial registration is completed (15 sec) — 초음파-CT/MR 실시간 연동 시작</figcaption>
       </figure>
+    </div>
+
+    <div class="fus-panel" data-st-panel="3">
+      <div class="fus-stage">
+        <div class="fus-meta">STEP 04 · Mark the inferior tip of the liver</div>
+        <div class="fus-title">간 하단 끝점(Inferior Tip) 해부학 랜드마크 지정</div>
+        <p>초음파 화면과 CT/MR 화면에서 간 하단 끝점이나 혈관 분기점처럼 뚜렷한 해부학 랜드마크(붉은 점/초록 점)를 대응 지정합니다.</p>
+      </div>
+      <figure class="fus-fig">
+        <img src={img("reg-step-4.png")} alt="4단계: 초음파와 CT/MR 화면에서 간 하단 끝점 랜드마크를 표시하는 화면" loading="lazy" />
+        <figcaption>4) Mark the inferior tip of the liver — 양 모달리티 동일 해부학 기준점 마킹</figcaption>
+      </figure>
+    </div>
+
+    <div class="fus-panel" data-st-panel="4">
+      <div class="fus-stage">
+        <div class="fus-meta">STEP 05 · Refine the registration</div>
+        <div class="fus-title">좌표계 변환 행렬 미세 보정(Refine Registration)</div>
+        <p>환자의 호흡과 자세 차이로 발생한 수 mm 오차를 줄이기 위해 추가 기준점을 반영해 4×4 변환 행렬을 정밀 재계산합니다.</p>
+      </div>
+      <figure class="fus-fig">
+        <img src={img("reg-step-5.png")} alt="5단계: 호흡 및 미세 오차를 보정하기 위해 정합을 정밀 조정하는 화면" loading="lazy" />
+        <figcaption>5) Refine the registration — 혈관·장기 경계 기준 정밀 오차 보정</figcaption>
+      </figure>
+    </div>
+
+    <div class="fus-panel" data-st-panel="5">
+      <div class="fus-stage">
+        <div class="fus-meta">STEP 06 · Final registration is completed (35 sec)</div>
+        <div class="fus-title">최종 정밀 정합 완료 — 약 35초</div>
+        <p>초음파 단면과 CT/MR 단면의 간 경계·혈관 구조가 정확히 일치하며, 종양 타깃과 바늘 경로를 실시간으로 추적하며 고주파 열치료(RFA)·조직검사를 수행합니다.</p>
+      </div>
+      <figure class="fus-fig">
+        <img src={img("reg-step-6.png")} alt="6단계: 약 35초 만에 초음파와 CT/MR 단면의 최종 정밀 정합이 완료된 화면" loading="lazy" />
+        <figcaption>6) Final registration is completed (35 sec) — 초음파·CT/MR 동일 단면 정밀 동기화 완료</figcaption>
+      </figure>
+    </div>
+
+    <div class="fus-step-nav">
+      <button type="button" class="fus-nav-btn" id="fus-prev-btn" disabled>&larr; 이전 단계</button>
+      <span class="fus-step-counter" id="fus-step-counter">STEP 1 / 6</span>
+      <button type="button" class="fus-nav-btn" id="fus-next-btn">다음 단계 &rarr;</button>
     </div>
   </div>
 </HtmlBlock>
@@ -192,28 +272,115 @@ export const img = name =>
 <script is:inline data-astro-rerun set:html={`
   (function () {
     const root = document.getElementById("fus-reg-sim");
-    const out = document.getElementById("fus-stage-out");
-    if (!root || !out || root.dataset.bound === "true") return;
+    if (!root || root.dataset.bound === "true") return;
     root.dataset.bound = "true";
-    const steps = [
-      { meta: "STEP 01 · 볼륨 준비", title: "3D CT / MR DICOM 데이터 로드 및 3축 재구성", desc: "사전 촬영한 환자의 CT/MR DICOM 슬라이스를 3차원 볼륨 메모리에 적재하고, 임의 단면(MPR)을 고속 슬라이싱할 준비를 마칩니다." },
-      { meta: "STEP 02 · 기준 정렬", title: "명치(Solar Plexus) 등 기준 위치에 프로브 배치", desc: "환자 신체의 해부학적 기준점에 초음파 프로브를 수직으로 대어 전자기 위치 센서 좌표계와 CT/MR 볼륨 좌표계의 초기 축을 맞춥니다." },
-      { meta: "STEP 03 · 1차 완료 (약 15초)", title: "초기 강체 변환(Rigid Registration) 완료", desc: "프로브 이동과 회전에 따라 CT/MR 단면이 실시간으로 따라 움직이기 시작합니다. Sweeping 자동 정합 또는 반자동 포인트 정합을 선택할 수 있습니다." },
-      { meta: "STEP 04 · 해부학 기준점", title: "간 하단 끝점(Inferior Tip) 등 랜드마크 표시", desc: "초음파 화면과 CT/MR 화면에서 혈관 분기점·간 경계 같은 명확한 해부학 랜드마크를 1~2곳 지정합니다." },
-      { meta: "STEP 05 · 정밀 보정", title: "좌표계 변환 행렬(4×4 Matrix) 미세 조정", desc: "환자의 호흡·자세 변화로 발생한 수 mm 오차를 최소화하도록 변환 행렬을 재계산(Refine)합니다." },
-      { meta: "STEP 06 · 최종 완료 (약 35초)", title: "실시간 Fusion 화면 및 시술 랜드마크 추적", desc: "초음파 단면과 CT/MR 동일 단면이 동기화되며, 종양 타깃과 바늘 경로를 실시간으로 확인하며 고주파 열치료(RFA)·조직검사를 수행합니다." },
-    ];
-    const btns = root.querySelectorAll(".fus-btn");
-    btns.forEach(function (btn) {
+    const btns = Array.from(root.querySelectorAll(".fus-btn"));
+    const panels = Array.from(root.querySelectorAll("[data-st-panel]"));
+    const prevBtn = document.getElementById("fus-prev-btn");
+    const nextBtn = document.getElementById("fus-next-btn");
+    const counter = document.getElementById("fus-step-counter");
+    let current = 0;
+
+    function showStep(idx) {
+      current = Math.max(0, Math.min(panels.length - 1, idx));
+      btns.forEach(function (b, i) {
+        b.classList.toggle("is-active", i === current);
+      });
+      panels.forEach(function (p, i) {
+        p.classList.toggle("is-active", i === current);
+      });
+      if (prevBtn) prevBtn.disabled = current === 0;
+      if (nextBtn) nextBtn.disabled = current === panels.length - 1;
+      if (counter) counter.textContent = "STEP " + (current + 1) + " / " + panels.length;
+    }
+
+    btns.forEach(function (btn, i) {
+      btn.addEventListener("click", function () { showStep(i); });
+    });
+    if (prevBtn) prevBtn.addEventListener("click", function () { showStep(current - 1); });
+    if (nextBtn) nextBtn.addEventListener("click", function () { showStep(current + 1); });
+  })();
+`} />
+
+---
+
+## 2. 초음파 특화 영상·신호처리 3대 핵심 기법
+
+초음파 시술 보조, 미세 혈관 조영, 장기 자동 계측에서는 **초음파 물리 기반 신호처리**와 **딥러닝 + 전통 영상처리 파이프라인**을 목적에 맞게 결합합니다. 아래에서 기술을 하나씩 선택하면 상세 원리와 실제 장비 영상을 크게 확인할 수 있습니다.
+
+<HtmlBlock
+  title="초음파 특화 영상·신호처리 핵심 기법 탐색기"
+  caption="기술 탭 선택 시 해당 기법의 상세 원리와 실제 장비 영상·모식도 확대 표시됨"
+  badge="Interactive"
+>
+  <div class="fus-sim" id="fus-tech-sim">
+    <div class="fus-steps" role="tablist" aria-label="초음파 영상처리 기술 선택">
+      <button type="button" class="fus-btn is-active" data-tech="0">1. 바늘 강조 (Spatial Compounding + Gabor)</button>
+      <button type="button" class="fus-btn" data-tech="1">2. 조영 증강 초음파 (CEUS 비선형 신호)</button>
+      <button type="button" class="fus-btn" data-tech="2">3. Segmentation → Skeletonization → Landmark</button>
+    </div>
+
+    <div class="fus-panel is-active" data-tech-panel="0">
+      <div class="fus-stage">
+        <div class="fus-meta">시술 보조 · Needle Enhancement</div>
+        <div class="fus-title">Spatial Compounding + Gabor Filter 기반 바늘 강조</div>
+        <p>초음파 빔은 바늘 표면에 수직으로 부딪힐 때 가장 선명하게 반사됩니다. 여러 각도의 빔을 합성(Spatial Compounding)해 반사 신호를 확보한 뒤, 방향성 대역통과 필터인 <strong>Gabor Filter</strong>로 시술 바늘의 직선 성분만 추출·강조합니다. GPU CUDA 병렬 가속으로 실시간 30–60 FPS 시술 중에도 바늘 끝 위치를 또렷하게 추적합니다.</p>
+      </div>
+      <figure class="fus-fig">
+        <img src={img("needlemate-us.png")} alt="초음파 영상에서 Spatial Compounding과 Gabor Filter로 시술 바늘이 밝게 강조된 화면" loading="lazy" />
+        <figcaption>바늘 강조(Needle Enhancement): 조직 깊숙이 삽입된 시술 바늘 경로를 실시간 강조 표시함</figcaption>
+      </figure>
+    </div>
+
+    <div class="fus-panel" data-tech-panel="1">
+      <div class="fus-stage">
+        <div class="fus-meta">혈관·종양 진단 · Contrast-Enhanced Ultrasound (CEUS)</div>
+        <div class="fus-title">미세기포 조영제의 비선형(Nonlinear) 하모닉 신호 분리</div>
+        <p>혈관에 주입한 미세기포 조영제는 일반 조직(선형 반사)과 달리 초음파 압력에 따라 수축·팽창하며 <strong>비선형 하모닉 신호</strong>를 발생시킵니다. Pulse Inversion 등 다중 펄스 기법으로 일반 조직 신호를 상쇄하고 조영제 비선형 신호만 분리하면, 악성 종양 주변의 미세 신생 혈관 분포를 실시간으로 밝게 관찰할 수 있습니다.</p>
+      </div>
+      <div class="fus-fig-pair">
+        <figure class="fus-fig">
+          <img src={img("ceus-vessels.png")} alt="조영 증강 초음파(좌)와 일반 2D 초음파(우) 혈관 시각화 비교 화면" loading="lazy" />
+          <figcaption>CEUS 실제 비교: 좌측 비선형 조영 혈관 분리 영상 vs 우측 일반 2D B-mode 영상</figcaption>
+        </figure>
+        <figure class="fus-fig is-light">
+          <img src={img("ceus-physics.png")} alt="미세기포 조영제의 Linear, Nonlinear, Destruction 초음파 반사 물리 모식도" loading="lazy" />
+          <figcaption>음압 세기에 따른 미세기포 반응(Linear · Nonlinear · Destruction) 물리 원리</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="fus-panel" data-tech-panel="2">
+      <div class="fus-stage">
+        <div class="fus-meta">딥러닝 + 전통 영상처리 결합 · 자동 계측 파이프라인</div>
+        <div class="fus-title">Segmentation → Skeletonization → Landmark 자동 계측</div>
+        <p>자궁 크기·내막 두께·부피 같은 정밀 자동 계측에서는 딥러닝(Multi-label Segmentation)만으로 끝내지 않습니다. 먼저 딥러닝으로 장기·내막 마스크를 분할한 뒤, 전통 영상처리인 <strong>Skeletonization(중심선·골격 추출)</strong>으로 해부학 중심축을 계산하고 <strong>Landmark Regression</strong>으로 길이(L)·높이(H)·너비(W)·내막 두께(Endo. Thick)와 부피(Vol.) 측정점을 정밀 산출합니다. OpenVINO·TensorRT 최적화로 장비 내 1초 이내 추론을 완료합니다.</p>
+      </div>
+      <div class="fus-fig-pair">
+        <figure class="fus-fig">
+          <img src={img("uterus-landmark-1.png")} alt="자궁 시상면 초음파 영상에서 내막 두께(8.2mm), 전체 길이(77.1mm), 길이(55.4mm), 높이(49.2mm) 랜드마크가 자동 계측된 화면" loading="lazy" />
+          <figcaption>시상면(Sagittal) 자동 계측: Skeleton 중심축 기반 내막 두께(8.2mm)·전체 길이(77.1mm)·높이(49.2mm) 산출</figcaption>
+        </figure>
+        <figure class="fus-fig">
+          <img src={img("uterus-landmark-2.png")} alt="자궁 횡단면 초음파 영상에서 너비(57.0mm)와 부피(81.24cm3) 랜드마크가 자동 계측된 화면" loading="lazy" />
+          <figcaption>횡단면(Transverse) 자동 계측: 횡폭(W 57.0mm) 랜드마크 추출 및 3축 종합 부피(81.24 cm³) 계산</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("fus-tech-sim");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const btns = Array.from(root.querySelectorAll("[data-tech]"));
+    const panels = Array.from(root.querySelectorAll("[data-tech-panel]"));
+    btns.forEach(function (btn, i) {
       btn.addEventListener("click", function () {
-        const idx = Number(btn.getAttribute("data-st") || 0);
-        const s = steps[idx];
-        if (!s) return;
-        btns.forEach(function (b) {
-          b.classList.toggle("is-active", b === btn);
-        });
-        out.innerHTML =
-          '<div class="fus-meta">' + s.meta + '</div><div class="fus-title">' + s.title + "</div><p>" + s.desc + "</p>";
+        btns.forEach(function (b, j) { b.classList.toggle("is-active", j === i); });
+        panels.forEach(function (p, j) { p.classList.toggle("is-active", j === i); });
       });
     });
   })();
@@ -221,50 +388,6 @@ export const img = name =>
 
 ---
 
-## 2. 초음파 물리·신호처리 2대 핵심 기술: 바늘 강조 & 조영 증강(CEUS)
-
-초음파 시술과 암 진단에서는 딥러닝 이전에 **초음파 물리 특성과 디지털 신호·영상처리 알고리즘**이 핵심 역할을 합니다.
-
-<HtmlBlock
-  title="초음파 특화 영상·신호처리 핵심 기법 비교"
-  caption="시술 바늘 강조(Spatial Compounding·Gabor Filter), 조영 증강(CEUS 비선형 신호), 딥러닝 후처리 파이프라인 구분"
-  badge="Visual"
->
-  <div class="fus-grid-3">
-    <div class="fus-card">
-      <div class="fus-meta">시술 보조 · 바늘 강조</div>
-      <h4>Spatial Compounding + Gabor Filter</h4>
-      <p>초음파 빔은 수직으로 부딪힐 때 가장 선명하게 반사됩니다. 여러 각도의 빔을 합성(Spatial Compounding)하고, <strong>Gabor Filter</strong>로 원하는 각도의 직선 성분만 추출·강조해 조직 속 바늘을 뚜렷하게 표시합니다(CPU/GPU CUDA 실시간 가속).</p>
-    </div>
-    <div class="fus-card">
-      <div class="fus-meta">혈관·종양 진단 · CEUS</div>
-      <h4>조영제 비선형 하모닉 신호 분리</h4>
-      <p>혈관에 주입한 미세기포 조영제는 일반 조직과 달리 초음파에 <strong>비선형(Nonlinear) 반사 반응</strong>을 보입니다. 이 신호만 선택적으로 추출하면 급성장하는 악성 종양 주변의 신생 혈관 분포를 실시간으로 밝게 관찰할 수 있습니다.</p>
-    </div>
-    <div class="fus-card is-featured">
-      <div class="fus-meta">딥러닝 + 전통 영상처리 결합</div>
-      <h4>Segmentation → Skeletonization → Landmark</h4>
-      <p>3D 자궁 기형 진단이나 자동 계측에서는 딥러닝(Multi-label Segmentation)으로 장기 영역을 먼저 뽑은 뒤, 전통 영상처리(Skeletonization·중심선 추출)와 Landmark Regression을 결합해 OpenVINO·TensorRT로 1초 이내 On-Device 추론을 완성합니다.</p>
-    </div>
-  </div>
-  <div class="fus-media-grid" style="margin-top: 0.85rem;">
-    <figure class="fus-fig">
-      <img src={img("needlemate-us.png")} alt="초음파 영상에서 Spatial Compounding과 Gabor Filter로 시술 바늘이 밝게 강조된 화면" loading="lazy" />
-      <figcaption>바늘 강조(Needle Enhancement): 조직 내 삽입된 바늘 경로 선명화</figcaption>
-    </figure>
-    <figure class="fus-fig">
-      <img src={img("ceus-vessels.png")} alt="조영 증강 초음파(좌)와 일반 2D 초음파(우) 혈관 시각화 비교 화면" loading="lazy" />
-      <figcaption>조영 증강 초음파(CEUS): 좌측 조영 혈관 추출 vs 우측 일반 2D 영상</figcaption>
-    </figure>
-    <figure class="fus-fig is-light">
-      <img src={img("ceus-physics.png")} alt="미세기포 조영제의 Linear, Nonlinear, Destruction 초음파 반사 물리 모식도" loading="lazy" />
-      <figcaption>미세기포 조영제 비선형(Nonlinear) 반사 원리 모식도</figcaption>
-    </figure>
-  </div>
-</HtmlBlock>
-
----
-
 ## 핵심 요약
 
-실시간 의료영상 SW는 **① 3D 좌표계 정합(위치 센서 + MPR 슬라이싱)**, **② 초음파 물리 기반 신호·영상처리(Spatial Compounding · Gabor Filter · 비선형 조영 분리)**, **③ 경량 딥러닝 + 전통 후처리 + CUDA/OpenVINO/TensorRT 가속**이 결합될 때 임상 현장이 요구하는 실시간성과 신뢰도를 충족합니다.
+실시간 의료영상 SW는 **① 3D 좌표계 정합(위치 센서 + MPR 슬라이싱 6단계)**, **② 초음파 물리 기반 신호·영상처리(Spatial Compounding · Gabor Filter · 비선형 조영 분리)**, **③ 경량 딥러닝 + 전통 후처리(Skeletonization · Landmark) + CUDA/OpenVINO/TensorRT 가속**이 결합될 때 임상 현장이 요구하는 실시간성과 신뢰도를 충족합니다.
