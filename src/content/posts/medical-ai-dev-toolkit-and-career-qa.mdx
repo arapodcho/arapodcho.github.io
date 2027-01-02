@@ -41,7 +41,7 @@ export const img = name =>
 
 <HtmlBlock
   title="의료 AI 서비스 실행 환경 결정 트리"
-  caption="현장 보안 규정과 지연시간(Latency) 제약을 먼저 확인한 뒤, 필요한 모델 크기에 맞춰 배포 환경을 고릅니다."
+  caption="현장 보안 규정과 지연시간(Latency) 제약 확인 후 모델 크기에 맞춘 배포 환경 선택"
 >
   <div class="mdt-svg-wrap">
     <style>{`
@@ -72,8 +72,9 @@ export const img = name =>
         padding: 0.92rem 1rem;
       }
       .mdt-card.is-accent {
-        border-color: var(--accent);
-        background: var(--surface);
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
       }
       .mdt-card h4 {
         margin: 0 0 0.42rem;
@@ -246,6 +247,110 @@ export const img = name =>
     </svg>
   </div>
 </HtmlBlock>
+
+<HtmlBlock
+  title="내 프로젝트 실행 환경 추천 위자드"
+  caption="제약 조건 버튼 토글 시 적합한 배포 환경과 추천 추론 엔진 실시간 표시됨"
+>
+  <div class="mdt-wiz" id="mdt-env-wiz">
+    <style>{`
+      .mdt-wiz {
+        display: grid;
+        gap: 0.75rem;
+      }
+      .mdt-wiz-opts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .mdt-wiz-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.85rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mdt-wiz-btn[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .mdt-wiz-res {
+        border: 1.5px solid var(--accent);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.9rem 1.05rem;
+        font-size: 0.84rem;
+        line-height: 1.55;
+        color: var(--foreground);
+      }
+      .mdt-wiz-res p {
+        margin: 0.35rem 0 0;
+        color: var(--muted-foreground);
+      }
+    `}</style>
+    <div class="mdt-wiz-opts" role="group" aria-label="프로젝트 제약 조건 선택">
+      <button type="button" class="mdt-wiz-btn" aria-pressed="true" data-flag="rt">실시간 초저지연 (&lt;50ms) 필수</button>
+      <button type="button" class="mdt-wiz-btn" aria-pressed="true" data-flag="sec">환자 원본 데이터 외부 반출 불가</button>
+      <button type="button" class="mdt-wiz-btn" aria-pressed="false" data-flag="llm">초대형 LLM / 멀티모달 모델 필요</button>
+    </div>
+    <div class="mdt-wiz-res" id="mdt-wiz-res" aria-live="polite">
+      <span class="mdt-tag">추천: On-Device (Edge / 장비 내장)</span>
+      <div><strong>TensorRT · OpenVINO · ONNX Runtime 기반 경량 추론</strong></div>
+      <p>네트워크 지연 없이 실시간(30–60 FPS) 동작하며 환자 데이터가 장비 밖으로 나가지 않아 보안·비용 면에서 유리합니다.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("mdt-env-wiz");
+    const res = document.getElementById("mdt-wiz-res");
+    if (!root || !res || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const btns = root.querySelectorAll(".mdt-wiz-btn");
+    function render() {
+      const state = {};
+      btns.forEach(function (b) {
+        state[b.getAttribute("data-flag")] = b.getAttribute("aria-pressed") === "true";
+      });
+      let tag = "추천: Cloud API (보안 게이트웨이 연동)";
+      let title = "최신 파운데이션 모델·LLM 빠른 검증 및 탄력적 확장";
+      let desc = "초기 GPU 투자 없이 고성능 모델을 즉시 활용하되, 가명·비식별 처리와 보안 심의(CSAP·Zero Data Retention)를 병행합니다.";
+      if (state.rt) {
+        tag = "추천: On-Device (Edge / 장비 내장)";
+        title = "TensorRT · OpenVINO · ONNX Runtime 기반 경량 추론";
+        desc = "네트워크 지연 없이 실시간(30–60 FPS) 동작하며 환자 데이터가 장비 밖으로 나가지 않아 보안·비용 면에서 유리합니다.";
+      } else if (state.sec) {
+        tag = "추천: On-Premise (병원 내부 GPU 서버)";
+        title = "원내 폐쇄망 vLLM · TensorRT 서버 구축";
+        desc = state.llm
+          ? "민감정보 외부 반출을 원천 차단하면서 원내 고성능 GPU 서버로 오픈소스 LLM·대형 영상 모델을 안전하게 운영합니다."
+          : "환자 데이터를 원내에 유지하면서도 On-Device보다 큰 고정밀 AI 모델을 중앙 서버에서 안정적으로 서빙합니다.";
+      }
+      res.innerHTML =
+        '<span class="mdt-tag">' +
+        tag +
+        "</span><div><strong>" +
+        title +
+        "</strong></div><p>" +
+        desc +
+        "</p>";
+    }
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const next = btn.getAttribute("aria-pressed") !== "true";
+        btn.setAttribute("aria-pressed", String(next));
+        render();
+      });
+    });
+    render();
+  })();
+`} />
 
 | 구분 | On-Device | On-Premise | Cloud |
 | :--- | :--- | :--- | :--- |

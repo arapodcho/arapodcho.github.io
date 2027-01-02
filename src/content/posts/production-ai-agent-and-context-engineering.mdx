@@ -75,8 +75,9 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
         padding: 0.9rem 1rem;
       }
       .agt-card.is-accent {
-        border-color: var(--accent);
-        background: var(--surface);
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
       }
       .agt-card h4 {
         margin: 0 0 0.4rem;
@@ -211,6 +212,115 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 | **도구(Tool) 사용** | 없음 (학습 지식 의존) | 정해진 단계에서 지정 도구 호출 | 필요 시 도구를 선택·반복 호출 |
 | **예측 가능성** | 높음 | **매우 높음 (재현·추적 용이)** | 낮음 (유연하지만 비용·변동성↑) |
 | **적합한 업무** | 일반 질의응답·요약 | 형식이 정해진 반복 문서·리포트 | 탐색이 필요한 개방형 조사·개발 |
+
+<HtmlBlock
+  title="업무 유형별 아키텍처 선택 진단기 (Chatbot · Workflow · Agent)"
+  caption="업무 시나리오 선택 시 추천 아키텍처와 필수 안전장치 표시됨"
+>
+  <div class="agt-diag" id="agt-arch-diag">
+    <style>{`
+      .agt-diag {
+        display: grid;
+        gap: 0.75rem;
+      }
+      .agt-diag-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .agt-diag-btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.42rem 0.85rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .agt-diag-btn.is-active {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .agt-diag-out {
+        border: 1.5px solid var(--accent);
+        border-radius: 0.75rem;
+        background: var(--surface);
+        padding: 0.9rem 1.05rem;
+        font-size: 0.84rem;
+        line-height: 1.55;
+        color: var(--foreground);
+      }
+      .agt-diag-out p {
+        margin: 0.35rem 0 0;
+        color: var(--muted-foreground);
+      }
+    `}</style>
+    <div class="agt-diag-btns" role="tablist" aria-label="업무 시나리오 선택">
+      <button type="button" class="agt-diag-btn is-active" data-sc="0">① 정형 B2B 분석 리포트 생성</button>
+      <button type="button" class="agt-diag-btn" data-sc="1">② 개방형 버그 추적·코드 탐색</button>
+      <button type="button" class="agt-diag-btn" data-sc="2">③ 결제·처방·이메일 외부 실행</button>
+      <button type="button" class="agt-diag-btn" data-sc="3">④ 단순 사내 FAQ·문서 요약</button>
+    </div>
+    <div class="agt-diag-out" id="agt-diag-out" aria-live="polite">
+      <span class="agt-tag">추천: 단계형 Workflow</span>
+      <div><strong>출력 형식과 품질 일관성이 중요한 반복 업무</strong></div>
+      <p>고정된 노드 순서(수집 → 정제 → 작성 → 검증)로 비용과 지연시간을 통제하고, 노드별 trace 로깅으로 실패 지점을 즉시 추적할 수 있습니다.</p>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("agt-arch-diag");
+    const out = document.getElementById("agt-diag-out");
+    if (!root || !out || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const items = [
+      {
+        tag: "추천: 단계형 Workflow",
+        title: "출력 형식과 품질 일관성이 중요한 반복 업무",
+        desc: "고정된 노드 순서(수집 → 정제 → 작성 → 검증)로 비용과 지연시간을 통제하고, 노드별 trace 로깅으로 실패 지점을 즉시 추적할 수 있습니다.",
+      },
+      {
+        tag: "추천: 자율 Agent Loop",
+        title: "탐색 경로를 사전에 고정할 수 없는 개방형 문제 해결",
+        desc: "LLM이 검색·코드 실행·오류 관찰을 반복하며 원인을 좁혀 나갑니다. 단, 최대 반복 횟수(max_steps)와 토큰 예산 상한을 반드시 설정합니다.",
+      },
+      {
+        tag: "추천: Workflow + Human-in-the-Loop 승인 게이트",
+        title: "외부 상태를 변경하는 고위험 실행 업무",
+        desc: "조회·초안 작성까지만 자동화하고, 실제 발송·결제·처방 실행 직전에 반드시 담당자 승인 단계를 두어 오작동 리스크를 차단합니다.",
+      },
+      {
+        tag: "추천: 단일 LLM + RAG 챗봇",
+        title: "복잡한 다단계 도구 호출이 불필요한 질의응답",
+        desc: "불필요한 에이전트 루프를 붙이지 않고, 검증된 RAG 검색 + 단일 응답으로 속도와 비용 효율을 극대화합니다.",
+      },
+    ];
+    const btns = root.querySelectorAll(".agt-diag-btn");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const idx = Number(btn.getAttribute("data-sc") || 0);
+        const it = items[idx];
+        if (!it) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        out.innerHTML =
+          '<span class="agt-tag">' +
+          it.tag +
+          "</span><div><strong>" +
+          it.title +
+          "</strong></div><p>" +
+          it.desc +
+          "</p>";
+      });
+    });
+  })();
+`} />
 
 ---
 

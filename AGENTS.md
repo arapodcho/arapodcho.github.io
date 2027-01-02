@@ -93,9 +93,17 @@ Every post published to this blog MUST follow these editorial and privacy rules:
 ### 2. Mandatory 4-Part Post Blueprint (표준 4단계 구조)
 1. **제목 & 분류**: 핵심 주제가 한눈에 보이는 명사형 중심 제목 + 정확한 `category` / `subcategory`.
 2. **상단 핵심 요약 (`summary`)**: Frontmatter `summary` 배열에 3~4개 핵심 요점을 작성합니다 (`SummaryBox.astro`가 본문 최상단에 자동 렌더링). `audience`와 `readingTime`도 함께 기입합니다.
-3. **그래픽 위주 본문**:
+3. **그래픽·인터랙티브 위주 본문**:
    - 긴 줄글(4문단 이상 연속 텍스트)을 피합니다.
-   - 각 핵심 섹션마다 **최소 1개 이상의 시각 요소**를 배치합니다: 인라인 SVG 아키텍처/프로세스 다이어그램, `<HtmlBlock>` 인터랙티브 탭·스텝·비교 위젯, KPI 카드 그리드, 비교 카드, 구조화 표 등.
+   - 각 핵심 섹션마다 **최소 1개 이상의 시각 요소**를 배치합니다: 인라인 SVG 아키텍처/프로세스 다이어그램, `<HtmlBlock>` 인터랙티브 위젯, KPI 카드 그리드, 비교 카드, 구조화 표 등.
+   - 모든 `html-hybrid` 포스트에는 독자가 직접 눌러보고 이해할 수 있는 **인터랙티브 `<HtmlBlock>` 위젯을 최소 1개 이상** 포함하는 것을 권장합니다.
+     - **6대 추천 인터랙티브 패턴**: ① 모드/비교 스위처(탭 전환), ② 단계별 흐름 시뮬레이터(클릭 시 변환 결과 표시), ③ 조건 진단 위자드(제약 조건 토글 → 추천 결과), ④ 파라미터 트레이드오프 시뮬레이터(정밀도·옵션 선택 → 실시간 바/수치 변화), ⑤ 연관 관계 하이라이터(단어·노드 클릭 시 연결 강조), ⑥ 실무 사전 점검 체크리스트.
+     - **구현 규칙**: 외부 JS 라이브러리 없이 순수 바닐라 JS(`<script is:inline data-astro-rerun set:html={...} />`)로 작성하며, Astro View Transitions 중복 바인딩 방지를 위해 `root.dataset.bound = "true"` 가드를 반드시 넣습니다.
+   - **3단계 시맨틱 카드 시각 위계 (Stripe · Material 3 · Refactoring UI 기준)**:
+     - 카드 색상은 임의로 섞지 않고 반드시 **정보의 의미와 위계**에 따라 3가지 타입 중 선택합니다.
+     - **Type 1 · Muted / As-Is (침잠형 · 어두운 톤)**: `background: var(--surface-subtle); border: 1px solid var(--border);` — 기존 방식(As-Is), 레거시, 한계·비교 기준선, 보조 정보에 사용합니다.
+     - **Type 2 · Default / To-Be (기본·상승형 · 밝은 톤)**: `background: var(--surface); border: 1px solid var(--border);` — 동등한 병렬 항목(Peer) 전체 통일, 또는 As-Is 대비 개선된 To-Be 상태에 사용합니다. (동등한 항목 중 근거 없이 1개만 다른 색을 섞지 않습니다.)
+     - **Type 3 · Featured / Highlight (핵심 강조형)**: `background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border)); border-top: 3px solid var(--accent);` — 여러 선택지 중 **핵심 추천안·현대 표준·최종 결론**을 강조할 때만 사용합니다. (강조 카드가 일반 카드보다 어둡게 침잠해 보이지 않도록 주의합니다.)
    - 모든 시각 요소의 제목·캡션·라벨은 **명사형 또는 `~함/~음` 종결**을 준수합니다.
 4. **시리즈 분할 & 하단 연속 포스팅 링크**:
    - 한 편에 담기에 방대한 주제(읽기 10~12분 초과 또는 독립된 핵심 축 3개 이상)는 논리적 단위로 시리즈 분할합니다.

@@ -43,7 +43,7 @@ export const img = name =>
 
 <HtmlBlock caption="그림 1. 생성형 비전 3세대(GAN · Latent Diffusion · DiT) 비교 및 SRGAN 4배 초해상화(Up-scaling) 예시">
   <div class="cv2-grid-3">
-    <div class="cv2-card">
+    <div class="cv2-card cv2-card-muted">
       <div class="cv2-badge">1세대 · GAN (2014~)</div>
       <div class="cv2-title">적대적 경쟁 학습</div>
       <p>생성자(Generator)와 판별자(Discriminator)가 Min-Max 게임을 수행합니다. <strong>단일 Forward 패스로 초고속 추론</strong>이 가능해 실시간 화질 개선(SRGAN)·도메인 변환(CycleGAN)에 강하지만, Mode Collapse와 학습 불안정성이 약점입니다.</p>
@@ -148,7 +148,93 @@ PyTorch 학습 코드 그대로 서비스에 올리면 메모리 점유율과 �
   </div>
 </HtmlBlock>
 
-### 최적화 기법별 트레이드오프 체크리스트
+### 추론 최적화 시뮬레이터 & 트레이드오프
+
+<HtmlBlock
+  title="정밀도(FP32·FP16·INT8) 및 타깃 런타임 추론 시뮬레이터"
+  caption="정밀도 버튼 선택 시 예상 추론 속도·메모리 절감률·정확도 영향 비교 표시됨"
+>
+  <div class="cv2-sim" id="cv2-opt-sim">
+    <div class="cv2-sim-tabs" role="tablist" aria-label="정밀도 모드 선택">
+      <button type="button" class="cv2-sim-btn is-active" data-prec="fp32">FP32 (PyTorch 기본)</button>
+      <button type="button" class="cv2-sim-btn" data-prec="fp16">FP16 (TensorRT 기본)</button>
+      <button type="button" class="cv2-sim-btn" data-prec="ptq">INT8 PTQ (학습 후 양자화)</button>
+      <button type="button" class="cv2-sim-btn" data-prec="qat">INT8 QAT (양자화 인식 학습)</button>
+    </div>
+    <div class="cv2-sim-body">
+      <div class="cv2-meter-row">
+        <div class="cv2-meter-head"><span>예상 추론 속도 (상대 배수)</span><strong id="cv2-spd-val">1.0× (기준)</strong></div>
+        <div class="cv2-track"><div class="cv2-fill" id="cv2-spd-bar" style="width:28%"></div></div>
+      </div>
+      <div class="cv2-meter-row">
+        <div class="cv2-meter-head"><span>모델 메모리 사용량 (VRAM/RAM)</span><strong id="cv2-mem-val">100% (기준)</strong></div>
+        <div class="cv2-track"><div class="cv2-fill is-muted" id="cv2-mem-bar" style="width:100%"></div></div>
+      </div>
+      <div class="cv2-sim-note" id="cv2-sim-note">
+        <strong>정확도 영향: 0% (기준선) · 추천 환경: 연구·학습 검증</strong> — Tensor Core 미활용으로 실시간 엣지 배포에는 비효율적입니다.
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("cv2-opt-sim");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const specs = {
+      fp32: {
+        spd: "1.0× (기준)",
+        spdW: "28%",
+        mem: "100% (기준)",
+        memW: "100%",
+        note: "<strong>정확도 영향: 0% (기준선) · 추천 환경: 연구·학습 검증</strong> — Tensor Core 미활용으로 실시간 엣지 배포에는 비효율적입니다.",
+      },
+      fp16: {
+        spd: "2.1× 가속",
+        spdW: "60%",
+        mem: "50% (절반 감소)",
+        memW: "50%",
+        note: "<strong>정확도 영향: &lt;0.1% (거의 무손실) · 추천 환경: NVIDIA GPU + TensorRT</strong> — 현대 GPU 배포의 사실상 기본 옵션입니다.",
+      },
+      ptq: {
+        spd: "3.4× 가속",
+        spdW: "92%",
+        mem: "25% (75% 절감)",
+        memW: "25%",
+        note: "<strong>정확도 영향: 소폭 하락 가능 · 추천 환경: TensorRT / OpenVINO (CPU·엣지)</strong> — 대표 Calibration 데이터 100–500장으로 빠르게 양자화합니다.",
+      },
+      qat: {
+        spd: "3.4× 가속",
+        spdW: "92%",
+        mem: "25% (75% 절감)",
+        memW: "25%",
+        note: "<strong>정확도 영향: 매우 작음 · 추천 환경: 경량 모델(MobileNet 등) 고신뢰 배포</strong> — 학습 단계에 양자화 오차를 반영해 PTQ 대비 정확도를 방어합니다.",
+      },
+    };
+    const btns = root.querySelectorAll(".cv2-sim-btn");
+    const spdVal = document.getElementById("cv2-spd-val");
+    const spdBar = document.getElementById("cv2-spd-bar");
+    const memVal = document.getElementById("cv2-mem-val");
+    const memBar = document.getElementById("cv2-mem-bar");
+    const note = document.getElementById("cv2-sim-note");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const key = btn.getAttribute("data-prec");
+        const s = specs[key];
+        if (!s || !spdVal || !spdBar || !memVal || !memBar || !note) return;
+        btns.forEach(function (b) {
+          b.classList.toggle("is-active", b === btn);
+        });
+        spdVal.textContent = s.spd;
+        spdBar.style.width = s.spdW;
+        memVal.textContent = s.mem;
+        memBar.style.width = s.memW;
+        note.innerHTML = s.note;
+      });
+    });
+  })();
+`} />
 
 | 기법 | 속도/메모리 개선 | 정확도 영향 | 실무 적용 팁 |
 | :--- | :--- | :--- | :--- |
@@ -179,9 +265,13 @@ PyTorch 학습 코드 그대로 서비스에 올리면 메모리 점유율과 �
     border-radius: 10px;
     padding: 0.9rem 1rem;
   }
-  .cv2-card-accent {
-    border-color: var(--accent);
+  .cv2-card-muted {
     background: var(--surface-subtle);
+  }
+  .cv2-card-accent {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+    border-top: 3px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
   }
   .cv2-badge {
     font-size: 0.72rem;
@@ -235,5 +325,77 @@ PyTorch 학습 코드 그대로 서비스에 올리면 메모리 점유율과 �
     width: 100%;
     min-width: 680px;
     height: auto;
+  }
+  .cv2-sim {
+    display: grid;
+    gap: 0.85rem;
+  }
+  .cv2-sim-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .cv2-sim-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--foreground);
+    border-radius: 8px;
+    padding: 0.42rem 0.82rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cv2-sim-btn.is-active {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    border-color: var(--accent);
+  }
+  .cv2-sim-body {
+    display: grid;
+    gap: 0.7rem;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.95rem 1.05rem;
+  }
+  .cv2-meter-row {
+    display: grid;
+    gap: 0.3rem;
+  }
+  .cv2-meter-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--foreground);
+  }
+  .cv2-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .cv2-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    transition: width 0.25s ease;
+  }
+  .cv2-fill.is-muted {
+    background: var(--muted-foreground);
+  }
+  .cv2-sim-note {
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--muted-foreground);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.7rem 0.85rem;
+  }
+  .cv2-sim-note strong {
+    color: var(--foreground);
   }
 `}</style>

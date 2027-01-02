@@ -54,8 +54,9 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
         padding: 1rem 1.1rem;
       }
       .hax-card.is-accent {
-        border-color: var(--accent);
-        background: var(--surface);
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
       }
       .hax-badge {
         display: inline-block;

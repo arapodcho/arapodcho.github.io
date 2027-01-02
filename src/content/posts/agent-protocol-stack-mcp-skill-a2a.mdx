@@ -106,8 +106,9 @@ AI 에이전트가 외부 도구·업무 절차·다른 에이전트·사용자 
         padding: 0.92rem 1rem;
       }
       .aps-card.is-accent {
-        border-color: var(--accent);
-        background: var(--surface);
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
       }
       .aps-card h4 {
         margin: 0 0 0.42rem;

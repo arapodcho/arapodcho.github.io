@@ -71,8 +71,9 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
         padding: 0.92rem 1rem;
       }
       .ncf-card.is-accent {
-        border-color: var(--accent);
-        background: var(--surface);
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
       }
       .ncf-card h4 {
         margin: 0 0 0.42rem;

@@ -69,8 +69,9 @@ export const img = name =>
         padding: 0.95rem 1.05rem;
       }
       .rsn-card.is-accent {
-        border-color: var(--accent);
-        background: var(--surface);
+        border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+        border-top: 3px solid var(--accent);
+        background: color-mix(in srgb, var(--accent) 7%, var(--surface));
       }
       .rsn-card h4 {
         margin: 0 0 0.45rem;
