@@ -1,9 +1,9 @@
 ---
 title: "개인정보처리방침"
-description: "MedTech & AI Field Notes 블로그의 개인정보 처리, 쿠키·광고 및 문의 안내입니다."
+description: "의료와 AI 사이 블로그의 개인정보 처리, 쿠키·광고 및 문의 안내입니다."
 ---
 
-**MedTech & AI Field Notes**(https://arapodcho.github.io)는 방문자의 개인정보를 소중히 다루며, 관련 법령을 준수합니다.
+**의료와 AI 사이**(https://arapodcho.github.io)는 방문자의 개인정보를 소중히 다루며, 관련 법령을 준수합니다.
 
 ## 1. 수집하는 개인정보 항목
 

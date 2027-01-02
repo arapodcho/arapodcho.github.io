@@ -4,9 +4,9 @@ export default defineAstroPaperConfig({
   site: {
     // GitHub Pages 배포 시 .github/workflows/deploy.yml의 SITE_URL 환경변수가 자동으로 덮어씁니다.
     url: "https://arapodcho.github.io/",
-    title: "MedTech & AI Field Notes",
+    title: "의료와 AI 사이",
     description:
-      "의료 산업·병원 IT·규제, 의료 AI·병원 AX, 기술 및 개발(LLM·AI 에이전트·엔지니어링) 실무 지식을 시각적 안내문과 인터랙티브 리포트로 정리하는 기술 블로그",
+      "병원 현장의 IT·규제부터 최신 LLM·에이전트·컴퓨터 비전까지, 복잡한 기술을 그림과 실무의 시선으로 쉽고 명료하게 풀어냅니다.",
     author: "arapodcho",
     ogImage: "default-og.jpg",
     lang: "ko",
