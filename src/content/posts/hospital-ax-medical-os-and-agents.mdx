@@ -441,6 +441,11 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 </HtmlBlock>
 
 > **후속 연재 예고**: 위 **KOSTOM 표준용어 RAG**와 **FHIR MCP 서버**는 직접 구현·검증한 구조를 바탕으로, 아키텍처 세부 설계·도구 인터페이스·트러블슈팅까지 담은 별도 심화 포스팅으로 추후 자세히 공유할 예정입니다.
+>
+> **기술 및 개발 심화 링크:** 이 아키텍처를 구성하는 기반 기술의 상세 구현 원리는 별도 섹션에서 바로 확인하실 수 있습니다:
+> - RAG 검색 아키텍처 심층: [지식 검색 아키텍처: Vector RAG·LLM Wiki·GraphRAG](/posts/enterprise-rag-wiki-graphrag/)
+> - MCP · 에이전트 프로토콜 심층: [AI 에이전트 표준 프로토콜 스택: MCP·SKILL·A2A·AG-UI](/posts/agent-protocol-stack-mcp-skill-a2a/)
+> - FHIR REST API · SMART on FHIR 심층: [의료 데이터 표준 개발자 가이드](/posts/fhir-dicom-hl7-developer-guide/)
 
 ---
 
@@ -461,10 +466,10 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 
 ---
 
-## 시리즈 2 마무리 및 다음 시리즈 안내
+## 시리즈 2 마무리 및 「기술 및 개발」 심층 트랙 안내
 
-여기까지 **1편(비전 딥러닝 원리) → 2편(실무 개발·최적화) → 3편(상용화 사례·비즈니스 모델) → 4편(병원 AX·글로벌 플랫폼·FHIR MCP)**으로 의료 AI와 병원 AX의 전 과정을 살펴보았습니다.
+여기까지 **1편(의료영상 딥러닝 원리) → 2편(실무 개발·최적화) → 3편(상용화 사례·비즈니스 모델) → 4편(비전공자·의료인을 위한 쉬운 LLM 입문) → 5편(병원 AX·글로벌 플랫폼·FHIR MCP)**으로 의료 AI와 병원 AX의 전 과정을 살펴보았습니다.
 
-이어지는 **시리즈 3 (`LLM 아키텍처와 추론 모델 완전 정복`, 3편)**에서는 병원 AX의 두뇌 역할을 하는 **LLM이 어떻게 동작하는지** — **Word2Vec·RNN·Transformer·GPT 진화, SFT·RLHF·DPO·MoE·양자화, 그리고 추론 모델(DeepSeek-R1)**까지 단계별로 쉽게 풀어냅니다.
+보다 심층적인 **LLM 아키텍처(Transformer·GPT·SFT/RLHF/DPO·DeepSeek-R1), RAG·에이전트 프로토콜(MCP·A2A), 컴퓨터 비전(ConvNeXt·Swin·YOLO11·SAM2·DiT), FHIR·DICOMweb 연동 개발**이 궁금하시다면 [기술 및 개발 섹션](/categories/tech-dev/)에서 상세 가이드를 이어서 보실 수 있습니다.
 
 > **기준 및 출처 안내**: 본 글은 **KHF 2026 오픈세미나 발표 자료** 및 **2026년 공개 보도자료**(AI 기본의료 전략, 글로벌 의료 AI 플랫폼 공개 발표 등)를 바탕으로 일반화·재구성했습니다. 특정 기업의 내부 영업 전략이나 비공개 프롬프트는 포함하지 않았습니다.

@@ -1,0 +1,542 @@
+---
+title: "의료 데이터 표준 개발자 완전 가이드: HL7 FHIR 리소스·REST API, SMART on FHIR, DICOMweb & HL7 v2"
+pubDatetime: 2027-01-02T11:00:00+09:00
+description: "개발자와 데이터 엔지니어를 위해 HL7 FHIR R4 리소스 Reference 그래프, JSON 스키마·REST API 쿼리, SMART on FHIR(OAuth 2.0/OIDC), DICOM/DICOMweb(QIDO·WADO·STOW-RS), HL7 v2 메시지 파싱, SNOMED CT·LOINC 코드 구조와 API 게이트웨이 설계를 상세히 정리합니다."
+tags:
+  - fhir
+  - dicom
+  - snomed-ct
+  - loinc
+  - engineering
+  - api
+category: "tech-dev"
+subcategory: "software-dev"
+summary:
+  - "HL7 FHIR R4(145종 리소스)는 Patient(subject)와 Encounter(encounter)를 중심 축으로 Observation·Condition·MedicationRequest를 Reference로 연결해 JSON REST API로 조회·조립하는 정규화 그래프 구조입니다."
+  - "SMART on FHIR은 EHR Launch → OAuth 2.0/OIDC 인증 → Scopes 권한 제한 → Patient Context 자동 주입 순으로 외부 AI·웹 앱을 EMR 화면 안에 안전하게 통합합니다."
+  - "의료영상 표준 DICOM은 4단계 계층(Patient→Study→Series→Instance)과 헤더+픽셀 구조이며, 웹·클라우드·AI 연동은 HTTP 기반 DICOMweb(STOW-RS·QIDO-RS·WADO-RS)과 DICOM SR/SEG 출력이 핵심입니다."
+  - "병원 내부 레거시 파이프 메시지(HL7 v2: MSH·PID·OBR·OBX)와 국제 용어 체계(SNOMED CT 관계 그래프 · LOINC 6축)를 EAI·API 게이트웨이 계층에서 KR Core/FHIR로 변환·매핑하는 것이 실전 연동의 핵심입니다."
+audience: "백엔드·헬스케어 연동 개발자, 데이터 엔지니어, 의료 AI 시스템 아키텍트"
+readingTime: "12분"
+contentType: "html-hybrid"
+featured: false
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/fhir-dicom-hl7-developer-guide/${name}`);
+
+의료 데이터 표준의 큰 그림("상자와 이름표" 비유, 국가 표준 KR CDI·KR Core, 국내 진료정보교류 현황)은 [의료 섹션의 의료 데이터 표준 가이드](/posts/medical-data-standards-fhir-dicom/)에서 비전공자 눈높이로 다루었습니다.
+
+이 글은 **실제로 병원 시스템·AI 에이전트·클라우드 플랫폼을 연동해야 하는 개발자와 아키텍트**를 위한 심층 기술 가이드입니다. **HL7 FHIR R4 리소스 관계 그래프, JSON·REST API 쿼리, SMART on FHIR 인증 흐름, DICOM/DICOMweb, HL7 v2 메시지 파싱, SNOMED CT·LOINC 코드 구조, 그리고 API 게이트웨이 설계**까지 실전 명세 수준으로 정리합니다.
+
+---
+
+## 1. HL7 FHIR R4 핵심: 리소스 관계 그래프(Reference) 설계
+
+HL7 FHIR R4(국내 KR Core 기반, 리소스 145종)는 모든 임상 데이터를 독립된 JSON 리소스로 정규화하고, **각 리소스가 `subject` · `encounter` · `evidence.detail` · `reasonReference` 같은 Reference 필드로 서로의 ID를 가리키는 그래프 모델**을 취합니다.
+
+<HtmlBlock
+  title="FHIR R4 리소스 관계도: Patient와 Encounter를 축으로 연결되는 Reference 그래프"
+  caption="출처: HL7 FHIR R4 명세. 모든 임상 리소스는 Patient(subject)와 Encounter(encounter)를 참조하며, 임상 인과관계는 evidence·reasonReference로 연결됩니다."
+>
+  <div class="fdg-rel">
+    <style>{`
+      .fdg-rel {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .fdg-svg-wrap {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .fdg-svg-wrap svg {
+        display: block;
+        width: 100%;
+        min-width: 680px;
+        height: auto;
+      }
+      .fdg-tbl {
+        width: 100%;
+        min-width: 580px;
+        border-collapse: collapse;
+        font-size: 0.8rem;
+        background: var(--surface);
+        border-radius: 0.6rem;
+        overflow: hidden;
+      }
+      .fdg-tbl th,
+      .fdg-tbl td {
+        border: 1px solid var(--border);
+        padding: 0.5rem 0.65rem;
+        text-align: left;
+        line-height: 1.45;
+        color: var(--foreground);
+      }
+      .fdg-tbl th {
+        background: var(--surface-subtle);
+        font-size: 0.74rem;
+        font-weight: 700;
+        color: var(--muted-foreground);
+      }
+      .fdg-chip {
+        display: inline-block;
+        padding: 0.08rem 0.42rem;
+        border-radius: 0.35rem;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+      .fdg-full-img img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.5rem;
+        background: #ffffff;
+        border: 1px solid var(--border);
+      }
+    `}</style>
+    <div class="fdg-svg-wrap">
+      <svg viewBox="0 0 820 390" role="img" aria-label="FHIR 리소스 관계도: Patient 중심으로 Encounter, Condition, Observation, MedicationRequest가 subject, encounter, evidence, reasonReference로 연결되는 구조">
+        <defs>
+          <marker id="fdg-subj" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+          </marker>
+          <marker id="fdg-enc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--foreground)" />
+          </marker>
+          <marker id="fdg-ev" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
+          </marker>
+        </defs>
+
+        <rect x="16" y="12" width="788" height="34" rx="8" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <line x1="34" y1="29" x2="72" y2="29" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#fdg-subj)" />
+        <text x="80" y="33" font-size="11" font-weight="700" fill="var(--accent)">subject → Patient/123</text>
+        <line x1="252" y1="29" x2="290" y2="29" stroke="var(--foreground)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#fdg-enc)" />
+        <text x="298" y="33" font-size="11" font-weight="600" fill="var(--foreground)">encounter → Encounter/456</text>
+        <line x1="510" y1="29" x2="548" y2="29" stroke="var(--muted-foreground)" stroke-width="1.6" stroke-dasharray="2 3" marker-end="url(#fdg-ev)" />
+        <text x="556" y="33" font-size="11" fill="var(--muted-foreground)">evidence / reasonReference (임상 인과 연결)</text>
+
+        <rect x="30" y="70" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--foreground)" stroke-width="2" />
+        <text x="48" y="96" font-size="14" font-weight="800" fill="var(--foreground)">Encounter</text>
+        <rect x="172" y="81" width="74" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="209" y="95" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/456</text>
+        <text x="48" y="118" font-size="12" fill="var(--foreground)">외래 방문 (가슴 통증 내원)</text>
+        <text x="48" y="138" font-size="10.5" fill="var(--muted-foreground)">subject → Patient/123</text>
+
+        <rect x="558" y="70" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
+        <text x="576" y="96" font-size="14" font-weight="800" fill="var(--foreground)">Condition</text>
+        <rect x="700" y="81" width="74" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="737" y="95" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/789</text>
+        <text x="576" y="118" font-size="12" fill="var(--foreground)">진단: 심근경색 (I21.9)</text>
+        <text x="576" y="138" font-size="10.5" fill="var(--muted-foreground)">subject · encounter · evidence</text>
+
+        <rect x="292" y="182" width="236" height="86" rx="14" fill="var(--accent)" stroke="var(--accent)" stroke-width="2" />
+        <text x="410" y="210" text-anchor="middle" font-size="16" font-weight="800" fill="var(--accent-foreground)">Patient</text>
+        <text x="410" y="232" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent-foreground)">ID: Patient/123</text>
+        <text x="410" y="251" text-anchor="middle" font-size="11" fill="var(--accent-foreground)">환자 (홍길동 · 62세 · 중심 허브)</text>
+
+        <rect x="30" y="294" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
+        <text x="48" y="320" font-size="14" font-weight="800" fill="var(--foreground)">Observation</text>
+        <rect x="172" y="305" width="74" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="209" y="319" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/321</text>
+        <text x="48" y="342" font-size="12" fill="var(--foreground)">검사: 트로포닌 2.8 ng/mL (H)</text>
+        <text x="48" y="362" font-size="10.5" fill="var(--muted-foreground)">subject · encounter</text>
+
+        <rect x="558" y="294" width="232" height="84" rx="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
+        <text x="576" y="320" font-size="14" font-weight="800" fill="var(--foreground)">MedicationRequest</text>
+        <rect x="708" y="305" width="66" height="20" rx="5" fill="var(--surface-subtle)" stroke="var(--border)" />
+        <text x="741" y="319" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--muted-foreground)">/654</text>
+        <text x="576" y="342" font-size="12" fill="var(--foreground)">처방: 아스피린 (혈전 예방)</text>
+        <text x="576" y="362" font-size="10.5" fill="var(--muted-foreground)">subject · encounter · reasonRef</text>
+
+        <path d="M 262 132 Q 290 156 308 180" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#fdg-subj)" />
+        <rect x="262" y="138" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="288" y="150" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <path d="M 558 132 Q 530 156 512 180" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#fdg-subj)" />
+        <rect x="506" y="138" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="532" y="150" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <path d="M 262 318 Q 290 294 308 270" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#fdg-subj)" />
+        <rect x="262" y="294" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="288" y="306" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <path d="M 558 318 Q 530 294 512 270" fill="none" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#fdg-subj)" />
+        <rect x="506" y="294" width="52" height="17" rx="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" />
+        <text x="532" y="306" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--accent)">subject</text>
+
+        <line x1="558" y1="98" x2="266" y2="98" stroke="var(--foreground)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#fdg-enc)" />
+        <rect x="372" y="88" width="76" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="410" y="101" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">encounter</text>
+
+        <line x1="100" y1="294" x2="100" y2="158" stroke="var(--foreground)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#fdg-enc)" />
+        <rect x="62" y="216" width="76" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="100" y="229" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">encounter</text>
+
+        <path d="M 588 154 L 588 166 L 236 166 L 236 290" fill="none" stroke="var(--muted-foreground)" stroke-width="1.7" stroke-dasharray="3 3" marker-end="url(#fdg-ev)" />
+        <rect x="364" y="156" width="92" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="410" y="169" text-anchor="middle" font-size="10" font-weight="600" fill="var(--muted-foreground)">evidence.detail</text>
+
+        <path d="M 588 294 L 588 282 L 194 282 L 194 158" fill="none" stroke="var(--foreground)" stroke-width="1.5" stroke-dasharray="5 3" opacity="0.85" marker-end="url(#fdg-enc)" />
+        <rect x="372" y="272" width="76" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="410" y="285" text-anchor="middle" font-size="10" font-weight="700" fill="var(--foreground)">encounter</text>
+
+        <line x1="726" y1="294" x2="726" y2="158" stroke="var(--muted-foreground)" stroke-width="1.7" stroke-dasharray="3 3" marker-end="url(#fdg-ev)" />
+        <rect x="676" y="216" width="100" height="19" rx="4" fill="var(--surface)" stroke="var(--border)" />
+        <text x="726" y="229" text-anchor="middle" font-size="9.8" font-weight="600" fill="var(--muted-foreground)">reasonReference</text>
+      </svg>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table class="fdg-tbl">
+        <thead>
+          <tr>
+            <th>출발 리소스</th>
+            <th>참조 필드 (Reference)</th>
+            <th>가리키는 대상</th>
+            <th>임상·데이터 의미</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Encounter</strong> (방문)</td>
+            <td><span class="fdg-chip">subject</span></td>
+            <td><code>Patient/123</code></td>
+            <td>어느 환자의 내원 기록인지 연결</td>
+          </tr>
+          <tr>
+            <td><strong>Observation</strong> (검사)</td>
+            <td><span class="fdg-chip">subject</span> · <code>encounter</code></td>
+            <td><code>Patient/123</code> · <code>Encounter/456</code></td>
+            <td>어느 환자의, 어느 방문에서 측정한 검사 결과인지 연결</td>
+          </tr>
+          <tr>
+            <td><strong>Condition</strong> (진단)</td>
+            <td><span class="fdg-chip">subject</span> · <code>encounter</code> · <em>evidence.detail</em></td>
+            <td><code>Patient/123</code> · <code>Encounter/456</code> · <code>Observation/321</code></td>
+            <td>어느 방문에서 어떤 검사 근거로 내린 진단인지 추적</td>
+          </tr>
+          <tr>
+            <td><strong>MedicationRequest</strong> (처방)</td>
+            <td><span class="fdg-chip">subject</span> · <code>encounter</code> · <em>reasonReference</em></td>
+            <td><code>Patient/123</code> · <code>Encounter/456</code> · <code>Condition/789</code></td>
+            <td>어느 진단을 사유로 발행된 약제 처방인지 추적</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 2. 전송 프로토콜 3종 실전 해부: FHIR JSON · DICOMweb · HL7 v2
+
+실제 병원 연동 프로젝트에서는 **신규 웹·AI API(FHIR / DICOMweb)**와 **기존 병원 내부 인터페이스(HL7 v2 / 전통 DICOM DIMSE)**를 동시에 다루어야 합니다. 아래 탭에서 세 규격의 실제 페이로드와 호출 패턴을 비교해 보세요.
+
+<HtmlBlock
+  title="핵심 전송 표준 3종 인터랙티브 해부기 (FHIR JSON · DICOMweb · HL7 v2)"
+  caption="예시 데이터·ID·UID는 이해를 돕기 위한 가상 값입니다."
+>
+  <div class="fdg-tabs-wrap" id="fdg-proto-tabs">
+    <style>{`
+      .fdg-tabs-wrap {
+        display: grid;
+        gap: 0.9rem;
+      }
+      .fdg-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .fdg-tab {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        border-radius: 0.5rem;
+        padding: 0.45rem 0.95rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .fdg-tab[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        border-color: var(--accent);
+      }
+      .fdg-panel {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 1rem 1.15rem;
+        display: grid;
+        gap: 0.8rem;
+        overflow-x: auto;
+      }
+      .fdg-panel[hidden] {
+        display: none;
+      }
+      .fdg-code {
+        margin: 0;
+        padding: 0.85rem 1rem;
+        border-radius: 0.6rem;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--foreground);
+        font-size: 0.78rem;
+        line-height: 1.55;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .fdg-two-col {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.65rem;
+      }
+      .fdg-box {
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--surface);
+        padding: 0.75rem 0.9rem;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: var(--foreground);
+      }
+      .fdg-box strong {
+        display: block;
+        color: var(--accent);
+        margin-bottom: 0.2rem;
+      }
+      .fdg-hl {
+        font-weight: 700;
+        color: var(--accent);
+      }
+    `}</style>
+
+    <div class="fdg-tabs" role="tablist" aria-label="전송 표준 선택">
+      <button type="button" class="fdg-tab" role="tab" aria-selected="true" data-fdg-tab="fhir">1. HL7 FHIR (JSON · REST · SMART)</button>
+      <button type="button" class="fdg-tab" role="tab" aria-selected="false" data-fdg-tab="dicom">2. DICOM &amp; DICOMweb</button>
+      <button type="button" class="fdg-tab" role="tab" aria-selected="false" data-fdg-tab="hl7v2">3. HL7 v2 메시지 파싱</button>
+    </div>
+
+    <div class="fdg-panel" data-fdg-panel="fhir">
+      <pre class="fdg-code">{`{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {
+    "coding": [{
+      "system": "http://loinc.org",
+      "code": "10839-9",
+      "display": "Troponin I.cardiac [Mass/volume]"
+    }]
+  },
+  "subject": { "reference": "Patient/123" },
+  "encounter": { "reference": "Encounter/456" },
+  "effectiveDateTime": "2026-12-22T09:40:00+09:00",
+  "valueQuantity": {
+    "value": 2.8, "unit": "ng/mL",
+    "system": "http://unitsofmeasure.org"
+  },
+  "interpretation": [{ "coding": [{ "code": "H" }] }]
+}`}</pre>
+      <div class="fdg-two-col">
+        <div class="fdg-box"><strong>대표 RESTful Search 쿼리</strong><code>GET /Patient/123</code><br /><code>GET /Observation?patient=123&amp;code=loinc|10839-9</code><br /><code>GET /Condition?encounter=456&amp;_include=Condition:evidence-detail</code><br /><code>GET /Group/[id]/$export</code> (Bulk Data 비동기 추출)</div>
+        <div class="fdg-box"><strong>SMART on FHIR (EMR 내 앱 실행)</strong>① <strong>EHR Launch</strong> (launch 토큰 전달) → ② <strong>OAuth 2.0 / OIDC</strong> 인증 → ③ <strong>Scopes</strong> (예: <code>patient/Observation.read</code>) 최소 권한 인가 → ④ <strong>Patient Context</strong> 자동 바인딩</div>
+      </div>
+    </div>
+
+    <div class="fdg-panel" data-fdg-panel="dicom" hidden>
+      <div class="fdg-full-img">
+        <img src={img("dicom-structure.png")} alt="DICOM 4단계 정보 계층 Patient Study Series Instance, 메타데이터 태그 구조, DICOM 전용 통신과 DICOMweb REST API 비교" loading="lazy" />
+      </div>
+      <div class="fdg-two-col">
+        <div class="fdg-box"><strong>전통 DICOM DIMSE (병원 내부)</strong><code>C-STORE</code>(영상 전송), <code>C-FIND</code>(조회), <code>C-MOVE</code>(가져오기), <code>MWL</code>(검사 대기자 명단). TCP 소켓 기반 AE Title/IP 화이트리스트 통신.</div>
+        <div class="fdg-box"><strong>DICOMweb &amp; AI 결과 저장</strong>HTTP/REST 기반 <code>STOW-RS</code>(저장), <code>QIDO-RS</code>(검색), <code>WADO-RS</code>(조회). AI 판독 결과는 <code>DICOM SR</code>(구조화 보고서) · <code>DICOM SEG</code>(분할 마스크)로 PACS에 회신.</div>
+      </div>
+    </div>
+
+    <div class="fdg-panel" data-fdg-panel="hl7v2" hidden>
+      <pre class="fdg-code">{`MSH|^~\\&|LIS|HOSP|EMR|HOSP|202612220940||ORU^R01|MSG0001|P|2.5
+PID|1||12345678^^^HOSP||HONG^GILDONG||19640315|M
+OBR|1||LAB2026-001|10839-9^Troponin I^LN|||202612220915
+OBX|1|NM|10839-9^Troponin I.cardiac^LN||2.8|ng/mL|<0.04|H|||F`}</pre>
+      <div class="fdg-two-col">
+        <div class="fdg-box"><strong>MSH · PID 세그먼트</strong><span class="fdg-hl">MSH</span>: 발신(LIS)→수신(EMR), 메시지 유형 <code>ORU^R01</code>(검사결과 보고)<br /><span class="fdg-hl">PID</span>: 환자 등록번호, 성명, 생년월일, 성별</div>
+        <div class="fdg-box"><strong>OBR · OBX 세그먼트</strong><span class="fdg-hl">OBR</span>: 오더 정보(<code>10839-9</code> Troponin I)<br /><span class="fdg-hl">OBX</span>: 수치(<code>NM</code>) <code>2.8 ng/mL</code>, 참고치 <code>&lt;0.04</code>, 플래그 <code>H</code>, 최종(<code>F</code>)</div>
+      </div>
+    </div>
+  </div>
+</HtmlBlock>
+
+<script
+  is:inline
+  data-astro-rerun
+  set:html={`
+  (function initFdgTabs() {
+    const root = document.getElementById("fdg-proto-tabs");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = root.querySelectorAll("[data-fdg-tab]");
+    const panels = root.querySelectorAll("[data-fdg-panel]");
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const key = tab.getAttribute("data-fdg-tab");
+        tabs.forEach(t => t.setAttribute("aria-selected", t === tab ? "true" : "false"));
+        panels.forEach(p => {
+          if (p.getAttribute("data-fdg-panel") === key) p.removeAttribute("hidden");
+          else p.setAttribute("hidden", "");
+        });
+      });
+    });
+  })();
+`}
+/>
+
+---
+
+## 3. 용어 표준 구조: SNOMED CT 계층 그래프 & LOINC 6축 분해
+
+FHIR의 `CodeableConcept` 필드(`coding[].system` + `coding[].code`)에 들어가는 대표 국제 코드 체계는 **SNOMED CT**(임상 개념 온톨로지, 35만+ 개념)와 **LOINC**(검사·측정 6축 코드, 10만+ 항목)입니다.
+
+<HtmlBlock
+  title="SNOMED CT 온톨로지 계층 & LOINC 6축 분해 구조"
+  caption="SNOMED CT는 is-a 계층과 속성(Finding site·Morphology)을 그래프 형태로 제공하고, LOINC는 검사 항목을 6개 축으로 고유하게 식별합니다."
+>
+  <div class="fdg-term-grid">
+    <style>{`
+      .fdg-term-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+        gap: 0.85rem;
+      }
+      .fdg-term-card {
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--surface-subtle);
+        padding: 0.95rem 1.05rem;
+        display: grid;
+        gap: 0.55rem;
+      }
+      .fdg-term-head {
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: var(--accent);
+      }
+      .fdg-tree {
+        margin: 0;
+        padding: 0.7rem 0.85rem;
+        border-radius: 0.55rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 0.79rem;
+        line-height: 1.6;
+        color: var(--foreground);
+      }
+      .fdg-loinc-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.74rem;
+        background: var(--surface);
+        border-radius: 0.5rem;
+        overflow: hidden;
+      }
+      .fdg-loinc-tbl th,
+      .fdg-loinc-tbl td {
+        border: 1px solid var(--border);
+        padding: 0.38rem 0.42rem;
+        text-align: center;
+        color: var(--foreground);
+      }
+      .fdg-loinc-tbl th {
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-weight: 700;
+      }
+    `}</style>
+    <div class="fdg-term-card">
+      <div class="fdg-term-head">SNOMED CT: 개념과 속성 그래프</div>
+      <div class="fdg-tree">
+        <strong>138875005</strong> SNOMED CT Concept<br />
+        └ <strong>404684003</strong> Clinical finding<br />
+        &nbsp;&nbsp;└ <strong>64572001</strong> Disease<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;└ <strong>22298006 Myocardial infarction</strong><br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├ 하위: <code>57054005</code> Acute / <code>1755008</code> Old<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├ <em>Finding site</em> → Myocardium (<code>74281007</code>)<br />
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└ <em>Morphology</em> → Infarct (<code>55641003</code>)
+      </div>
+      <span style="font-size:0.78rem;color:var(--muted-foreground);">ECL(Expression Constraint Language)로 "심장 근육 질환 전체" 같은 계층 질의가 가능합니다.</span>
+    </div>
+    <div class="fdg-term-card">
+      <div class="fdg-term-head">LOINC: 6축 분해 (성분·속성·시간·검체·척도·방법)</div>
+      <div style="overflow-x:auto;">
+        <table class="fdg-loinc-tbl">
+          <thead>
+            <tr>
+              <th>코드</th>
+              <th>Component</th>
+              <th>Property</th>
+              <th>Time</th>
+              <th>System</th>
+              <th>Scale</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>10839-9</strong></td>
+              <td>Troponin I</td>
+              <td>MCnc</td>
+              <td>Pt</td>
+              <td>Ser/Plas</td>
+              <td>Qn</td>
+            </tr>
+            <tr>
+              <td><strong>2345-7</strong></td>
+              <td>Glucose</td>
+              <td>MCnc</td>
+              <td>Pt</td>
+              <td>Ser/Plas</td>
+              <td>Qn</td>
+            </tr>
+            <tr>
+              <td><strong>2339-0</strong></td>
+              <td>Glucose</td>
+              <td>MCnc</td>
+              <td>Pt</td>
+              <td>Bld</td>
+              <td>Qn</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <span style="font-size:0.78rem;color:var(--muted-foreground);">동일한 "혈당"이라도 혈청(<code>Ser/Plas</code>)과 전혈(<code>Bld</code>)을 별도 코드로 구분해 분석 오류를 방지합니다.</span>
+    </div>
+  </div>
+</HtmlBlock>
+
+---
+
+## 4. 실전 연동 아키텍처: API 게이트웨이 & FHIR MCP 확장
+
+병원 내부 EMR(RDB·HL7 v2)과 PACS(DICOM)를 외부 앱·AI 에이전트에 안전하게 개방할 때는 **① 변환 계층(EAI/Adapter)**, **② FHIR/DICOMweb 표준 서버**, **③ OAuth 2.0·동의·감사 로그 게이트웨이** 3계층으로 분리하는 것이 정석입니다.
+
+<HtmlBlock
+  title="FHIR & DICOMweb API 게이트웨이 연결 아키텍처"
+  caption="병원 내부 EMR·PACS를 직접 노출하지 않고, 표준 변환 계층과 인증·동의·감사 게이트웨이를 통해 외부 AI·앱·협력병원에 연동합니다."
+>
+  <div class="fdg-full-img">
+    <img src={img("fhir-dicomweb-api-arch.png")} alt="API 게이트웨이(OAuth 2.0/SMART on FHIR)를 중심으로 FHIR 서버와 DICOMweb 서버가 EMR·PACS와 연결되는 아키텍처" loading="lazy" />
+  </div>
+</HtmlBlock>
+
+### AI 에이전트(MCP) 연동 시 실무 설계 체크리스트
+- **Read-Only 우선 설계**: LLM 에이전트에 FHIR MCP 도구를 붙일 때는 `Patient`/`Observation`/`Condition` 조회 도구부터 개방하고, 처방(`MedicationRequest`) 생성·수정 같은 Write 작업은 반드시 **의료진 승인(Human-in-the-Loop)** 게이트를 둡니다.
+- **최소 권한(Scope) & PII 마스킹**: LLM 컨텍스트에 불필요한 주민등록번호·연락처를 주입하지 않도록 게이트웨이에서 필드를 필터링하고, 모든 호출의 감사 로그(누가·언제·어느 환자 기록을 조회했는지)를 저장합니다.
+- **표준 프로파일 검증**: 국내 연동 시 HAPI FHIR 등 서버에 **KR Core IG(27종 프로파일)** Validator를 적용해 필수 필드·용어 코드(`KOSTOM`·`KCD-9`·`LOINC`) 누락을 CI 단계에서 검증합니다.
+
+> AI 에이전트를 외부 API·DB에 표준 연결하는 **MCP 프로토콜 상세 구조**는 [AI 에이전트 표준 프로토콜 스택: MCP·SKILL·A2A·AG-UI](/posts/agent-protocol-stack-mcp-skill-a2a/)를, 의료 산업·국가 표준·진료정보교류 현황은 [의료 데이터 표준 가이드](/posts/medical-data-standards-fhir-dicom/)를 참고해 주세요.
