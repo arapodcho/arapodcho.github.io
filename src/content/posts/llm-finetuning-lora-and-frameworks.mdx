@@ -27,6 +27,10 @@ draft: false
 ---
 
 import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/llm-finetuning-lora-and-frameworks/${name}`);
 
 오픈소스 LLM을 실제 서비스에 투입할 때 개발자가 마주하는 두 가지 핵심 질문이 있습니다. **① "적은 GPU 자원으로 우리 도메인에 맞게 어떻게 미세조정(Fine-tuning)할 것인가?"**와 **② "어떤 프레임워크와 서빙 엔진으로 프로덕션에 올릴 것인가?"**입니다.
 
@@ -37,6 +41,26 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 수십억~수백억 파라미터 전체를 다시 학습하는 **Full Fine-Tuning**은 막대한 VRAM과 비용이 들 뿐 아니라 기존 범용 지식을 잊어버리는 문제(Catastrophic Forgetting)가 생기기 쉽습니다. 이를 해결하는 표준 기법이 **PEFT(Parameter-Efficient Fine-Tuning)**, 그중에서도 **LoRA(Low-Rank Adaptation)**입니다.
 
 LoRA는 기존 가중치 행렬 `W`를 그대로 얼려 두고(Freeze), 옆에 작은 저랭크(Low-Rank) 행렬 `A`와 `B`만 붙여 학습합니다. 가중치 변화량은 **`ΔW = (α / r) · B · A`** 형태로 스케일링되며, 학습이 끝나면 원본 `W`에 합쳐(Merge) 추론 시 추가 지연이 0이 됩니다.
+
+<HtmlBlock
+  title="LoRA 저랭크 어댑터 학습 및 가중치 병합(Merge) 원리"
+  caption="학습 시 원본 가중치(W) 동결 후 저랭크 행렬(A·B)만 갱신, 추론 시 W + B·A로 단일 병합해 지연 시간 0 달성함 (출처: Hugging Face PEFT)"
+  badge="Visual"
+>
+  <figure style="margin:0;border:1px solid var(--border);border-radius:0.75rem;background:var(--surface);overflow:hidden;">
+    <div style="background:#ffffff;padding:0.85rem;text-align:center;border-bottom:1px solid var(--border);">
+      <img
+        src={img("lora-merge-architecture.png")}
+        alt="학습 중에는 원본 가중치 W를 동결하고 저랭크 행렬 A와 B를 병렬 학습하며, 학습 후에는 W + BA로 병합하는 LoRA 구조도"
+        loading="lazy"
+        style="max-width:100%;height:auto;display:block;margin:0 auto;border-radius:0.35rem;"
+      />
+    </div>
+    <figcaption style="padding:0.7rem 0.9rem;font-size:0.82rem;line-height:1.52;color:var(--muted-foreground);">
+      <strong style="color:var(--foreground);">During Training vs After Training</strong> — 학습 시 가우시안 초기화 행렬 A와 0 초기화 행렬 B(랭크 r)만 업데이트, 배포 시 단일 행렬 W_merged로 합산함
+    </figcaption>
+  </figure>
+</HtmlBlock>
 
 <HtmlBlock
   title="LoRA Rank(r) · Alpha(α) & 튜닝 방식 VRAM 시뮬레이터 (7B~8B 모델 기준)"

@@ -210,6 +210,31 @@ export const img = name =>
 | **Mask2Former** | **Masked Cross-Attention** 쿼리 기반 통합 디코더 | Semantic·Instance·Panoptic을 단일 아키텍처로 통합 처리 |
 | **Meta SAM / SAM2** | **Promptable Segmentation + Streaming Memory Bank** | 점·박스·마스크 프롬프트만으로 Zero-shot 분할 · SAM2는 Object Pointer로 비디오 프레임 간 객체를 실시간 추적(기존 SAM 대비 최대 6배 빠른 이미지 추론) |
 
+<HtmlBlock
+  title="U-Net 대칭 Encoder-Decoder 아키텍처와 바이오메디컬 세포 분할 결과"
+  caption="축소 경로(Contracting Path)의 고해상도 특징맵을 확장 경로(Expanding Path)로 직접 전달(Copy and Crop)해 미세 경계 복원함 (출처: Ronneberger et al., 2015, arXiv:1505.04597)"
+  badge="Visual"
+>
+  <div class="cv1-img-2">
+    <figure class="cv1-fig">
+      <img
+        src={img("unet-architecture.png")}
+        alt="572x572 입력 이미지에서 max pool 2x2로 축소하고 up-conv 2x2와 copy and crop Skip Connection으로 388x388 분할 맵을 복원하는 U-Net 원논문 아키텍처"
+        loading="lazy"
+      />
+      <figcaption>U-Net 원논문 구조: 좌측 축소 경로(특징 추출)와 우측 확장 경로(위치 복원)를 회색 Skip Connection 화살표로 연결함</figcaption>
+    </figure>
+    <figure class="cv1-fig">
+      <img
+        src={img("unet-cell-segmentation.jpg")}
+        alt="위상차 현미경 HeLa 세포 영상에서 U-Net이 맞닿은 개별 세포 경계를 색상 마스크로 정밀 분할한 결과와 노란색 정답 윤곽선 비교"
+        loading="lazy"
+      />
+      <figcaption>HeLa 세포 분할 예시: 서로 맞닿아 경계가 모호한 세포들을 픽셀 단위 마스크(색상)와 정답 윤곽선(노란선)으로 정밀 분리함</figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
 > **분할 손실함수 조합 공식:** 픽셀 불균형이 큰 분할 문제에서는 `Cross-Entropy Loss` 단독보다 **`CE + Dice Loss`**(또는 **`Focal + Dice Loss`**)를 결합해 전역 클래스 분포와 작은 객체의 경계 겹침(Dice Coefficient = `2·TP / (2·TP + FP + FN)`)을 동시에 최적화하는 것이 정석입니다.
 
 ---

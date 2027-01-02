@@ -1,7 +1,7 @@
 ---
 title: "임상 의료영상 AI 정량 사례 심화: 자동 계측·신경 실시간 추적·디지털병리 PD-L1"
 pubDatetime: 2027-01-02T15:20:00+09:00
-description: "초음파 자궁·난포 자동 계측(10초→0.5초), 실시간 신경 추적(24.7초→8.2초), 유방촬영·흉부 X-ray 판독 보조, 디지털병리 PD-L1 정량화(TPS), 뇌 MRI 100개 영역 위축 분석, 고속 MRI 화질 복원 및 12유도 심전도 AI 사례를 정량 수치로 정리합니다."
+description: "초음파 자궁·난포 자동 계측(10초→0.5초), 실시간 신경 추적(24.7초→8.2초), 유방촬영·흉부 X-ray 판독 보조, 디지털병리 PD-L1 정량화(TPS), 뇌 MRI 100개 영역 위축 분석, 고속 MRI 화질 복원 및 12유도 심전도 AI 사례를 실제 영상·비디오와 함께 정리합니다."
 tags:
   - medical-ai
   - clinical-ai
@@ -22,6 +22,10 @@ draft: false
 ---
 
 import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/clinical-medical-image-ai-deep-cases/${name}`);
 
 실제 병원에서 쓰이는 의료 AI는 단순히 "병변이 있다/없다"를 넘어 **검사 시간 단축, 검출률 향상, 정량 수치 산출, 화질 복원, 판독문 자동 초안 작성**까지 구체적인 정량 효과로 가치를 입증하고 있습니다.
 
@@ -91,16 +95,20 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 
 ---
 
-## 2. 5대 임상 의료 AI 활용 영역 탐색기
+## 2. 5대 임상 의료 AI 활용 영역 탐색기 (실제 영상·비디오)
 
-실제 상용화된 의료 AI 기능은 **① 자동 계측**, **② 진단 보조(CAD)**, **③ 실시간 탐지**, **④ 화질 개선**, **⑤ 멀티모달·생체신호** 5가지 유형으로 나뉩니다. 아래 탭에서 영역별 핵심 기술과 대표 임상 적용 사례를 비교할 수 있습니다.
+실제 상용화된 의료 AI 기능은 **① 자동 계측**, **② 진단 보조(CAD)**, **③ 실시간 탐지(비디오)**, **④ 화질 개선**, **⑤ 멀티모달·생체신호** 5가지 유형으로 나뉩니다. 아래 탭에서 영역별 실제 임상 화면과 실시간 동작 영상을 직접 확인할 수 있습니다.
 
 <HtmlBlock
-  title="5대 임상 의료 AI 영역별 기술·사례 탐색기"
-  caption="영역 탭 선택 시 핵심 딥러닝 기법과 대표 상용 사례 표시됨"
+  title="5대 임상 의료 AI 영역별 실제 화면·동작 탐색기"
+  caption="영역 탭 선택 시 핵심 딥러닝 기법과 실제 상용 영상·비디오 표시됨 (이미지 클릭 시 확대)"
   badge="Interactive"
 >
-  <div class="cmc-exp" id="cmc-case-exp">
+  <div
+    class="cmc-exp"
+    id="cmc-case-exp"
+    data-base={getAssetPath("images/posts/clinical-medical-image-ai-deep-cases/")}
+  >
     <style>{`
       .cmc-exp {
         display: grid;
@@ -129,14 +137,17 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
       }
       .cmc-cards {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-        gap: 0.75rem;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
       }
       .cmc-card {
         border: 1px solid var(--border);
         border-radius: 0.75rem;
         background: var(--surface);
         padding: 0.9rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
       }
       .cmc-card.is-featured {
         border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
@@ -147,13 +158,31 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
         font-size: 0.72rem;
         font-weight: 700;
         color: var(--accent);
-        margin-bottom: 0.25rem;
       }
       .cmc-name {
         font-size: 0.94rem;
         font-weight: 800;
         color: var(--foreground);
-        margin-bottom: 0.35rem;
+      }
+      .cmc-media {
+        background: #0d1117;
+        border-radius: 0.55rem;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        aspect-ratio: 16 / 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .cmc-media img,
+      .cmc-media video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .cmc-media img {
+        cursor: zoom-in;
       }
       .cmc-card p {
         margin: 0;
@@ -164,21 +193,23 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
     `}</style>
     <div class="cmc-tabs" role="tablist" aria-label="임상 AI 영역 선택">
       <button type="button" class="cmc-tab is-active" data-area="0">① 자동 계측</button>
-      <button type="button" class="cmc-tab" data-area="1">② 진단 보조 (CAD)</button>
-      <button type="button" class="cmc-tab" data-area="2">③ 실시간 탐지</button>
-      <button type="button" class="cmc-tab" data-area="3">④ 화질 개선</button>
-      <button type="button" class="cmc-tab" data-area="4">⑤ 멀티모달·생체신호</button>
+      <button type="button" class="cmc-tab" data-area="1">② 진단 보조 (PD-L1 · 뇌 MRI)</button>
+      <button type="button" class="cmc-tab" data-area="2">③ 실시간 탐지 (VIDEO)</button>
+      <button type="button" class="cmc-tab" data-area="3">④ 화질 개선 (3D · MRI)</button>
+      <button type="button" class="cmc-tab" data-area="4">⑤ 멀티모달·심전도</button>
     </div>
     <div class="cmc-cards" id="cmc-cards-out" aria-live="polite">
       <div class="cmc-card is-featured">
         <div class="cmc-tag">DeepLabV3+ Segmentation + 후처리</div>
-        <div class="cmc-name">자궁·내막 자동 측정 &amp; 3D 기준선 (UterineAssist·Contour)</div>
-        <p>기존 10초 걸리던 수동 자궁 크기 측정을 0.5초 이내로 단축하고, 3D 초음파에서 자궁 기형 진단용 중심 기준선을 자동 생성합니다.</p>
+        <div class="cmc-name">자궁·내막 자동 측정 (UterineAssist)</div>
+        <div class="cmc-media"><img src={img("uterine-assist.png")} alt="초음파 영상에서 자궁 및 내막 길이를 자동 측정한 화면" loading="lazy" /></div>
+        <p>기존 10초 걸리던 수동 자궁 크기 측정을 0.5초 이내로 단축하고, 내막 두께·길이·비대칭 지표를 자동 산출합니다.</p>
       </div>
       <div class="cmc-card">
-        <div class="cmc-tag">U-Net Semantic Segmentation</div>
-        <div class="cmc-name">2D/3D 난소 난포 자동 카운팅 (2D/5D Follicle)</div>
-        <p>초음파 영상 속 여러 난포를 U-Net으로 분할한 뒤 크기와 개수를 자동 집계해 난임·산부인과 검사 시간을 줄입니다.</p>
+        <div class="cmc-tag">U-Net 3D Semantic Segmentation</div>
+        <div class="cmc-name">3D 난소 난포 자동 카운팅 (5D Follicle)</div>
+        <div class="cmc-media"><img src={img("follicle-5d.png")} alt="3D 초음파에서 난소 내부 여러 난포를 색상별로 분할하고 부피를 측정한 화면" loading="lazy" /></div>
+        <p>3D 초음파 속 여러 난포를 U-Net으로 동시 분할한 뒤 크기와 개수를 자동 집계해 난임·산부인과 검사 시간을 줄입니다.</p>
       </div>
     </div>
   </div>
@@ -190,26 +221,27 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
     const out = document.getElementById("cmc-cards-out");
     if (!root || !out || root.dataset.bound === "true") return;
     root.dataset.bound = "true";
+    const base = root.getAttribute("data-base") || "";
     const areas = [
       [
-        { feat: true, tag: "DeepLabV3+ Segmentation + 후처리", name: "자궁·내막 자동 측정 & 3D 기준선 (UterineAssist·Contour)", desc: "기존 10초 걸리던 수동 자궁 크기 측정을 0.5초 이내로 단축하고, 3D 초음파에서 자궁 기형 진단용 중심 기준선을 자동 생성합니다." },
-        { feat: false, tag: "U-Net Semantic Segmentation", name: "2D/3D 난소 난포 자동 카운팅 (2D/5D Follicle)", desc: "초음파 영상 속 여러 난포를 U-Net으로 분할한 뒤 크기와 개수를 자동 집계해 난임·산부인과 검사 시간을 줄입니다." },
+        { feat: true, tag: "DeepLabV3+ Segmentation + 후처리", name: "자궁·내막 자동 측정 (UterineAssist)", media: "uterine-assist.png", type: "img", desc: "기존 10초 걸리던 수동 자궁 크기 측정을 0.5초 이내로 단축하고, 내막 두께·길이·비대칭 지표를 자동 산출합니다." },
+        { feat: false, tag: "U-Net 3D Semantic Segmentation", name: "3D 난소 난포 자동 카운팅 (5D Follicle)", media: "follicle-5d.png", type: "img", desc: "3D 초음파 속 여러 난포를 U-Net으로 동시 분할한 뒤 크기와 개수를 자동 집계해 난임·산부인과 검사 시간을 줄입니다." },
       ],
       [
-        { feat: true, tag: "유방촬영 · 흉부 X-ray · 갑상선/유방 초음파", name: "영상 판독 보조 (Insight MMG · Med-Chest X-ray · S-Detect)", desc: "유방 치밀도·악성 위험도 산출(암 검출률 +5~12%), 흉부 5대 이상 소견 확신도(%) 표기, K-TIRADS·BI-RADS 자동 분류를 지원합니다." },
-        { feat: false, tag: "디지털병리 · 뇌 MRI 정량화", name: "PD-L1 정량(Scope PD-L1) · 뇌 위축 분석(Med-DeepBrain)", desc: "조직 슬라이드에서 암세포·염증세포를 검출해 종양비율점수(TPS)를 계산하고, 뇌 MRI 100개 영역의 부피·위축도를 정상군 대비 백분율로 제시합니다." },
+        { feat: true, tag: "디지털병리 세포 검출 · 정량화", name: "PD-L1 종양비율점수 산출 (Scope PD-L1)", media: "scope-pdl1.png", type: "img", desc: "조직 슬라이드에서 PD-L1 양성/음성 암세포를 자동 검출해 종양비율점수(Local TPS 58%)를 정량 산출합니다." },
+        { feat: false, tag: "뇌 MRI 100개 영역 3D 분할", name: "퇴행성 뇌질환 위축 분석 (Med-DeepBrain)", media: "med-deepbrain.png", type: "img", desc: "뇌 MRI 100개 해부학 영역의 부피와 정상군 대비 백분율을 계산해 알츠하이머 치매 등 퇴행성 질환 진단을 보조합니다." },
       ],
       [
-        { feat: true, tag: "실시간 Object Detection (On-Device)", name: "초음파 신경 실시간 추적 (NerveTrack)", desc: "초음파 스캔 중 신경 위치를 실시간으로 검출·추적해 국소마취 등 시술 전 신경 탐색 시간을 24.7초에서 8.2초로 단축합니다." },
-        { feat: false, tag: "경량 실시간 병변 탐지", name: "내시경 실시간 용종·병변 감지 (Waycen Endo)", desc: "경량 AI로 위·대장 내시경 화면에서 병변을 즉시 표시해 의료진 숙련도 편차를 줄이고 놓침 위험을 낮춥니다." },
+        { feat: true, tag: "실시간 Object Detection (24.7초 → 8.2초)", name: "초음파 신경 실시간 추적 (NerveTrack)", media: "nervetrack-realtime.mp4", type: "video", desc: "초음파 스캔 중 신경 위치를 실시간 검출·추적해 국소마취 시술 전 신경 탐색 시간을 67% 단축합니다." },
+        { feat: false, tag: "경량 실시간 병변 탐지", name: "내시경 실시간 용종·병변 감지 (Waycen Endo)", media: "waycen-endo.mp4", type: "video", desc: "경량 AI로 위·대장 내시경 화면에서 병변을 즉시 표시해 의료진 숙련도 편차를 줄이고 놓침 위험을 낮춥니다." },
       ],
       [
-        { feat: true, tag: "비지도 Style Transfer (CycleGAN)", name: "3D 초음파 단면 화질 개선 & 태아 얼굴 복원 (PortraitVue)", desc: "저화질 3D 초음파 단면을 고화질 2D 수준으로 개선하고, 흐릿하거나 가려진 3D 태아 얼굴 영상을 자연스럽게 복원합니다." },
-        { feat: false, tag: "고속 MRI 딥러닝 복원", name: "저품질 고속 촬영 MRI 고화질 변환 (SwiftMR)", desc: "촬영 시간을 크게 줄여 얻은 저화질 MRI 영상을 딥러닝으로 고화질 복원해 환자 대기 시간과 폐소공포 부담을 줄입니다." },
+        { feat: true, tag: "3D 초음파 생성형 복원", name: "3D 태아 얼굴 가상 복원 (PortraitVue)", media: "portraitvue-3d.png", type: "img", desc: "흐릿하거나 가려진 3D 초음파 태아 얼굴 영역을 딥러닝으로 자연스럽게 복원해 Off/On 화질 차이를 극대화합니다." },
+        { feat: false, tag: "고속 MRI 딥러닝 화질 복원", name: "저품질 고속 MRI 고화질 변환 (SwiftMR)", media: "swiftmr-compare.png", type: "img", desc: "촬영 시간을 단축해 얻은 노이즈 많은 저품질 MRI를 고화질로 복원해 환자 대기 시간과 폐소공포 부담을 줄입니다." },
       ],
       [
-        { feat: true, tag: "멀티모달 VLM · 음성 STT", name: "X-ray 판독문 생성(Soombit AI) · 음성 EMR(CLOVA·MediVoice)", desc: "흉부 X-ray 영상에서 예비 판독문 초안을 자동 생성하고, 의사-환자 대화를 실시간 텍스트로 변환해 월 500분 이상 문서 작업을 줄입니다." },
-        { feat: false, tag: "생체신호 · 건강검진 예측", name: "12유도 심전도 분석(ECG Buddy) · 질환 예측(SelvyCheckup)", desc: "촬영한 12유도 심전도에서 11가지 부정맥 리듬을 분류하고, 건강검진 수치로 주요 질환의 근미래 발병 위험도를 예측합니다." },
+        { feat: true, tag: "멀티모달 VLM · 판독문 초안 생성", name: "흉부 X-ray 예비 소견서 생성 (Soombit AI)", media: "soombit-report.png", type: "img", desc: "흉부 X-ray 영상을 분석해 심장 크기·폐 병변·기흉 여부 등 구조화된 예비 판독문 초안을 자동 생성합니다." },
+        { feat: false, tag: "12유도 심전도 신호 AI", name: "스마트폰 촬영 심전도 11종 리듬 분류 (ECG Buddy)", media: "ecg-buddy.png", type: "img", desc: "종이·모니터 12유도 심전도를 촬영하면 11가지 심장 리듬과 주요 응급 위험도를 즉시 분석합니다." },
       ],
     ];
     const btns = root.querySelectorAll(".cmc-tab");
@@ -223,6 +255,10 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
         });
         out.innerHTML = list
           .map(function (c) {
+            const mediaHtml =
+              c.type === "video"
+                ? '<video src="' + base + c.media + '" autoplay loop muted playsinline controls></video>'
+                : '<img src="' + base + c.media + '" alt="' + c.name + '" loading="lazy" />';
             return (
               '<div class="cmc-card' +
               (c.feat ? " is-featured" : "") +
@@ -230,6 +266,8 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
               c.tag +
               '</div><div class="cmc-name">' +
               c.name +
+              '</div><div class="cmc-media">' +
+              mediaHtml +
               "</div><p>" +
               c.desc +
               "</p></div>"

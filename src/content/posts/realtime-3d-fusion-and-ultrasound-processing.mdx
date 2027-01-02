@@ -27,6 +27,10 @@ draft: false
 ---
 
 import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/realtime-3d-fusion-and-ultrasound-processing/${name}`);
 
 상용 의료영상 장비(초음파·CT·MR) 내부의 소프트웨어는 딥러닝 모델 하나만으로 움직이지 않습니다. **위치 센서 기반 3차원 좌표계 변환, 실시간 신호·영상처리 필터, GPU CUDA 병렬 가속, 그리고 경량 딥러닝 후처리**가 초당 수십 프레임(30–60 FPS) 속도로 맞물려 돌아갑니다.
 
@@ -128,6 +132,36 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
         line-height: 1.55;
         color: var(--muted-foreground);
       }
+      .fus-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 0.75rem;
+      }
+      .fus-fig {
+        margin: 0;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: var(--surface);
+        padding: 0.55rem;
+        text-align: center;
+      }
+      .fus-fig img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 0.45rem;
+        background: #0d1117;
+        cursor: zoom-in;
+      }
+      .fus-fig.is-light img {
+        background: #ffffff;
+      }
+      .fus-fig figcaption {
+        margin-top: 0.45rem;
+        font-size: 0.76rem;
+        line-height: 1.45;
+        color: var(--muted-foreground);
+      }
     `}</style>
     <div class="fus-steps" role="tablist" aria-label="3D 정합 단계 선택">
       <button type="button" class="fus-btn is-active" data-st="0">1. DICOM 볼륨 로드</button>
@@ -141,6 +175,16 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
       <div class="fus-meta">STEP 01 · 볼륨 준비</div>
       <div class="fus-title">3D CT / MR DICOM 데이터 로드 및 3축 재구성</div>
       <p>사전 촬영한 환자의 CT/MR DICOM 슬라이스를 3차원 볼륨 메모리에 적재하고, 임의 단면(MPR)을 고속 슬라이싱할 준비를 마칩니다.</p>
+    </div>
+    <div class="fus-media-grid">
+      <figure class="fus-fig">
+        <img src={img("fusion-initial.png")} alt="초음파 단면과 CT/MR 볼륨 초기 정합 화면" loading="lazy" />
+        <figcaption>초기 정합 단계: 초음파 프로브 위치 센서 기반 CT/MR 단면 정렬 (약 15초)</figcaption>
+      </figure>
+      <figure class="fus-fig">
+        <img src={img("fusion-final.png")} alt="해부학 랜드마크 보정 후 정밀 정합 완료된 초음파-CT/MR 화면" loading="lazy" />
+        <figcaption>최종 정합 완료: 랜드마크 오차 보정 후 실시간 단면 동기화 (약 35초)</figcaption>
+      </figure>
     </div>
   </div>
 </HtmlBlock>
@@ -202,6 +246,20 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
       <h4>Segmentation → Skeletonization → Landmark</h4>
       <p>3D 자궁 기형 진단이나 자동 계측에서는 딥러닝(Multi-label Segmentation)으로 장기 영역을 먼저 뽑은 뒤, 전통 영상처리(Skeletonization·중심선 추출)와 Landmark Regression을 결합해 OpenVINO·TensorRT로 1초 이내 On-Device 추론을 완성합니다.</p>
     </div>
+  </div>
+  <div class="fus-media-grid" style="margin-top: 0.85rem;">
+    <figure class="fus-fig">
+      <img src={img("needlemate-us.png")} alt="초음파 영상에서 Spatial Compounding과 Gabor Filter로 시술 바늘이 밝게 강조된 화면" loading="lazy" />
+      <figcaption>바늘 강조(Needle Enhancement): 조직 내 삽입된 바늘 경로 선명화</figcaption>
+    </figure>
+    <figure class="fus-fig">
+      <img src={img("ceus-vessels.png")} alt="조영 증강 초음파(좌)와 일반 2D 초음파(우) 혈관 시각화 비교 화면" loading="lazy" />
+      <figcaption>조영 증강 초음파(CEUS): 좌측 조영 혈관 추출 vs 우측 일반 2D 영상</figcaption>
+    </figure>
+    <figure class="fus-fig is-light">
+      <img src={img("ceus-physics.png")} alt="미세기포 조영제의 Linear, Nonlinear, Destruction 초음파 반사 물리 모식도" loading="lazy" />
+      <figcaption>미세기포 조영제 비선형(Nonlinear) 반사 원리 모식도</figcaption>
+    </figure>
   </div>
 </HtmlBlock>
 

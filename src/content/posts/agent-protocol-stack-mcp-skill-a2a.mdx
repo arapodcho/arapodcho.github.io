@@ -251,6 +251,25 @@ MCP는 **JSON-RPC** 기반이며, 같은 기기에서 로컬 프로세스로 띄
 </HtmlBlock>
 
 <HtmlBlock
+  title="MCP Host · 다중 Client · Local/Remote Server 1:1 전용 연결 구조"
+  caption="단일 Host 앱이 로컬(Filesystem·Database)과 원격(Sentry 등) Server마다 독립된 Client 전용 연결 유지함 (출처: Model Context Protocol 공식 문서)"
+  badge="Visual"
+>
+  <figure class="aps-figure">
+    <div class="aps-img-box is-white">
+      <img
+        src={img("mcp-host-client-server.png")}
+        alt="MCP Host 내부의 여러 MCP Client가 로컬 파일시스템·데이터베이스 및 원격 MCP Server와 각각 전용 연결을 유지하는 구조도"
+        loading="lazy"
+      />
+    </div>
+    <figcaption>
+      <strong>1:1 Dedicated Connection</strong> — 하나의 MCP Host 안에서 Client 1~4가 로컬 서버(stdio) 및 원격 서버(HTTP)와 각각 격리된 세션으로 통신함
+    </figcaption>
+  </figure>
+</HtmlBlock>
+
+<HtmlBlock
   title="MCP Context 3요소 (Tools · Resources · Prompts)"
   caption="제어 주체(모델 / 애플리케이션 / 사용자)에 따라 역할을 명확히 나눕니다."
 >

@@ -1,7 +1,7 @@
 ---
 title: "SF 영화 속 의료기술의 현실화: 트라이코더·전자팔·캡슐내시경·로봇수술"
 pubDatetime: 2027-01-02T14:00:00+09:00
-description: "스타트렉 트라이코더, 스타워즈 전자팔, 이너스페이스 초소형 잠수정, 엘리시움 메드베이가 현대 의료 AI·근전도 의수·캡슐 내시경·로봇 수술로 현실화된 흐름과, SF 영화에서 빠져 있는 핵심 존재를 정리합니다."
+description: "스타트렉 트라이코더, 스타워즈 전자팔, 이너스페이스 초소형 잠수정, 엘리시움 메드베이가 현대 의료 AI·근전도 의수·캡슐 내시경·로봇 수술로 현실화된 흐름을 재생 가능한 GIF·이미지와 함께 비교 정리합니다."
 tags:
   - healthcare
   - medical-ai
@@ -21,21 +21,29 @@ draft: false
 ---
 
 import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
 
-수십 년 전 SF 영화에서나 보던 미래형 의료 장비들이 오늘날 실제 병원 진료실과 수술실에 자리 잡고 있습니다. 영화 속 상상력이 어떤 현실 기술로 구현되었는지 비교해 보면, 현대 의료기술이 어디까지 와 있는지와 앞으로 무엇이 남아 있는지 한눈에 보입니다.
+export const img = name =>
+  getAssetPath(`images/posts/sf-movies-and-real-medical-tech/${name}`);
+
+수십 년 전 SF 영화에서나 보던 미래형 의료 장비들이 오늘날 실제 병원 진료실과 수술실에 자리 잡고 있습니다. 영화 속 상상력이 어떤 현실 기술로 구현되었는지 실제 GIF·이미지로 나란히 비교해 보면, 현대 의료기술이 어디까지 와 있는지 한눈에 보입니다.
 
 ---
 
-## 1. SF 상상력 vs 현대 의료기술 4대 매칭
+## 1. SF 상상력 vs 현대 의료기술 4대 매칭 (인터랙티브 GIF 비교)
 
-1970년대부터 2000년대까지 대중에게 깊은 인상을 남긴 4가지 SF 의료 장면을 현재의 상용 의료기술과 나란히 비교했습니다. 아래 카드를 눌러 영화 속 설정과 현실 기술의 차이를 확인할 수 있습니다.
+1970년대부터 2000년대까지 대중에게 깊은 인상을 남긴 4가지 SF 의료 장면을 현재의 상용 의료기술과 나란히 비교했습니다. 아래 탭을 눌러 영화 속 장면(GIF)과 실제 의료기기·AI 동작 화면을 바로 비교할 수 있습니다.
 
 <HtmlBlock
   title="SF 영화 속 의료기술과 현실 상용 기술 비교 체험기"
-  caption="항목 선택 시 SF 영화 설정(As-Is 상상)과 현대 상용 기술(To-Be 현실) 비교 표시됨"
+  caption="항목 선택 시 SF 영화 장면(As-Is 상상)과 현대 상용 기술(To-Be 현실) GIF·이미지 비교 표시됨"
   badge="Interactive"
 >
-  <div class="sfm-box" id="sfm-compare-widget">
+  <div
+    class="sfm-box"
+    id="sfm-compare-widget"
+    data-base={getAssetPath("images/posts/sf-movies-and-real-medical-tech/")}
+  >
     <style>{`
       .sfm-box {
         display: grid;
@@ -64,14 +72,17 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
       }
       .sfm-grid-2 {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: 0.8rem;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 0.85rem;
       }
       .sfm-card {
         border: 1px solid var(--border);
         border-radius: 0.75rem;
         background: var(--surface);
         padding: 0.95rem 1.05rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
       }
       .sfm-card.is-muted {
         background: var(--surface-subtle);
@@ -81,17 +92,50 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
         border-top: 3px solid var(--accent);
         background: color-mix(in srgb, var(--accent) 7%, var(--surface));
       }
+      .sfm-head-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
       .sfm-badge {
         font-size: 0.72rem;
         font-weight: 700;
         color: var(--accent);
-        margin-bottom: 0.25rem;
+      }
+      .sfm-gif-pill {
+        display: inline-block;
+        padding: 0.08rem 0.42rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.66rem;
+        font-weight: 700;
       }
       .sfm-title {
         font-size: 0.96rem;
         font-weight: 800;
         color: var(--foreground);
-        margin-bottom: 0.35rem;
+      }
+      .sfm-media {
+        background: #0d1117;
+        border-radius: 0.55rem;
+        border: 1px solid var(--border);
+        overflow: hidden;
+        aspect-ratio: 16 / 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .sfm-media.is-light {
+        background: #ffffff;
+      }
+      .sfm-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        cursor: zoom-in;
       }
       .sfm-card p {
         margin: 0;
@@ -102,20 +146,22 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
     `}</style>
     <div class="sfm-tabs" role="tablist" aria-label="SF 의료기술 선택">
       <button type="button" class="sfm-tab is-active" data-sf="0">① 트라이코더 → 진단 AI</button>
-      <button type="button" class="sfm-tab" data-sf="1">② 스타워즈 전자팔 → 근전도 의수</button>
-      <button type="button" class="sfm-tab" data-sf="2">③ 초소형 잠수정 → 캡슐 내시경</button>
-      <button type="button" class="sfm-tab" data-sf="3">④ 자동 치료 캡슐 → 로봇 수술</button>
+      <button type="button" class="sfm-tab" data-sf="1">② 전자팔 → 근전도 의수 (GIF)</button>
+      <button type="button" class="sfm-tab" data-sf="2">③ 초소형 잠수정 → 캡슐 내시경 (GIF)</button>
+      <button type="button" class="sfm-tab" data-sf="3">④ 자동 치료 캡슐 → 로봇 수술 (GIF)</button>
     </div>
     <div class="sfm-grid-2" id="sfm-output" aria-live="polite">
       <div class="sfm-card is-muted">
-        <div class="sfm-badge">SF 영화 상상 (1970년대 · 스타트렉)</div>
+        <div class="sfm-head-row"><span class="sfm-badge">SF 영화 상상 (1970년대 · 스타트렉)</span></div>
         <div class="sfm-title">휴대용 스캐너 '트라이코더(Tricorder)'</div>
+        <div class="sfm-media"><img src={img("sf-tricorder.png")} alt="스타트렉의 휴대용 진단 스캐너 트라이코더 장면" loading="lazy" /></div>
         <p>몸에 갖다 대기만 하면 즉시 장기 상태를 스캔하고 병명을 화면에 띄워 주는 휴대형 만능 진단기.</p>
       </div>
       <div class="sfm-card is-featured">
-        <div class="sfm-badge">현대 의료 현실 (To-Be)</div>
-        <div class="sfm-title">휴대형 초음파 + 의료영상 진단 보조 AI</div>
-        <p>스마트폰에 연결하는 휴대형 초음파와 X-ray·CT·심전도 AI가 수 초 만에 이상 병변 위치와 악성 위험도를 표시해 판독을 보조합니다.</p>
+        <div class="sfm-head-row"><span class="sfm-badge">현대 의료 현실 (To-Be)</span></div>
+        <div class="sfm-title">흉부 X-ray · 의료영상 진단 보조 AI</div>
+        <div class="sfm-media"><img src={img("ai-chest-xray.png")} alt="흉부 X-ray에서 기흉과 경화 의심 영역과 확률을 표시하는 진단 보조 AI 화면" loading="lazy" /></div>
+        <p>X-ray·CT·휴대형 초음파 AI가 수 초 만에 이상 병변 위치와 악성 위험도를 표시해 판독을 보조합니다.</p>
       </div>
     </div>
   </div>
@@ -127,33 +173,54 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
     const out = document.getElementById("sfm-output");
     if (!root || !out || root.dataset.bound === "true") return;
     root.dataset.bound = "true";
+    const base = root.getAttribute("data-base") || "";
     const items = [
       {
         era: "SF 영화 상상 (1970년대 · 스타트렉)",
         sfTitle: "휴대용 스캐너 '트라이코더(Tricorder)'",
+        sfImg: "sf-tricorder.png",
+        sfGif: false,
         sfDesc: "몸에 갖다 대기만 하면 즉시 장기 상태를 스캔하고 병명을 화면에 띄워 주는 휴대형 만능 진단기.",
-        realTitle: "휴대형 초음파 + 의료영상 진단 보조 AI",
-        realDesc: "스마트폰에 연결하는 휴대형 초음파와 X-ray·CT·심전도 AI가 수 초 만에 이상 병변 위치와 악성 위험도를 표시해 판독을 보조합니다.",
+        realTitle: "흉부 X-ray · 의료영상 진단 보조 AI",
+        realImg: "ai-chest-xray.png",
+        realGif: false,
+        realLight: false,
+        realDesc: "X-ray·CT·휴대형 초음파 AI가 수 초 만에 이상 병변 위치와 악성 위험도를 표시해 판독을 보조합니다.",
       },
       {
         era: "SF 영화 상상 (1970년대 · 스타워즈)",
         sfTitle: "생체 연결 전자팔 (Bionics)",
+        sfImg: "sf-bionics-hand.gif",
+        sfGif: true,
         sfDesc: "잃어버린 팔 대신 신경 신호로 손가락을 자연스럽게 움직이고 감각까지 느끼는 로봇 의수.",
         realTitle: "근전도(EMG) 기반 다관절 전자 의수",
-        realDesc: "팔 근육에서 발생하는 미세 전기신호(근전도)를 AI 패턴 인식으로 해석해 컵 잡기·타이핑 등 정밀 동작을 수행합니다.",
+        realImg: "real-emg-prosthetic.gif",
+        realGif: true,
+        realLight: false,
+        realDesc: "팔 근육에서 발생하는 미세 전기신호(근전도)를 AI 패턴 인식으로 해석해 컵 잡기·정밀 동작을 수행합니다.",
       },
       {
         era: "SF 영화 상상 (1980년대 · 이너스페이스)",
         sfTitle: "몸속을 탐험하는 초소형 잠수정",
+        sfImg: "sf-innerspace.gif",
+        sfGif: true,
         sfDesc: "사람이 탄 초소형 잠수정이 혈관과 장기를 돌아다니며 몸 안의 이상을 직접 눈으로 확인.",
         realTitle: "삼키는 알약형 '캡슐 내시경'",
+        realImg: "real-capsule-endo.gif",
+        realGif: true,
+        realLight: false,
         realDesc: "알약 크기의 초소형 카메라를 삼키면 소장·대장을 통과하며 수만 장의 영상을 무선 전송하고, AI가 출혈·용종 의심 프레임을 자동 선별합니다.",
       },
       {
         era: "SF 영화 상상 (2000년대 · 엘리시움 · 프로메테우스)",
         sfTitle: "전자동 치료 캡슐 (Med-Bay · Med-Pod)",
+        sfImg: "sf-medbay.gif",
+        sfGif: true,
         sfDesc: "환자가 캡슐에 눕기만 하면 기계가 스스로 진단부터 절개·봉합·치유까지 완결.",
-        realTitle: "다관절 로봇 수술 시스템 (다빈치 등)",
+        realTitle: "다관절 로봇 수술 시스템 (다빈치)",
+        realImg: "real-davinci-robot.png",
+        realGif: false,
+        realLight: true,
         realDesc: "의사가 고배율 3D 화면을 보며 조종간을 움직이면 로봇 팔이 손떨림을 보정해 최소 침습 정밀 수술을 수행합니다.",
       },
     ];
@@ -167,15 +234,31 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
           t.classList.toggle("is-active", t === tab);
         });
         out.innerHTML =
-          '<div class="sfm-card is-muted"><div class="sfm-badge">' +
+          '<div class="sfm-card is-muted"><div class="sfm-head-row"><span class="sfm-badge">' +
           it.era +
+          "</span>" +
+          (it.sfGif ? '<span class="sfm-gif-pill">GIF</span>' : "") +
           '</div><div class="sfm-title">' +
           it.sfTitle +
-          "</div><p>" +
+          '</div><div class="sfm-media"><img src="' +
+          base +
+          it.sfImg +
+          '" alt="' +
+          it.sfTitle +
+          '" loading="lazy" /></div><p>' +
           it.sfDesc +
-          '</p></div><div class="sfm-card is-featured"><div class="sfm-badge">현대 의료 현실 (To-Be)</div><div class="sfm-title">' +
+          '</p></div><div class="sfm-card is-featured"><div class="sfm-head-row"><span class="sfm-badge">현대 의료 현실 (To-Be)</span>' +
+          (it.realGif ? '<span class="sfm-gif-pill">GIF</span>' : "") +
+          '</div><div class="sfm-title">' +
           it.realTitle +
-          "</div><p>" +
+          '</div><div class="sfm-media' +
+          (it.realLight ? " is-light" : "") +
+          '"><img src="' +
+          base +
+          it.realImg +
+          '" alt="' +
+          it.realTitle +
+          '" loading="lazy" /></div><p>' +
           it.realDesc +
           "</p></div>";
       });
