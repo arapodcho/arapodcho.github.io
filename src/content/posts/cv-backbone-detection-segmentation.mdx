@@ -35,7 +35,7 @@ export const img = name =>
 
 컴퓨터 비전(Computer Vision) 딥러닝은 2012년 AlexNet 이후 10여 년 만에 **순수 합성곱(CNN)에서 Vision Transformer(ViT), 하이브리드 탐지기(RT-DETR·YOLO11), 그리고 프롬프트 기반 분할 파운데이션 모델(SAM2)**로 빠르게 진화했습니다.
 
-이번 1편에서는 도메인에 구애받지 않는 **보편적 컴퓨터 비전 딥러닝의 핵심 아키텍처(백본 · 전이학습 · 객체 탐지 · 영상 분할)**와 실무에서 반드시 알아야 할 구조적 트레이드오프, 손실함수·평가지표를 체계적으로 정리합니다.
+도메인에 구애받지 않는 **보편적 컴퓨터 비전 딥러닝의 핵심 아키텍처(백본 · 전이학습 · 객체 탐지 · 영상 분할)**와 실무에서 반드시 챙겨야 할 구조적 트레이드오프, 손실함수·평가지표를 정리했습니다.
 
 ---
 
@@ -86,7 +86,7 @@ export const img = name =>
   </div>
   <figure class="cv1-fig">
     <img src={img("cnn-vs-vit.png")} alt="CNN과 Vision Transformer의 특징 추출 방식 비교 도식" loading="lazy" />
-    <figcaption>CNN은 인접 픽셀의 선·질감에서 출발해 계층적으로 시야를 넓히고, ViT는 첫 레이어부터 전체 패치 간 전역 관계를 계산합니다.</figcaption>
+    <figcaption>CNN의 계층적 국소 특징 추출과 ViT의 전체 패치 간 전역 관계 계산 비교</figcaption>
   </figure>
 </HtmlBlock>
 
@@ -214,11 +214,9 @@ export const img = name =>
 
 ---
 
-## 정리 및 다음 편 안내
+## 핵심 요약
 
-1편에서는 **CNN·ConvNeXt·ViT·Swin 백본**부터 **전이학습 3전략, YOLO11·RT-DETR 객체 탐지, U-Net·SAM2 영상 분할**까지 현대 컴퓨터 비전의 핵심 인식 아키텍처를 살펴보았습니다.
-
-이어지는 **2편**에서는 **생성형 비전(GAN → Diffusion → DiT), Vision-Language Model(CLIP·SigLIP·LLaVA), 그리고 실서비스 배포를 위한 모델 경량화·TensorRT·ONNX 추론 최적화 전략**을 상세히 다룹니다.
+현대 컴퓨터 비전 인식 모델은 **CNN·ConvNeXt·ViT·Swin 백본** 선택, **전이학습 3전략**, **YOLO11·RT-DETR 객체 탐지**, **U-Net·SAM2 영상 분할**의 트레이드오프를 문제 조건에 맞게 조합해 설계합니다.
 
 <style>{`
   .cv1-arch-tabs {

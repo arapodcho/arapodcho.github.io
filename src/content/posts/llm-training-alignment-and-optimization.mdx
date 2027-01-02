@@ -34,7 +34,7 @@ import { getAssetPath } from "@/utils/withBase";
 export const img = name =>
   getAssetPath(`images/posts/llm-training-alignment-and-optimization/${name}`);
 
-1편에서는 Word2Vec·RNN에서 Transformer와 Decoder-Only GPT-1–3.5로 이어지는 **구조의 진화**를 살펴보았습니다.
+대규모 텍스트를 학습한 사전학습(Pre-training) 모델이 실제로 사용자 의도를 이해하고 빠르고 저렴하게 동작하려면 **정렬(Alignment)**과 **추론 최적화(Optimization)** 과정을 거쳐야 합니다.
 이번 **2편**에서는 실제로 LLM을 *"똑똑하고 안전하며, 빠르고 저렴하게"* 만드는 **학습 파이프라인(Pre-training · SFT · RLHF/DPO)**과 **핵심 최적화 기술(MoE · MQA/GQA · Speculative Decoding · Knowledge Distillation · 양자화)**을 도식과 실제 실험 차트로 정리합니다.
 
 ---
@@ -45,7 +45,7 @@ LLM은 단번에 완성되지 않습니다. **도서관 전체를 읽히고(사�
 
 <HtmlBlock
   title="LLM 학습(Pre-training & Post-training) 3단계 파이프라인"
-  caption="지식의 대부분은 1단계 Pre-training에서 습득하며, 2·3단계 Post-training은 모델이 가진 능력을 사용자 의도에 맞게 꺼내 쓰도록 정렬합니다."
+  caption="1단계 Pre-training에서 지식 습득, 2·3단계 Post-training에서 사용자 의도 정렬 수행함"
 >
   <div class="lto-svg-wrap">
     <style>{`
@@ -248,7 +248,7 @@ SFT를 마쳐도 모델은 여전히 유해하거나 장황한 답변을 내놓�
 
 <HtmlBlock
   title="RLHF vs DPO 정렬 기법 비교"
-  caption="RLHF(PPO)는 보상 모델을 별도로 학습해 불안정하고 비싸며, DPO는 수학적 단순화를 통해 선호 데이터만으로 직접 LLM을 최적화합니다."
+  caption="별도 보상 모델을 쓰는 RLHF(PPO)와 선호 데이터만으로 직접 최적화하는 DPO 비교"
 >
   <div class="lto-two-col">
     <div class="lto-card">
@@ -322,7 +322,7 @@ Auto-regressive 추론에서는 이전 토큰의 **Key(K)·Value(V)**를 KV Cach
 
 <HtmlBlock
   title="Attention 변형 비교: Multi-Head vs Grouped-Query vs Multi-Query"
-  caption="GQA(LLaMA 계열 채택)는 MQA의 속도 이점과 MHA의 품질 이점을 절충한 현대 LLM의 기본 설계입니다."
+  caption="MQA의 속도와 MHA의 품질을 절충한 현대 LLM 표준 설계 GQA(LLaMA 계열 채택)"
 >
   <figure class="lto-figure" style="margin-bottom:0.75rem;">
     <div class="lto-img-box">
@@ -352,7 +352,7 @@ Auto-regressive 추론에서는 이전 토큰의 **Key(K)·Value(V)**를 KV Cach
 
 <HtmlBlock
   title="Speculative Decoding 동작 원리"
-  caption="출처: TitanML 자료(강의 교안 수록). 작은 모델의 초안('ate the dog')을 큰 모델이 병렬 검증해 틀린 부분만('my') 교정합니다."
+  caption="출처: TitanML 자료 · 소형 모델 초안('ate the dog')을 대형 모델이 병렬 검증해 오차('my')만 교정함"
 >
   <figure class="lto-figure">
     <div class="lto-img-box">
@@ -374,7 +374,7 @@ Auto-regressive 추론에서는 이전 토큰의 **Key(K)·Value(V)**를 KV Cach
 
 <HtmlBlock
   title="Knowledge Distillation 손실 함수 구조"
-  caption="실제 정답(Cross-Entropy Loss)뿐 아니라 Teacher의 확률 분포(Distillation Loss)까지 함께 모방하도록 학습합니다."
+  caption="정답(Cross-Entropy Loss)과 Teacher 확률 분포(Distillation Loss) 동시 모방 학습 구조"
 >
   <figure class="lto-figure">
     <div class="lto-img-box">
@@ -563,7 +563,7 @@ Auto-regressive 추론에서는 이전 토큰의 **Key(K)·Value(V)**를 KV Cach
 
 ## 다음 편 안내
 
-여기까지 **LLM이 지식을 쌓고(Pre-training), 말귀를 알아듣고(SFT·RLHF/DPO/RBRM), 빠르고 가볍게 도는(MoE·MQA/GQA·Speculative Decoding·KD·양자화)** 원리를 살펴보았습니다.
+LLM은 **사전학습(Pre-training)**으로 지식을 쌓고, **SFT·RLHF/DPO/RBRM**으로 사용자 의도에 맞게 정렬되며, **MoE·MQA/GQA·Speculative Decoding·KD·양자화**를 통해 실서비스 속도와 비용 효율을 확보합니다.
 
 시리즈 3의 마지막인 **3편(`#12 추론 모델과 DeepSeek-R1`)**에서는 *"학습 시간에 돈을 쏟는 시대"*에서 **"추론 시간(Test-Time Compute)에 생각하는 시대"**로 넘어온 **Reasoning LLM 패러다임과 DeepSeek-R1 5단계 학습 해부**를 다룹니다.
 

@@ -33,18 +33,17 @@ import { getAssetPath } from "@/utils/withBase";
 export const img = name =>
   getAssetPath(`images/posts/agent-protocol-stack-mcp-skill-a2a/${name}`);
 
-2편에서는 AI 에이전트의 **Agent Loop, 워크플로우 설계, Tool Calling, Context Engineering**을 살펴보았습니다.
-이번 **3편**에서는 에이전트를 외부 도구·업무 절차·다른 에이전트·사용자 화면과 표준 규격으로 연결하는 **4대 핵심 요소 — `MCP` · `SKILL` · `A2A` · `AG-UI`** — 를 한눈에 정리합니다.
+AI 에이전트가 외부 도구·업무 절차·다른 에이전트·사용자 화면과 표준 규격으로 연결되려면 공통 프로토콜이 필요합니다. **MCP · SKILL · A2A · AG-UI** 4대 표준 스택의 구조와 역할을 정리했습니다.
 
 ---
 
-## 1. 왜 MCP가 'AI의 USB-C'라 불리는가? (`N×M → N+M`)
+## 1. MCP가 'AI의 USB-C'로 불리는 이유 (`N×M → N+M`)
 
 기존에는 Claude, ChatGPT, 사내 앱(`N`개)에 Slack, Drive, DB, 외부 API(`M`개)를 붙이려면 **인증·요청 형식이 제각각이라 `N×M`개의 개별 연동 코드**를 짜야 했습니다. **MCP(Model Context Protocol)**는 2024년 11월 Anthropic이 오픈소스로 공개한 뒤 Cursor·OpenAI 등 주요 생태계가 채택하며, **한 번 만든 MCP 서버를 여러 AI 앱에서 재사용(`N+M`)**하는 표준 규격으로 자리 잡았습니다.
 
 <HtmlBlock
   title="개별 API 연동('제각각 열쇠') vs MCP 표준 연동('AI의 USB-C')"
-  caption="MCP는 도구마다 다른 인증·호출 구조를 하나의 규격으로 감싸 개발·유지보수 비용을 크게 줄입니다."
+  caption="도구별 개별 인증·호출 구조를 단일 규격으로 통합해 개발·유지보수 비용 절감함"
 >
   <div class="aps-grid-2">
     <style>{`
@@ -210,7 +209,7 @@ MCP는 **JSON-RPC** 기반이며, 같은 기기에서 로컬 프로세스로 띄
 
 <HtmlBlock
   title="MCP 기본 구조 &amp; 초기화 · 실행 6단계 흐름"
-  caption="MCP Client는 연결 직후 Server에서 도구 목록(tools/list)을 자동 수집하므로, 도구가 추가돼도 Host 앱 코드를 고칠 필요가 없습니다."
+  caption="연결 직후 Server의 도구 목록(tools/list) 자동 수집으로 Host 앱 코드 수정 불필요함"
 >
   <div class="aps-svg-wrap">
     <svg viewBox="0 0 820 182" role="img" aria-label="MCP Host Client Server 구조와 초기화 실행 흐름">
@@ -364,7 +363,7 @@ MCP는 **JSON-RPC** 기반이며, 같은 기기에서 로컬 프로세스로 띄
 
 <HtmlBlock
   title="에이전트를 둘러싼 3축 표준 프로토콜 스택"
-  caption="MCP와 A2A는 Linux Foundation 산하 Agentic AI Foundation(AAIF)에서 함께 관리되는 흐름으로 통합되고 있습니다(2026년 공개 동향 기준)."
+  caption="Linux Foundation 산하 Agentic AI Foundation(AAIF) 중심의 MCP·A2A 통합 관리 동향 (2026년 기준)"
 >
   <div class="aps-svg-wrap" style="margin-bottom:0.85rem;">
     <svg viewBox="0 0 760 225" role="img" aria-label="MCP A2A AG-UI 3축 프로토콜 스택">

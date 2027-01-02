@@ -33,8 +33,7 @@ import { getAssetPath } from "@/utils/withBase";
 export const img = name =>
   getAssetPath(`images/posts/reasoning-llm-and-deepseek-r1/${name}`);
 
-1편에서는 **Transformer와 Decoder-Only GPT 진화**, 2편에서는 **학습·정렬·최적화(RLHF/DPO·MoE·GQA·양자화)**를 살펴보았습니다.
-시리즈 3의 마지막인 이번 **3편**에서는 2024년 말 이후 AI 패러다임을 뒤흔든 **추론 모델(Reasoning LLM)** — *OpenAI o1·o3, DeepSeek-R1* — 의 원리와 **DeepSeek-R1 5단계 학습 파이프라인, 증류·동적 양자화**를 단계별로 해부합니다.
+2024년 말 OpenAI o1과 2025년 초 DeepSeek-R1 등장 이후, LLM 성능 확장의 무게중심이 학습 시간(Train-Time)에서 **추론 시간(Test-Time Compute)**으로 넓어졌습니다. 추론 모델의 작동 원리와 DeepSeek-R1 5단계 학습 파이프라인, 증류·동적 양자화 기법을 정리했습니다.
 
 ---
 
@@ -44,7 +43,7 @@ export const img = name =>
 
 <HtmlBlock
   title="일반 LLM vs 추론 LLM (Regular vs Reasoning)"
-  caption="추론 모델은 답을 출력하기 전에 문제를 작은 사고 단계(thought process)로 쪼개고 중간 결과를 검증합니다."
+  caption="최종 답 출력 전 문제를 작은 사고 단계(thought process)로 분해하고 중간 결과 검증함"
 >
   <div class="rsn-svg-wrap">
     <style>{`
@@ -268,7 +267,7 @@ export const img = name =>
 
 <HtmlBlock
   title="① Search Against Verifiers: ORM vs PRM"
-  caption="LLM을 재학습하지 않고 높은 온도로 여러 후보 답을 생성한 뒤, 별도 보상 모델(Verifier)이 최적의 답을 고르는 방식입니다."
+  caption="재학습 없이 다수 후보 답 생성 후 보상 모델(Verifier)이 최적 답을 선별하는 구조"
 >
   <figure class="rsn-figure">
     <div class="rsn-img-box">
@@ -336,7 +335,7 @@ export const img = name =>
 
 <HtmlBlock
   title="DeepSeek-R1 5단계 학습 과정"
-  caption="R1-Zero의 한계(가독성·언어 혼용·범용 작업 약점)를 단계별로 보완해 완성한 파이프라인입니다."
+  caption="R1-Zero의 가독성·언어 혼용·범용 작업 한계를 단계별로 보완한 5단계 파이프라인"
 >
   <div class="rsn-widget" id="rsn-r1-stepper">
     <div class="rsn-steps" role="tablist" aria-label="DeepSeek-R1 5단계">
@@ -436,7 +435,7 @@ export const img = name =>
 
 <HtmlBlock
   title="실전 파생 모델 &amp; 운영 체크리스트"
-  caption="오픈소스 생태계에서는 동적 양자화와 편향 완화 post-training이 빠르게 확산되고 있습니다."
+  caption="오픈소스 생태계의 동적 양자화 및 편향 완화 Post-training 확산 현황"
 >
   <div class="rsn-two-col">
     <div class="rsn-card is-accent">
@@ -489,10 +488,8 @@ export const img = name =>
 
 ---
 
-## 시리즈 3 마무리 및 시리즈 4 안내
+## 핵심 요약
 
-여기까지 **1편(Transformer·Attention·GPT 진화) → 2편(Pre-training·SFT·RLHF/DPO·MoE·GQA·양자화) → 3편(Test-Time Compute·DeepSeek-R1·증류)**으로 LLM의 원리와 최신 추론 모델 구조를 모두 살펴보았습니다.
-
-이어지는 **시리즈 4 (`엔터프라이즈 RAG와 실전 AI 에이전트 구축`, 4편)**에서는 이 LLM을 실제 기업·병원 업무 시스템에 붙이는 실전 아키텍처 — **Vector RAG · LLM Wiki · GraphRAG 3중 결합**, **Context Engineering**, **MCP · SKILL · A2A · AG-UI 프로토콜**, 그리고 **노코드 에이전트(LangFlow · CrewAI Studio)**까지 차근차근 정리합니다.
+추론 모델은 **Test-Time Compute(사고 시간 확장)**와 **규칙 기반 강화학습(GRPO)·증류(Distillation)**를 결합해, 모델 크기만 키우던 기존 학습의 한계를 넘어 복잡한 수학·코딩·논리 문제를 안정적으로 풀어냅니다.
 
 > **기준 및 출처 안내**: 본 글은 2025년 작성한 추론 모델 강의 교안과 공개 자료(*DeepSeek-R1 Technical Report*, *Artificial Analysis*, *Unsloth Dynamic Quantization*, *Perplexity R1-1776*)를 바탕으로 재구성했습니다. 벤치마크·속도·출시 현황 수치는 **2025년 초 기준**이며, 특정 사내 정보는 포함하지 않았습니다.

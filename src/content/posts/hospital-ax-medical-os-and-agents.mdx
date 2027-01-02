@@ -29,17 +29,16 @@ draft: false
 
 import HtmlBlock from "@/components/HtmlBlock.astro";
 
-1~4편에서는 의료영상 딥러닝 원리, 실무 개발 노하우, 임상 AI 상용화 사례, 그리고 비전공자·의료인을 위한 쉬운 LLM 입문을 살펴보았습니다.
 2026년 이후 의료 AI 현장의 가장 큰 변화는 **진단 보조(Medical AI)에서 병원 업무 전반을 혁신하는 '병원 AX(AI Transformation)'로의 전환**입니다.
-시리즈 2의 마지막인 이번 5편에서는 **메디컬 OS로의 진화, 글로벌 AI 플랫폼 비교(Claude vs GPT), 정량 성과, 그리고 국내 현장에 적용되는 KOSTOM RAG·FHIR MCP 아키텍처**를 정리합니다.
+메디컬 OS로의 진화, 글로벌 AI 플랫폼 비교(Claude vs GPT), 정량 성과, 국내 현장에 적용되는 KOSTOM RAG·FHIR MCP 아키텍처를 정리했습니다.
 
-## 1. 의료 AI vs 병원 AX: 왜 무게중심이 이동하는가?
+## 1. 의료 AI vs 병원 AX: 무게중심 이동 배경
 
 의료진 업무 중 **문서화·행정 비중이 30% 이상**에 달해 번아웃과 진료 집중도 저하가 심각합니다. AI 에이전트의 등장으로 도입 동기가 *"진단 정확도"*에서 **"노동 생산성과 운영 효율"**로 넓어졌습니다.
 
 <HtmlBlock
   title="의료 AI (진단 보조) vs 병원 AX (업무 혁신·메디컬 OS) 대비"
-  caption="두 영역은 대체 관계가 아니라, 장기 인허가가 필요한 의료 AI와 즉시 적용 가능한 병원 AX를 병행 추진하는 과제입니다."
+  caption="장기 인허가 대상 의료 AI와 즉시 적용 가능한 병원 AX의 병행 추진 구조"
 >
   <div class="hax-two-col">
     <style>{`
@@ -179,7 +178,7 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 
 <HtmlBlock
   title="글로벌 Top AI 플랫폼 비교: Claude for Healthcare vs GPT for Health"
-  caption="탭을 전환해 두 진영의 파트너 생태계·연동 방식·보안 구조·임상 강점을 비교해 보세요."
+  caption="파트너 생태계·연동 방식·보안 구조·임상 강점 및 주요 도입 기관 비교"
 >
   <div class="hax-plat" id="hax-plat">
     <style>{`
@@ -369,7 +368,7 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 
 <HtmlBlock
   title="병원 AX 핵심 연동 아키텍처 2종 (KOSTOM RAG & FHIR MCP)"
-  caption="용어 표준화(KOSTOM Vector RAG)와 데이터 연동 표준화(EMR FHIR MCP 서버)를 결합하면 범용 LLM을 안전한 병원 에이전트로 연결할 수 있습니다."
+  caption="용어 표준화(KOSTOM Vector RAG)와 데이터 연동 표준화(EMR FHIR MCP 서버) 결합 구조"
 >
   <div class="hax-svg-wrap">
     <style>{`
@@ -458,7 +457,7 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 | **국가 · 공공 (AI 기본의료 전략)** | 보건소 AI 패키지(2027~), 응급 통합 AI, 공공의료 AI 고속도로(2029년 72곳), 공공 HIS AI-SaaS | **CSAP·N2SF**, KR Core 표준, 지역 격차 해소 |
 | **제약 · 의료기기** | 연합학습 신약개발(K-멜로디), 분산형 임상(DCT), SaMD 운영·사이버보안 | 가명정보·RWD 연계, 커넥티드 기기 원격 관리 |
 
-### 기억해야 할 핵심 메시지 3가지 (Take-home Message)
+### 핵심 시사점 3가지
 
 1. **AI는 초안 작성, 최종 판단은 의료진**: 의료 AI와 병원 AX 모두 의료진의 부담을 덜어주는 보조 수단이며, 최종 임상 책임은 의료진에게 있습니다.
 2. **국내 병원 AX의 선결 조건은 용어·데이터 표준화**: 기관마다 다른 용어·서식·코드는 KOSTOM·SNOMED CT·LOINC로 정비하고, 데이터 연동은 국제 규격 **FHIR** 기반으로 정립해야 합니다.
@@ -466,10 +465,8 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 
 ---
 
-## 시리즈 2 마무리 및 「기술 및 개발」 심층 트랙 안내
+## 심층 기술 트랙 연결
 
-여기까지 **1편(의료영상 딥러닝 원리) → 2편(실무 개발·최적화) → 3편(상용화 사례·비즈니스 모델) → 4편(비전공자·의료인을 위한 쉬운 LLM 입문) → 5편(병원 AX·글로벌 플랫폼·FHIR MCP)**으로 의료 AI와 병원 AX의 전 과정을 살펴보았습니다.
-
-보다 심층적인 **LLM 아키텍처(Transformer·GPT·SFT/RLHF/DPO·DeepSeek-R1), RAG·에이전트 프로토콜(MCP·A2A), 컴퓨터 비전(ConvNeXt·Swin·YOLO11·SAM2·DiT), FHIR·DICOMweb 연동 개발**이 궁금하시다면 [기술 및 개발 섹션](/categories/tech-dev/)에서 상세 가이드를 이어서 보실 수 있습니다.
+보다 심층적인 **LLM 아키텍처(Transformer·GPT·SFT/RLHF/DPO·DeepSeek-R1), RAG·에이전트 프로토콜(MCP·A2A), 컴퓨터 비전(ConvNeXt·Swin·YOLO11·SAM2·DiT), FHIR·DICOMweb 연동 개발** 내용은 [기술 및 개발 섹션](/categories/tech-dev/)에서 자세히 다루고 있습니다.
 
 > **기준 및 출처 안내**: 본 글은 **KHF 2026 오픈세미나 발표 자료** 및 **2026년 공개 보도자료**(AI 기본의료 전략, 글로벌 의료 AI 플랫폼 공개 발표 등)를 바탕으로 일반화·재구성했습니다. 특정 기업의 내부 영업 전략이나 비공개 프롬프트는 포함하지 않았습니다.

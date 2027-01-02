@@ -170,6 +170,41 @@ function checkPrivacy(relPath, content) {
   }
 }
 
+// Editorial writing-style guardrail (DO / DON'T):
+// Flags LLM clichés, blog/series meta-commentary, question/verb-ending headings,
+// and sentence-style figure/table captions (should end in nouns or ~함/~음).
+const AI_META_REGEX =
+  /살펴보았습니다|살펴보겠습니다|알아보겠습니다|이번 \d+편에서는|앞선 \d|이어지는\s+\*{0,2}시리즈|지금까지\s+.*살펴|Take-home|패러다임을\s*뒤흔|게임\s*체인저|혁신적인|주목할\s*만|이\s*블로그의\s*작성\s*원칙/;
+const VERB_HEADING_REGEX =
+  /^#{2,4}\s+.*(\?|인가|할까|하는\s*법|이해하기|알아보기|정리하기|다루기|따라가기|들여다보기)\s*$/;
+const VERB_CAPTION_REGEX =
+  /(?:caption="[^"]*(?:합니다|입니다|됩니다|보세요|있습니다|없습니다)[^"]*"|<figcaption>[^<]*(?:합니다|입니다|됩니다|보세요|있습니다|없습니다)[^<]*<\/figcaption>)/;
+
+function checkWritingStyle(relPath, rawContent) {
+  // Strip frontmatter before scanning body
+  const body = rawContent.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+  const lines = body.split(/\r?\n/);
+  let metaHits = 0;
+  let headingHits = 0;
+  let captionHits = 0;
+
+  for (const line of lines) {
+    if (AI_META_REGEX.test(line)) metaHits++;
+    if (VERB_HEADING_REGEX.test(line.trim())) headingHits++;
+    if (VERB_CAPTION_REGEX.test(line)) captionHits++;
+  }
+
+  if (metaHits > 0 || headingHits > 0 || captionHits > 0) {
+    const parts = [];
+    if (metaHits > 0) parts.push(`meta/AI-cliché=${metaHits}`);
+    if (headingHits > 0) parts.push(`verb/question-heading=${headingHits}`);
+    if (captionHits > 0) parts.push(`sentence-caption=${captionHits}`);
+    warnings.push(
+      `${relPath}: Editorial style check (${parts.join(", ")}). Prefer direct non-meta prose and noun/~함 endings for headings & captions.`
+    );
+  }
+}
+
 // 1. Guard against wrong legacy directory `src/content/blog`
 if (fs.existsSync(WRONG_BLOG_DIR)) {
   errors.push(
@@ -219,6 +254,7 @@ for (const filePath of postFiles) {
   const fm = parseFrontmatter(raw);
 
   checkPrivacy(relPath, raw);
+  checkWritingStyle(relPath, raw);
 
   if (!fm) {
     errors.push(`${relPath}: Missing YAML frontmatter block.`);

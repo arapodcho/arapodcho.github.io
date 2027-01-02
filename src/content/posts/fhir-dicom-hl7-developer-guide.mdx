@@ -41,7 +41,7 @@ HL7 FHIR R4(국내 KR Core 기반, 리소스 145종)는 모든 임상 데이터�
 
 <HtmlBlock
   title="FHIR R4 리소스 관계도: Patient와 Encounter를 축으로 연결되는 Reference 그래프"
-  caption="출처: HL7 FHIR R4 명세. 모든 임상 리소스는 Patient(subject)와 Encounter(encounter)를 참조하며, 임상 인과관계는 evidence·reasonReference로 연결됩니다."
+  caption="출처: HL7 FHIR R4 명세 · Patient(subject)·Encounter(encounter) 중심 참조 및 evidence·reasonReference 임상 인과 연결 구조"
 >
   <div class="fdg-rel">
     <style>{`
@@ -242,7 +242,7 @@ HL7 FHIR R4(국내 KR Core 기반, 리소스 145종)는 모든 임상 데이터�
 
 <HtmlBlock
   title="핵심 전송 표준 3종 인터랙티브 해부기 (FHIR JSON · DICOMweb · HL7 v2)"
-  caption="예시 데이터·ID·UID는 이해를 돕기 위한 가상 값입니다."
+  caption="이해를 돕기 위한 가상 데이터·ID·UID 예시"
 >
   <div class="fdg-tabs-wrap" id="fdg-proto-tabs">
     <style>{`
@@ -406,7 +406,7 @@ FHIR의 `CodeableConcept` 필드(`coding[].system` + `coding[].code`)에 들어�
 
 <HtmlBlock
   title="SNOMED CT 온톨로지 계층 & LOINC 6축 분해 구조"
-  caption="SNOMED CT는 is-a 계층과 속성(Finding site·Morphology)을 그래프 형태로 제공하고, LOINC는 검사 항목을 6개 축으로 고유하게 식별합니다."
+  caption="SNOMED CT의 is-a 계층·속성 그래프와 LOINC 6축 고유 식별 구조 비교"
 >
   <div class="fdg-term-grid">
     <style>{`
@@ -527,7 +527,7 @@ FHIR의 `CodeableConcept` 필드(`coding[].system` + `coding[].code`)에 들어�
 
 <HtmlBlock
   title="FHIR & DICOMweb API 게이트웨이 연결 아키텍처"
-  caption="병원 내부 EMR·PACS를 직접 노출하지 않고, 표준 변환 계층과 인증·동의·감사 게이트웨이를 통해 외부 AI·앱·협력병원에 연동합니다."
+  caption="표준 변환 계층 및 인증·동의·감사 게이트웨이를 통한 EMR·PACS 외부 안전 연동 구조"
 >
   <div class="fdg-full-img">
     <img src={img("fhir-dicomweb-api-arch.png")} alt="API 게이트웨이(OAuth 2.0/SMART on FHIR)를 중심으로 FHIR 서버와 DICOMweb 서버가 EMR·PACS와 연결되는 아키텍처" loading="lazy" />

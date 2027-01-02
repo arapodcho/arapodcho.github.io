@@ -29,18 +29,17 @@ draft: false
 
 import HtmlBlock from "@/components/HtmlBlock.astro";
 
-1편에서는 **Vector RAG · LLM Wiki · GraphRAG 3중 결합**으로 정확한 근거를 찾아오는 구조를 살펴보았습니다.
-이번 **2편**에서는 단순 검색-답변을 넘어 **스스로 도구를 쓰고 업무 산출물을 완결하는 AI 에이전트**를 어떻게 설계하고, 특히 *프로토타입을 실서비스로 옮길 때 무엇을 바꿔야 하는지*를 정리합니다.
+단순 검색-답변을 넘어 **스스로 도구를 쓰고 업무 산출물을 완결하는 AI 에이전트**를 실서비스로 전환할 때는 자율성보다 예측 가능성과 통제가 중요합니다. Agent Loop, 단계형 워크플로우 설계, Context Engineering의 핵심 기준을 정리했습니다.
 
 ---
 
-## 1. AI 에이전트란 무엇인가: Agent Loop &amp; 3단계 진화
+## 1. AI 에이전트 개념: Agent Loop &amp; 3단계 진화
 
 **AI 에이전트**는 외부 입력을 감지해 작동하고, LLM 추론으로 다음 행동(도구 호출·순서)을 결정해 목표 달성까지 반복 수행하는 시스템입니다. 비유하자면 **LLM은 두뇌, Tool은 손발, Memory는 기억, Instruction은 업무 규칙**입니다.
 
 <HtmlBlock
   title="AI Agent Loop (인식 → 추론 → 행동 → 관찰) &amp; 4대 구성 요소"
-  caption="Anthropic의 'Building effective agents'(2024.12) 기준: 정해진 코드 경로(Workflow)와 모델이 흐름을 스스로 정하는 에이전트(Agent)를 구분해 설계합니다."
+  caption="Anthropic 'Building effective agents'(2024.12) 기준: 정해진 코드 경로(Workflow)와 모델 자율 흐름(Agent) 구분"
 >
   <div class="agt-svg-wrap">
     <style>{`
@@ -221,7 +220,7 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 
 <HtmlBlock
   title="자율 멀티 에이전트(프로토타입) vs 단계형 워크플로우(실서비스)"
-  caption="프로토타입에서 만든 역할(Agent)과 도구(Tool) 자산은 버리지 않고, 실서비스 워크플로우의 각 노드로 계승합니다."
+  caption="프로토타입의 역할(Agent)과 도구(Tool) 자산을 실서비스 워크플로우 노드로 계승하는 구조"
 >
   <div class="agt-grid-2">
     <div class="agt-card">
@@ -251,7 +250,7 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 
 <HtmlBlock
   title="근거 기반 리포트 자동화 4단계 · 8노드 파이프라인 (일반화 예시)"
-  caption="모든 노드의 입력·프롬프트·출력·소요 시간·토큰 수를 기록(trace)하여 품질 검증과 병목 개선에 활용합니다."
+  caption="노드별 입력·프롬프트·출력·소요 시간·토큰 수 기록(trace) 기반 품질 검증 및 병목 개선"
 >
   <div class="agt-svg-wrap">
     <svg viewBox="0 0 860 156" role="img" aria-label="4단계 8노드 리서치 리포트 파이프라인">
@@ -327,7 +326,7 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 
 <HtmlBlock
   title="Tool Calling 6단계 시퀀스 다이어그램"
-  caption="추론 모델은 내부 사고(CoT) 중 필요한 도구를 판단하며, 독립 호출은 병렬(parallel tool calls)로, 도구가 많을 때는 지연 로드(tool_search)로 컨텍스트를 절약합니다."
+  caption="추론 모델의 CoT 도구 판단, 병렬 호출(parallel tool calls) 및 지연 로드(tool_search) 컨텍스트 절약 구조"
 >
   <div class="agt-svg-wrap">
     <svg viewBox="0 0 800 220" role="img" aria-label="Tool Calling 시퀀스 다이어그램">
@@ -409,7 +408,7 @@ import HtmlBlock from "@/components/HtmlBlock.astro";
 
 <HtmlBlock
   title="운영 AI 에이전트 3대 안전장치 (권한 · 관측 · 평가)"
-  caption="글로벌·국내 개인형 에이전트 사례에서도 '승인 없는 자동 실행'이 가장 큰 신뢰 리스크로 지적되고 있습니다."
+  caption="국내외 개인형 에이전트 사례에서 '승인 없는 자동 실행'이 최대 신뢰 리스크로 지적됨"
 >
   <div class="agt-grid-3">
     <div class="agt-card is-accent">

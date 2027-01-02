@@ -41,12 +41,10 @@ Start from the templates in `./resources/`:
 Check every draft against these requirements:
 1. **Title & Frontmatter (SEO 포함)**: Clear, unique Korean title (10–80 chars), valid `pubDatetime` (ISO 8601 KST, e.g. `2027-01-01T10:00:00+09:00`), unique `description` (30–200 chars), `category`, `subcategory`, `tags`, `contentType`, and (for series) `series` / `seriesTitle` / `seriesOrder`. `canonicalURL`, `og:type="article"`, `og:locale`, and `BlogPosting` JSON-LD are generated automatically by `Layout.astro` / `PostLayout.astro` (only override `canonicalURL` in frontmatter when cross-posting from an external URL).
 2. **Top Executive Summary (`summary`)**: Provide 3–4 crisp takeaways in the `summary` array (rendered automatically by `SummaryBox.astro`), plus `audience` and `readingTime`.
-3. **Graphic-First Guide Body**:
-   - Use polite, clear guide tone (`~합니다 / ~입니다`).
-   - Use practical analogies (e.g., 병원 IT = 사람 몸, FHIR = 레고 블록, 표준 = 상자와 이름표, MCP = AI의 USB-C) and exact workflow/quantitative data.
-   - Avoid walls of text (no 4+ consecutive prose paragraphs without a visual break).
-   - Include at least one graphic element per major section: inline SVG diagram/flowchart, `<HtmlBlock>` KPI grid, interactive tab/step widget, comparison cards, or structured table.
-4. **Bottom Series Navigation**: Confirm `seriesOrder` matches adjacent parts and never duplicates another post's order in the same series.
+3. **Blog Writing DO / DON'T & Graphic-First Body**:
+   - **DO**: Write as a single author addressing a broad adult audience (college level and above) in clear, natural `~합니다 / ~입니다` prose; start directly with the topic; use everyday analogies and concrete numbers; avoid 4+ consecutive prose paragraphs without a visual break; end all titles, section headings (`##`/`###`), table/figure captions (`title`, `caption`, `<figcaption>`), and chart labels with **nouns** (명사형) or concise **`~함 / ~음`** endings when a predicate is strictly necessary.
+   - **DON'T**: Never use LLM clichés (`패러다임 전환`, `게임 체인저`, `혁신적인`, `본격화되었습니다`, `주목할 만합니다`, `살펴보았습니다/살펴보겠습니다/알아보겠습니다`, `Take-home Message`); never write meta-commentary about the blog or series (`이 블로그는...`, `이번 N편에서는...`, `앞선 N편에서는...`, `이어지는 N편에서는...`, `정리 및 다음 편 안내`); never use question/verb-ending headings (`?`, `~인가`, `~할까`, `~하는 법`, `~하기`) or sentence-style captions (`~합니다`, `~입니다`, `~보세요`).
+4. **Bottom Series Navigation**: Confirm `seriesOrder` matches adjacent parts and never duplicates another post's order in the same series. Rely on `SeriesNav.astro` instead of writing manual "next post" meta-paragraphs.
 5. **Confirm hierarchy placement**: After drafting, present the `category` → `subcategory` (and `series` / `seriesOrder`) placement for HITL confirmation.
 
 ## Step 3: Enforce Privacy, Sanitization, Isolation & Contrast

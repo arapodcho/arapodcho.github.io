@@ -30,18 +30,17 @@ draft: false
 
 import HtmlBlock from "@/components/HtmlBlock.astro";
 
-1–3편에서는 **3중 지식 검색(Vector RAG·LLM Wiki·GraphRAG)**, **에이전트 워크플로우·Context Engineering**, 그리고 **표준 프로토콜 스택(MCP·SKILL·A2A·AG-UI)**을 살펴보았습니다.
-시리즈 4의 마지막인 이번 **4편**에서는 **코드 작성 부담 없이 빠르게 AI 에이전트를 조립하고 검증하는 노코드 도구 2종 — `LangFlow`와 `CrewAI Studio`** — 의 핵심 구조, 실전 설계 흐름, 배포 체크리스트를 정리합니다.
+복잡한 프레임워크 코드를 직접 작성하지 않고도 빠르게 AI 에이전트를 조립하고 검증할 수 있는 노코드 도구 2종 — **LangFlow**와 **CrewAI Studio**의 핵심 구조, 실전 설계 흐름, 배포 체크리스트를 정리했습니다.
 
 ---
 
-## 1. LangFlow vs CrewAI Studio: 언제 무엇을 선택할까?
+## 1. LangFlow vs CrewAI Studio 선택 기준
 
 두 도구 모두 *"드래그 앤 드롭으로 AI 에이전트를 만든다"*는 점은 같지만, **지향하는 작업 스타일과 운영 환경**이 뚜렷하게 다릅니다.
 
 <HtmlBlock
   title="LangFlow vs CrewAI Studio 핵심 선택 기준"
-  caption="로컬·온프레미스 RAG/MCP 실험에는 LangFlow, 역할 분담 멀티 에이전트와 정기 스케줄링에는 CrewAI Studio가 유리합니다."
+  caption="로컬·온프레미스 RAG/MCP 실험(LangFlow)과 역할 분담 멀티 에이전트·정기 스케줄링(CrewAI Studio) 비교"
 >
   <div class="ncf-grid-2">
     <style>{`
@@ -184,7 +183,7 @@ LangFlow에서는 **① 문서 적재(Indexing) 플로우**와 **② 질의응�
 
 <HtmlBlock
   title="LangFlow RAG + Tool + MCP 연결 아키텍처"
-  caption="적재와 검색에 반드시 동일한 임베딩 모델·벡터 차원(예: Gemini text-embedding-004)을 써야 유사도 검색이 정확히 동작합니다."
+  caption="적재·검색 단계의 동일 임베딩 모델·벡터 차원(예: Gemini text-embedding-004) 유지 필수"
 >
   <div class="ncf-svg-wrap">
     <svg viewBox="0 0 840 206" role="img" aria-label="LangFlow RAG 및 MCP 에이전트 흐름">
@@ -270,7 +269,7 @@ CrewAI Studio는 **자연어 Automation**(예: *"매일 아침 지정 키워드 
 
 <HtmlBlock
   title="CrewAI 멀티 에이전트 파이프라인: 요청 분류 → 조건부 실행 → JSON 보고서"
-  caption="이전 Task의 JSON을 그대로 전달하고, use_case 조건에 맞지 않으면 정확히 '스킵'만 출력하도록 강제해 불필요한 도구 호출을 차단합니다."
+  caption="이전 Task JSON 전달 및 use_case 불일치 시 '스킵' 출력 강제로 불필요한 도구 호출 차단함"
 >
   <div class="ncf-svg-wrap">
     <svg viewBox="0 0 850 205" role="img" aria-label="CrewAI 멀티 에이전트 6역할 파이프라인">
@@ -330,7 +329,7 @@ CrewAI Studio는 **자연어 Automation**(예: *"매일 아침 지정 키워드 
 
 <HtmlBlock
   title="노코드 AI 에이전트 배포 전 6대 체크리스트"
-  caption="각 항목을 클릭해 점검 완료 여부를 체크할 수 있습니다."
+  caption="항목 클릭 시 배포 전 점검 완료 여부 실시간 체크 가능함"
 >
   <div class="ncf-widget" id="ncf-deploy-checklist">
     <div class="ncf-progress-bar">
@@ -395,7 +394,7 @@ CrewAI Studio는 **자연어 Automation**(예: *"매일 아침 지정 키워드 
 
 ---
 
-## 시리즈 4 마무리 및 다음 안내
+## 핵심 요약
 
 여기까지 **1편(Vector RAG·LLM Wiki·GraphRAG 3중 결합) → 2편(워크플로우·Tool Calling·Context Engineering) → 3편(MCP·SKILL·A2A·AG-UI 프로토콜 스택) → 4편(LangFlow·CrewAI Studio 노코드 실전)**으로 총 4개 시리즈(16편)의 핵심 기술 가이드를 완결했습니다.
 

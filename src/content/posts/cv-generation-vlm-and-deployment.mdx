@@ -33,8 +33,7 @@ import { getAssetPath } from "@/utils/withBase";
 export const img = name =>
   getAssetPath(`images/posts/cv-generation-vlm-and-deployment/${name}`);
 
-1편에서 인식(Classification · Detection · Segmentation) 중심의 비전 아키텍처를 다루었습니다.
-이번 2편에서는 현대 컴퓨터 비전의 나머지 세 축인 **① 생성형 비전(GAN → Diffusion → DiT)**, **② Vision-Language Model(VLM)**, 그리고 **③ 학습 증강 및 실전 추론 최적화(ONNX · TensorRT · OpenVINO)**를 엔지니어링 관점에서 정리합니다.
+현대 컴퓨터 비전은 인식(분류·탐지·분할)을 넘어 **① 생성형 비전(GAN → Diffusion → DiT)**, **② Vision-Language Model(VLM)**, **③ 학습 증강 및 실전 추론 최적화(ONNX · TensorRT · OpenVINO)** 세 축으로 확장되었습니다. 각 영역의 핵심 원리와 엔지니어링 기준을 정리했습니다.
 
 ---
 
@@ -62,7 +61,7 @@ export const img = name =>
   </div>
   <figure class="cv2-fig">
     <img src={img("srgan-upscaling.png")} alt="Bicubic, SRResNet, SRGAN, 원본 이미지의 4배 초해상화 품질과 PSNR/SSIM 비교" loading="lazy" />
-    <figcaption>SRGAN 4배 초해상화 비교: 단순 MSE 기반(SRResNet)은 PSNR 수치는 높지만 흐릿하고, 지각 손실(Perceptual + Adversarial Loss)을 쓴 SRGAN은 미세 질감을 선명하게 복원합니다.</figcaption>
+    <figcaption>SRGAN 4배 초해상화 비교: MSE 기반(SRResNet) 대비 지각 손실(Perceptual + Adversarial Loss) 적용 시 미세 질감 선명함</figcaption>
   </figure>
 </HtmlBlock>
 
@@ -75,7 +74,7 @@ export const img = name =>
 <HtmlBlock caption="그림 2. 멀티모달 VLM 통합 아키텍처 (Vision/Audio Encoder → Projector → LLM Backbone → Generator)">
   <figure class="cv2-fig">
     <img src={img("multimodal-vlm-architecture.png")} alt="이미지, 비디오, 오디오 인코더와 Input Projector를 거쳐 LLM 백본과 연결되는 멀티모달 VLM 구조도" loading="lazy" />
-    <figcaption>사전학습된 Vision Encoder(ViT·CLIP·SigLIP)와 LLM 사이에 경량 Projector(Linear/MLP/Q-Former)를 연결해 시각 토큰을 언어 공간으로 정렬합니다.</figcaption>
+    <figcaption>Vision Encoder(ViT·CLIP·SigLIP)와 LLM 사이 경량 Projector 연결을 통한 시각 토큰 언어 공간 정렬 구조</figcaption>
   </figure>
 </HtmlBlock>
 

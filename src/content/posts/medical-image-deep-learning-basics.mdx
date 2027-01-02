@@ -32,9 +32,7 @@ import { getAssetPath } from "@/utils/withBase";
 export const img = name =>
   getAssetPath(`images/posts/medical-image-deep-learning-basics/${name}`);
 
-시리즈 1에서 의료 산업, 병원 IT, 데이터 표준, 규제의 큰 그림을 모두 살펴보았습니다.
-이제 **시리즈 2 (`의료 AI와 병원 AX 실전 가이드`)**에서는 실제로 의료 현장에서 작동하는 AI 기술을 해부합니다.
-첫 편인 이번 글에서는 **컴퓨터가 영상을 숫자로 읽는 원리, CNN vs Vision Transformer, 4대 비전 딥러닝 태스크(분류·탐지·분할·생성), 그리고 의료영상 AI만의 현실적 난제**를 비전공자와 의료인도 쉽게 이해할 수 있도록 실제 이미지와 움직이는 **GIF**로 정리합니다.
+컴퓨터가 X-ray·CT·MRI 영상을 숫자로 읽는 원리부터 CNN과 Vision Transformer의 차이, 4대 비전 딥러닝 태스크(분류·탐지·분할·생성), 의료영상 AI만의 현실적 난제를 실제 이미지와 움직이는 **GIF**로 정리했습니다.
 
 > **심화 학습 안내:** ConvNeXt·Swin Transformer·RT-DETR·YOLO11·SAM2 내부 구조, GAN·Diffusion·DiT 생성 모델, VLM, ONNX·TensorRT 추론 최적화 등 **보편적이고 상세한 영상 AI 기술 내역**은 [기술 및 개발 · 컴퓨터 비전 섹션](/categories/tech-dev/computer-vision/)을 참고해 주세요.
 
@@ -44,7 +42,7 @@ export const img = name =>
 
 <HtmlBlock
   title="컴퓨터가 이미지를 보는 법: 흑백(Grayscale) vs 컬러(RGB)"
-  caption="의료영상은 일반 RGB 사진과 달리 단일 채널 고비트(12~16bit) 흑백 영상이 많아, 일반 사전학습 모델(ImageNet)의 효과가 그대로 나오지 않을 수 있습니다."
+  caption="단일 채널 고비트(12–16bit) 흑백 영상 비중이 높아 일반 사전학습 모델(ImageNet) 효과가 그대로 나오지 않을 수 있음"
 >
   <div class="vdl-media-grid">
     <style>{`
@@ -134,7 +132,7 @@ export const img = name =>
 
 <HtmlBlock
   title="CNN 합성곱 원리(GIF) & CNN vs ViT 수용 영역 비교"
-  caption="CNN은 작은 필터로 인접 픽셀의 선·면 특징을 훑고, ViT는 이미지를 패치로 나눠 멀리 떨어진 영역 간의 전역 관계까지 동시에 학습합니다."
+  caption="CNN의 국소 필터 특징 추출과 ViT의 패치 간 전역 관계 학습 비교"
 >
   <div class="vdl-media-grid">
     <figure class="vdl-media-item">
@@ -167,7 +165,7 @@ export const img = name =>
 
 <HtmlBlock
   title="4대 비전 딥러닝 태스크 인터랙티브 가이드"
-  caption="각 탭에서 출력 형태·대표 네트워크·평가지표·실제 예시 이미지 및 GIF를 확인할 수 있습니다."
+  caption="태스크별 출력 형태·대표 네트워크·평가지표·실제 예시 이미지 및 GIF 비교"
 >
   <div class="vdl-tasks" id="vdl-tasks">
     <style>{`
@@ -364,7 +362,7 @@ export const img = name =>
 
 ---
 
-## 4. 왜 의료영상 딥러닝은 유독 어려울까? (6대 Pain Points)
+## 4. 의료영상 딥러닝의 6대 난제 (Pain Points)
 
 일반 강아지·자동차 분류 모델과 달리 의료영상 AI가 현장에서 성능이 무너지기 쉬운 이유는 **6가지 도메인 특수성** 때문입니다.
 
@@ -395,11 +393,9 @@ export const img = name =>
 
 ---
 
-## 정리 및 다음 편 안내
+## 핵심 요약
 
-비전 딥러닝의 핵심은 **① 태스크(분류·탐지·분할·생성)에 맞는 출력과 평가지표를 정확히 고르고**, **② 의료영상 특유의 6가지 Pain Points를 전처리·증강·라벨링 도구(SAM 등)로 정면 돌파하는 것**입니다.
-
-이어지는 **시리즈 2 · 2편**에서는 실제 상용 의료영상 AI 제품을 개발할 때 쓰는 **전처리 · 도메인 특화 증강 · 후처리 기법, 그리고 TensorRT · OpenVINO · ONNX 기반 On-Device 추론 최적화 노하우**를 단계별로 공개합니다.
+비전 딥러닝의 핵심은 **① 태스크(분류·탐지·분할·생성)에 맞는 출력과 평가지표 선택**, **② 의료영상 특유의 6가지 난제(미세 병변·클래스 불균형·장비 편차·전문 라벨링·민감정보)를 전처리·증강·라벨링 도구(SAM 등)로 해결하는 설계**입니다.
 
 <HtmlBlock caption="더 깊은 영상 AI 개발·아키텍처 공부를 원한다면">
   <div class="vdl-cta-box">

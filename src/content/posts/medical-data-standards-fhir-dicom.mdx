@@ -33,10 +33,9 @@ import { getAssetPath } from "@/utils/withBase";
 export const img = name =>
   getAssetPath(`images/posts/medical-data-standards-fhir-dicom/${name}`);
 
-앞선 3편에서 병원 안의 시스템(HIS·EMR·PACS)이 어떻게 움직이는지 살펴보았습니다.
-그렇다면 병원 밖이나 다른 AI 시스템과 데이터를 주고받을 때는 왜 매번 연동에 수개월씩 걸릴까요?
+병원 밖이나 다른 AI 시스템과 데이터를 주고받을 때 매번 연동에 수개월씩 걸리는 이유가 있습니다.
 병원 A는 *"AMI"*, 병원 B는 *"급성 심근경색증"*, 병원 C는 *"I21.9"*로 적기 때문에, **사람은 같다고 알아도 컴퓨터는 서로 다른 병으로 인식**하기 때문입니다.
-이번 4편에서는 이 문제를 해결하는 **전송·용어 표준 2계층 구조, FHIR·DICOM·HL7 v2의 핵심 개념, 국제·국내 용어 표준, 그리고 한국의 국가 표준화 현황**을 비전공자도 쉽게 이해할 수 있도록 정리합니다.
+이 문제를 해결하는 전송·용어 표준 2계층 구조, FHIR·DICOM·HL7 v2의 핵심 개념, 국제·국내 용어 표준, 한국의 국가 표준화 현황을 정리했습니다.
 
 > **개발자 심화 안내:** FHIR R4 리소스 관계도(Reference 그래프), JSON 스키마·REST API 쿼리, SMART on FHIR(OAuth 2.0), DICOMweb(QIDO/WADO/STOW-RS), HL7 v2 파이프 메시지 파싱, SNOMED CT·LOINC 코드 구조 및 API 게이트웨이 설계 등 **상세한 기술·개발 내역**은 [기술 및 개발 · 의료 데이터 표준 개발자 가이드](/posts/fhir-dicom-hl7-developer-guide/)를 참고해 주세요.
 
@@ -47,7 +46,7 @@ export const img = name =>
 
 <HtmlBlock
   title="같은 병, 다른 말 → 2계층 표준 구조 (상자 × 이름표)"
-  caption="청구용 코드(KCD-9·EDI)는 모든 병원이 쓰지만, 임상 세부 내용까지 국제 표준(SNOMED CT·LOINC)으로 연결해야 AI·연구에 활용할 수 있습니다."
+  caption="청구 코드(KCD-9·EDI) 외 임상 세부 내용의 국제 표준(SNOMED CT·LOINC) 연결 시 AI·연구 활용 가능함"
 >
   <div class="mds-svg-wrap">
     <style>{`
@@ -133,7 +132,7 @@ export const img = name =>
 
 <HtmlBlock
   title="3대 의료 데이터 전송 표준 핵심 비유 요약"
-  caption="병원 내부 기존 통신은 HL7 v2, 영상은 DICOM, 최신 웹·앱·AI 연동은 HL7 FHIR와 DICOMweb으로 연결하는 것이 현대 표준입니다."
+  caption="병원 내부 기존 통신(HL7 v2), 영상(DICOM), 웹·앱·AI 연동(HL7 FHIR·DICOMweb) 역할 구분"
 >
   <div class="mds-easy-grid">
     <style>{`
@@ -202,7 +201,7 @@ export const img = name =>
 
 <HtmlBlock
   title="목적별 핵심 의료 용어 표준 3대 축"
-  caption="청구용 코드(KCD-9·EDI)는 모든 병원이 쓰지만, 임상 세부 의미와 AI 학습을 위해서는 SNOMED CT·LOINC·KOSTOM 매핑이 필수입니다."
+  caption="임상 세부 의미 전달 및 AI 학습을 위한 SNOMED CT·LOINC·KOSTOM 매핑 구조"
 >
   <div class="mds-easy-grid">
     <div class="mds-easy-card">
@@ -306,7 +305,7 @@ export const img = name =>
 
 <HtmlBlock
   title="진료정보교류 사업 실이용률 (2025년, 기관 종별)"
-  caption="상급종합·종합병원과 달리 병·의원의 실제 송신 비율이 낮아 전체 실이용률은 17.9%에 머물러 있습니다."
+  caption="상급종합·종합병원 대비 병·의원 송신 비율 저조로 전체 실이용률 17.9% 기록함"
 >
   <div class="mds-full-img">
     <img src={img("hie-utilization-2025.png")} alt="진료정보교류 사업 실이용률 막대 차트: 상급종합 93.6%, 종합 73.2%, 병원 17.2%, 의원 16.9%, 전체 17.9%" loading="lazy" />
@@ -321,7 +320,7 @@ export const img = name =>
 
 ---
 
-## 정리 및 다음 편 안내
+## 핵심 요약
 
 병원 데이터를 실제로 연결하고 AI를 안착시키려면 **① 병원마다 다른 EMR을 KR Core/FHIR로 매핑·변환**하고, **② OAuth 2.0/SMART on FHIR 인증·동의·감사 로그가 있는 API 게이트웨이**로 통제하며, **③ AI 분석 결과를 DICOM SR/SEG·FHIR 리소스로 EMR/PACS 화면에 돌려주는 설계**가 필수입니다.
 

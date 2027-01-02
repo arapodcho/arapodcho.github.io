@@ -67,24 +67,39 @@ Every post belongs to one of **4 domains (`category`)** and a **subcategory (`su
   1. **Before writing**: Confirm one of the 4 `category` values above (or follow the assignment in `.agents/skills/publish-html-post/resources/content-roadmap.md`).
   2. **After drafting / before publishing**: Recommend or confirm the exact `subcategory` (and `series` / `seriesOrder` when part of a multi-part guide) with the user. If no existing subcategory fits, propose adding a new one to `src/data/taxonomy.ts`.
 
-## 2.7. Unified Tone, Visual-Guide Format, Series Splitting & Privacy Rules
+## 2.7. Unified Tone, Visual-Guide Format, Writing DO/DON'T & Privacy Rules
 
 Every post published to this blog MUST follow these editorial and privacy rules:
 
-### 1. Voice & Tone (통일된 실무 안내문 어조)
-- 정중하고 명확한 실무 안내문 어조(`~합니다 / ~입니다`)로 통일합니다.
-- 과장·홍보 문구를 배제하고, 현업 비유(예: 병원 IT = 사람 몸, FHIR = 레고 블록, 표준 = 상자와 이름표, MCP = AI의 USB-C)와 실제 흐름·정량 수치를 활용해 비전공자와 실무자 모두가 쉽게 이해하도록 풀어냅니다.
-- 통계·규제·시장 지표는 기준 시점과 출처를 명확히 밝힙니다.
+### 1. 블로그 글쓰기 원칙: 지켜야 할 것 (DO) vs 금지할 것 (DON'T)
+
+#### ✅ 지켜야 할 것 (DO)
+- **1인 저자 → 다수 대중 블로그 문체**: 한 명의 작성자가 대중에게 직접 설명하듯 자연스럽고 담백한 문체(`~합니다 / ~입니다`)로 씁니다.
+- **대학생 이상 성인 눈높이의 명료한 설명**: 복잡한 전문 설명·불필요한 장황함을 배제하고, 대학생 이상 성인이면 누구나 보편적으로 이해할 수 있는 적당한 난이도와 명료한 문장으로 풀어냅니다. 낯선 개념은 일상 비유(예: 병원 IT = 사람 몸, FHIR = 레고 블록, 표준 = 상자와 이름표, MCP = AI의 USB-C)와 구체적 수치·흐름으로 설명합니다.
+- **첫 문장부터 주제 본론 진입**: 서론에서 메타 안내를 늘어놓지 않고, 독자가 마주하는 실제 상황이나 핵심 질문으로 바로 시작합니다.
+- **제목 · 소제목 · 도표 · 그림의 명사형·개조식 종결**:
+  - 포스트 제목, 섹션 소제목(`##`/`###`), `<HtmlBlock title="..." caption="...">`, `<figcaption>`, 표 헤더, 다이어그램 라벨은 **명사형 종결**을 기본으로 합니다 (예: `Self-Attention의 문맥 구분 원리`, `LLM 3단계 학습 과정`, `병원 IT 시스템 구성`).
+  - 서술이 꼭 필요한 캡션·도표 설명은 **`~함 / ~음 / ~됨` 개조식**으로 끝냅니다 (예: `추론 시 중간 단계를 거쳐 오류 감소함`, `전송·용어 표준 일치 시 데이터 교류 가능함`).
+- **근거와 출처 명시**: 통계·규제·시장 지표는 기준 시점과 출처를 간결하게 밝힙니다.
+
+#### 🚫 금지할 것 (DON'T)
+- **LLM 특유의 문체·상투어(AI-isms) 금지**: `패러다임 전환`, `패러다임을 뒤흔든`, `게임 체인저`, `혁신적인`, `본격화되었습니다`, `주목할 만합니다`, `매우 중요합니다`, `핵심적인 역할을 합니다`, `살펴보았습니다 / 살펴보겠습니다 / 알아보겠습니다 / 풀어냅니다`, `Take-home Message`, `기억해야 할 핵심 메시지` 같은 기계적 표현과 과장·홍보 문구를 금지합니다.
+- **블로그·시리즈 자체에 대한 메타 설명 금지**: 본문에 `"이 블로그는..."`, `"이 블로그의 작성 원칙"`, `"이번 N편에서는 ~을 정리합니다"`, `"앞선 N편에서는 ~을 살펴보았습니다"`, `"시리즈 N에서 ~을 모두 살펴보았습니다"`, `"지금까지 ~을 살펴보았습니다. 이어지는 N편에서는..."`, `"정리 및 다음 편 안내"` 같은 자기지시적 메타 서술을 넣지 않습니다. (요약과 시리즈 이동은 `SummaryBox.astro`와 `SeriesNav.astro`가 자동 제공합니다.)
+- **설명조·의문형 제목 및 서술형 캡션 금지**:
+  - 소제목에 `?`, `~인가`, `~할까`, `~하는 법`, `~하기`, `~이해하기`, `~알아보기`, `~정리하기` 같은 의문형·설명조 종결을 쓰지 않습니다.
+  - 도표·그림의 `title`, `caption`, `<figcaption>`을 `~합니다 / ~입니다 / ~됩니다 / ~보세요 / ~있습니다` 같은 서술 문장으로 끝내지 않습니다.
+- **과도한 장식 금지**: 불필요한 굵은 글씨(`**`) 남발, 문맥 없는 이모지, 영문 괄호 남발을 피합니다.
 
 ### 2. Mandatory 4-Part Post Blueprint (표준 4단계 구조)
-1. **제목 & 분류**: 핵심 주제가 한눈에 보이는 제목 + 정확한 `category` / `subcategory`.
+1. **제목 & 분류**: 핵심 주제가 한눈에 보이는 명사형 중심 제목 + 정확한 `category` / `subcategory`.
 2. **상단 핵심 요약 (`summary`)**: Frontmatter `summary` 배열에 3~4개 핵심 요점을 작성합니다 (`SummaryBox.astro`가 본문 최상단에 자동 렌더링). `audience`와 `readingTime`도 함께 기입합니다.
-3. **그래픽 위주 안내문 본문**:
+3. **그래픽 위주 본문**:
    - 긴 줄글(4문단 이상 연속 텍스트)을 피합니다.
    - 각 핵심 섹션마다 **최소 1개 이상의 시각 요소**를 배치합니다: 인라인 SVG 아키텍처/프로세스 다이어그램, `<HtmlBlock>` 인터랙티브 탭·스텝·비교 위젯, KPI 카드 그리드, 비교 카드, 구조화 표 등.
+   - 모든 시각 요소의 제목·캡션·라벨은 **명사형 또는 `~함/~음` 종결**을 준수합니다.
 4. **시리즈 분할 & 하단 연속 포스팅 링크**:
-   - 한 편에 담기에 방대한 주제(읽기 10~12분 초과 또는 독립된 핵심 축 3개 이상)는 반드시 논리적 단위로 시리즈 분할합니다.
-   - 같은 시리즈의 모든 포스트에 동일한 `series`·`seriesTitle`과 고유한 양의 정수 `seriesOrder`를 부여하면, `SeriesNav.astro`가 상단 진행 배지와 하단 전체 시리즈 링크·이전/다음 편 이동 버튼을 자동 생성합니다.
+   - 한 편에 담기에 방대한 주제(읽기 10~12분 초과 또는 독립된 핵심 축 3개 이상)는 논리적 단위로 시리즈 분할합니다.
+   - 같은 시리즈의 모든 포스트에 동일한 `series`·`seriesTitle`과 고유한 양의 정수 `seriesOrder`를 부여하면, `SeriesNav.astro`가 상단 진행 배지와 하단 전체 시리즈 링크·이전/다음 편 이동 버튼을 자동 생성합니다. (본문에 별도 "다음 편 안내" 메타 문단을 중복 작성하지 않습니다.)
 
 ### 3. Privacy & Corporate Sanitization Guardrails (절대 준수)
 - **개인정보 노출 금지**: 실명, 전화번호, 사내 이메일, 보조 개인 이메일 등 어떤 개인 식별 정보도 블로그 설정, 본문, HTML, 문서, 템플릿에 노출하지 않습니다.

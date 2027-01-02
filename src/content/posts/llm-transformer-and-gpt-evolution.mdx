@@ -32,7 +32,7 @@ import { getAssetPath } from "@/utils/withBase";
 export const img = name =>
   getAssetPath(`images/posts/llm-transformer-and-gpt-evolution/${name}`);
 
-시리즈 2에서 의료 AI와 병원 AX가 **LLM·에이전트 중심의 메디컬 OS**로 확장되는 흐름을 살펴보았습니다.
+현대 생성형 AI의 두뇌인 **LLM(거대언어모델)**은 어떻게 인간의 언어를 이해하고 이어지는 문장을 생성할까요? Word2Vec과 RNN의 한계에서 출발해 Transformer와 Decoder-Only GPT로 진화한 핵심 구조를 정리했습니다.
 이제 **시리즈 3 (`LLM 아키텍처와 추론 모델 완전 정복`, 3편)**에서는 이 모든 시스템의 두뇌가 되는 LLM의 내부 원리를 단계별로 해부합니다.
 첫 편인 이번 글에서는 **언어 모델의 진화(Word2Vec·RNN·Attention·Transformer), Self-Attention 핵심 연산, 그리고 Decoder-Only GPT-1부터 GPT-3.5까지의 패러다임 변화**를 실제 다이어그램과 애니메이션으로 풀어냅니다.
 
@@ -308,7 +308,7 @@ export const img = name =>
 
 <HtmlBlock
   title="한국어 토크나이저 효율 비교: '학교에 갑니다'"
-  caption="출처: OpenAI Tokenizer 실습 자료 (2025년 교안 기준). 사전에 없는 글자를 바이트 단위로 잘게 쪼갤수록 토큰 수와 비용이 급증합니다."
+  caption="출처: OpenAI Tokenizer 실습 자료 (2025년 기준 · 사전 외 문자 바이트 분할 시 토큰 수·비용 증가함)"
 >
   <div class="ltx-media-grid">
     <figure class="ltx-media-card">
@@ -336,7 +336,7 @@ export const img = name =>
 
 ## 2. Word2Vec에서 Seq2Seq + Attention까지
 
-사람이 만든 사전(시소러스)은 갱신이 어렵고, 단순 동시 발생 행렬은 말뭉치가 커지면 차원이 폭발합니다. 이 한계를 깨고 현대 LLM으로 이어진 세 가지 핵심 징검다리를 실제 구조도로 살펴보겠습니다.
+사람이 만든 사전(시소러스)은 갱신이 어렵고, 단순 동시 발생 행렬은 말뭉치가 커지면 차원이 폭발합니다. 이 한계를 넘어 현대 LLM으로 이어진 세 가지 핵심 징검다리를 실제 구조도로 비교했습니다.
 
 <HtmlBlock
   title="Transformer 이전 핵심 언어 모델 3단계"
@@ -388,7 +388,7 @@ export const img = name =>
 
 <HtmlBlock
   title="Transformer 전체 아키텍처 (Encoder–Decoder)"
-  caption="인코더는 입력 문장의 단어 간 관계를 압축하고, 디코더는 Masked Self-Attention과 Cross-Attention을 거쳐 다음 토큰 확률을 출력합니다."
+  caption="인코더의 입력 문맥 압축 및 디코더의 Masked Self-Attention·Cross-Attention 기반 다음 토큰 확률 출력 구조"
 >
   <figure class="ltx-figure-wide">
     <div class="ltx-img-box">
@@ -406,7 +406,7 @@ export const img = name =>
 
 <HtmlBlock
   title="Transformer Encoder 병렬 연산 애니메이션"
-  caption="모든 토큰이 동시에 임베딩·Attention 헤드를 통과하므로 RNN과 달리 GPU 병렬 처리에 최적화되어 있습니다."
+  caption="전체 토큰의 임베딩·Attention 동시 처리로 GPU 병렬 연산에 최적화된 구조"
 >
   <figure class="ltx-figure-wide">
     <div class="ltx-img-box">
@@ -744,7 +744,7 @@ GPT(Generative Pre-trained Transformer) 시리즈는 *"모델 구조는 크게 �
 
 <HtmlBlock
   title="GPT-3.5 정렬(Alignment) 3단계 핵심 흐름"
-  caption="Pre-trained LLM을 실제 대화형 AI(ChatGPT)로 탈바꿈시킨 SFT → Reward Model → RLHF(PPO) 파이프라인입니다."
+  caption="사전학습 LLM을 대화형 AI로 정렬하는 SFT → Reward Model → RLHF(PPO) 파이프라인"
 >
   <div class="ltx-svg-wrap">
     <svg viewBox="0 0 800 135" role="img" aria-label="GPT-3.5 SFT Reward Model RLHF 3단계">

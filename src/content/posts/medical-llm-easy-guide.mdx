@@ -33,16 +33,15 @@ import { getAssetPath } from "@/utils/withBase";
 export const img = name =>
   getAssetPath(`images/posts/medical-llm-easy-guide/${name}`);
 
-1~3편에서는 X-ray·CT·초음파처럼 **이미지를 보는 AI(Vision AI)**의 원리와 임상 사례를 살펴보았습니다.
-그렇다면 최근 진료실과 병원 행정에서 빠르게 확산되고 있는 ChatGPT·Claude·Gemini 같은 **말과 글을 이해하는 AI(LLM, Large Language Model)**는 어떤 원리로 작동할까요?
+최근 진료실과 병원 행정에서 빠르게 확산되고 있는 ChatGPT·Claude·Gemini 같은 **말과 글을 이해하는 AI(LLM, Large Language Model)**는 어떤 원리로 작동할까요?
 
-수식이나 코딩 지식은 잠시 내려놓아도 괜찮습니다. 이번 4편에서는 **비전공자와 의료인 누구나 직관적으로 이해할 수 있는 일상 비유와 그림**만으로 LLM의 핵심 원리부터 RAG, 추론 모델, 멀티모달, MCP까지 한 번에 정리합니다.
+수식이나 코딩 지식 없이도 이해할 수 있도록 일상 비유와 그림만으로 LLM의 핵심 원리부터 RAG, 추론 모델, 멀티모달, MCP까지 정리했습니다.
 
 > **심화 학습 안내:** Transformer 내부 수식, SFT·RLHF·DPO·MoE·양자화, DeepSeek-R1, GraphRAG, MCP 프로토콜 구현 등 **상세한 기술·개발 내역**이 필요하시다면 [기술 및 개발 섹션](/categories/tech-dev/)을 참고해 주세요.
 
 ---
 
-## 1. LLM은 무엇인가? — "이어질 다음 단어를 맞히는 문장 완성기"
+## 1. LLM의 본질: 다음 단어를 예측하는 문장 완성기
 
 LLM(Large Language Model, 거대언어모델)이라는 이름이 거창해 보이지만, 핵심 동작은 의외로 단순합니다. 스마트폰 문자 입력창에서 앞 단어를 치면 **다음에 올 가능성이 높은 단어를 추천해 주는 자동완성 기능**을 떠올려 보시면 됩니다.
 
@@ -74,7 +73,7 @@ LLM은 이 원리를 수조 개 단어 규모의 방대한 책·논문·웹 문�
 
 ---
 
-## 2. "프랑스 파리"와 "날아다니는 파리"를 구분하는 법: Self-Attention
+## 2. "프랑스 파리"와 "날아다니는 파리" 구분 원리: Self-Attention
 
 그런데 단순한 단어 암기만으로는 자연스러운 대화가 불가능합니다. 우리말에는 **글자는 똑같지만 문맥에 따라 뜻이 완전히 달라지는 동음이의어**가 많기 때문입니다. 아래 문장을 함께 보겠습니다.
 
@@ -174,7 +173,7 @@ Self-Attention은 문장 안의 **모든 단어들이 서로를 쳐다보며 "�
 
 ---
 
-## 3. LLM은 어떻게 똑똑해지는가? — 의대생의 성장 과정 3단계
+## 3. LLM 3단계 학습 과정: 의대생 성장 비유
 
 처음 만들어진 AI는 글자를 조합할 줄만 알지, 사람과 예의 바르게 대화하거나 정확한 의학 정보를 정리하지는 못합니다. LLM이 쓸모 있는 비서로 성장하는 과정은 **의대생이 전문의가 되는 3단계**에 비유하면 매우 쉽게 이해됩니다.
 
@@ -198,7 +197,7 @@ Self-Attention은 문장 안의 **모든 단어들이 서로를 쳐다보며 "�
   </div>
   <figure class="mllm-figure">
     <img src={img("pretraining-finetuning.png")} alt="대규모 원시 데이터로 사전학습(Pretraining)한 모델에 소규모 정제 데이터로 미세조정(Finetuning)해 최종 모델을 만드는 구조" loading="lazy" />
-    <figcaption>사전학습에서 언어의 기초 체력을 기른 뒤, 목적에 맞는 정제 데이터로 미세조정(Fine-tuning)해 실전 모델을 완성합니다.</figcaption>
+    <figcaption>사전학습으로 언어 기초 체력 확보 후, 정제 데이터 미세조정(Fine-tuning)으로 실전 모델 완성</figcaption>
   </figure>
 </HtmlBlock>
 
@@ -288,7 +287,7 @@ LLM이 아무리 똑똑해도 병원 현장에 바로 투입하기 어려운 두
 <HtmlBlock caption="그림 5. 일반 LLM과 추론(Reasoning) LLM의 응답 방식 차이 (강의 자료 발췌)">
   <figure class="mllm-figure">
     <img src={img("regular-vs-reasoning-llm.png")} alt="질문에서 바로 답을 내는 일반 LLM과 사과 개수를 단계별로 계산한 뒤 최종 답을 내는 추론 LLM 비교 그림" loading="lazy" />
-    <figcaption>"사과 10개 중 2개를 주고 1개를 먹으면?" — 추론 모델은 중간 계산 단계(10→8→7)를 차근차근 밟아 오류를 줄입니다.</figcaption>
+    <figcaption>"사과 10개 중 2개를 주고 1개를 먹으면?" — 중간 계산 단계(10→8→7)를 거쳐 추론 오류 감소함</figcaption>
   </figure>
 </HtmlBlock>
 
@@ -307,14 +306,14 @@ LLM이 아무리 똑똑해도 병원 현장에 바로 투입하기 어려운 두
 
 최근 LLM은 단순히 글자만 주고받는 채팅창을 넘어, **① 보고 듣는 능력(멀티모달)**과 **② 병원 시스템·외부 도구를 직접 다루는 손발(MCP·에이전트)**을 갖추는 방향으로 진화했습니다.
 
-### ① 멀티모달 LLM (MM-LLM): 글자·영상·음성을 함께 이해하기
+### ① 멀티모달 LLM (MM-LLM): 글자·영상·음성 통합 이해
 
 의료 현장의 정보는 텍스트에만 담겨 있지 않습니다. **X-ray·CT 영상, 진료실 대화 음성, 수술·초음파 동영상**이 한꺼번에 존재합니다. 멀티모달 LLM은 영상·음성 전용 번역기(Encoder)가 다양한 데이터를 숫자 신호로 바꿔 LLM에 전달함으로써, 텍스트와 영상·음성을 통합해 이해하고 결과를 만들어 냅니다.
 
 <HtmlBlock caption="그림 6. 이미지·동영상·음성과 텍스트를 통합 이해하고 생성하는 멀티모달 LLM 구조">
   <figure class="mllm-figure">
     <img src={img("multimodal-llm-overview.png")} alt="이미지, 비디오, 오디오 입력을 각각의 인코더로 변환해 LLM 백본과 결합하고 다시 다양한 형태로 생성하는 멀티모달 구조도" loading="lazy" />
-    <figcaption>영상·음성 등 각 감각(Modality)을 담당하는 인코더가 LLM과 연결되어 '보고 듣고 말하는 AI'가 완성됩니다.</figcaption>
+    <figcaption>영상·음성 전용 인코더와 LLM 결합을 통한 멀티모달 이해·생성 구조</figcaption>
   </figure>
 </HtmlBlock>
 
@@ -346,9 +345,9 @@ LLM이 아무리 똑똑해도 병원 EMR(전자의무기록), 캘린더, 사내 
 
 ---
 
-## 7. 한눈에 정리하기 & 더 깊은 기술 공부를 원한다면
+## 7. 핵심 개념 요약 및 심화 트랙 연결
 
-지금까지 살펴본 개념을 한 줄씩 연결하면 **현대 의료 AI·병원 AX의 뼈대**가 한눈에 들어옵니다.
+앞의 여섯 가지 개념을 한 줄씩 연결하면 **현대 의료 AI·병원 AX의 뼈대**가 한눈에 들어옵니다.
 
 1. **LLM**: 방대한 텍스트로 다음 단어를 예측하는 언어 두뇌
 2. **Self-Attention**: "프랑스 파리 vs 날아다니는 파리"처럼 문맥으로 뜻을 구분하는 핵심 원리
