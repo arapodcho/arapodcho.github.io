@@ -34,7 +34,9 @@ export const img = name =>
 
 시리즈 1에서 의료 산업, 병원 IT, 데이터 표준, 규제의 큰 그림을 모두 살펴보았습니다.
 이제 **시리즈 2 (`의료 AI와 병원 AX 실전 가이드`)**에서는 실제로 의료 현장에서 작동하는 AI 기술을 해부합니다.
-첫 편인 이번 글에서는 **컴퓨터가 영상을 숫자로 읽는 원리, CNN vs Vision Transformer, 4대 비전 딥러닝 태스크(분류·탐지·분할·생성), 그리고 의료영상 AI만의 현실적 난제**를 실제 이미지와 움직이는 **GIF**로 쉽게 정리합니다.
+첫 편인 이번 글에서는 **컴퓨터가 영상을 숫자로 읽는 원리, CNN vs Vision Transformer, 4대 비전 딥러닝 태스크(분류·탐지·분할·생성), 그리고 의료영상 AI만의 현실적 난제**를 비전공자와 의료인도 쉽게 이해할 수 있도록 실제 이미지와 움직이는 **GIF**로 정리합니다.
+
+> **심화 학습 안내:** ConvNeXt·Swin Transformer·RT-DETR·YOLO11·SAM2 내부 구조, GAN·Diffusion·DiT 생성 모델, VLM, ONNX·TensorRT 추론 최적화 등 **보편적이고 상세한 영상 AI 기술 내역**은 [기술 및 개발 · 컴퓨터 비전 섹션](/categories/tech-dev/computer-vision/)을 참고해 주세요.
 
 ## 1. 영상의 숫자 표현 & 학습·추론 기본 구조
 
@@ -154,6 +156,8 @@ export const img = name =>
 | **의료 활용** | 실시간 초음파·On-Device 경량 모델에 여전히 강점 | VLM(CoCa·CLIP)·대규모 X-ray/MRI 기반 모델에 확산 |
 
 > **Transfer Learning(전이 학습)** 팁: 대규모 데이터로 사전학습(Pre-trained)된 모델의 가중치를 ① 전체 재학습(Full Fine-tuning), ② 일부 층 + 출력 Head만 재학습, ③ 백본 고정(Freeze) 후 Head만 학습하는 방식으로 소량 의료 데이터에서도 높은 성능을 얻을 수 있습니다.
+>
+> 더 깊은 백본 구조(ResNet·ConvNeXt·ViT·Swin Transformer 비교와 전이학습 3전략)가 궁금하다면 **기술 및 개발** 섹션의 [컴퓨터 비전 딥러닝 아키텍처 완전 정복 (1편)](/posts/cv-backbone-detection-segmentation/)을 참고해 주세요.
 
 ---
 
@@ -354,6 +358,10 @@ export const img = name =>
 `}
 />
 
+> 더 깊은 기술 내역이 궁금하다면 **기술 및 개발** 섹션의 심화 가이드를 참고해 주세요:
+> - 탐지·분할 아키텍처 심층 (Faster R-CNN · YOLO11 · RT-DETR · U-Net · SAM2): [컴퓨터 비전 딥러닝 아키텍처 완전 정복 (1편)](/posts/cv-backbone-detection-segmentation/)
+> - 생성형 비전·멀티모달·최적화 심층 (GAN · Diffusion · DiT · CLIP/VLM · ONNX/TensorRT): [생성형 비전, 멀티모달 VLM & 추론 최적화 (2편)](/posts/cv-generation-vlm-and-deployment/)
+
 ---
 
 ## 4. 왜 의료영상 딥러닝은 유독 어려울까? (6대 Pain Points)
@@ -392,5 +400,45 @@ export const img = name =>
 비전 딥러닝의 핵심은 **① 태스크(분류·탐지·분할·생성)에 맞는 출력과 평가지표를 정확히 고르고**, **② 의료영상 특유의 6가지 Pain Points를 전처리·증강·라벨링 도구(SAM 등)로 정면 돌파하는 것**입니다.
 
 이어지는 **시리즈 2 · 2편**에서는 실제 상용 의료영상 AI 제품을 개발할 때 쓰는 **전처리 · 도메인 특화 증강 · 후처리 기법, 그리고 TensorRT · OpenVINO · ONNX 기반 On-Device 추론 최적화 노하우**를 단계별로 공개합니다.
+
+<HtmlBlock caption="더 깊은 영상 AI 개발·아키텍처 공부를 원한다면">
+  <div class="vdl-cta-box">
+    <style>{`
+      .vdl-cta-box {
+        border: 1px solid var(--accent);
+        background: var(--surface-subtle);
+        border-radius: 0.75rem;
+        padding: 0.95rem 1.1rem;
+      }
+      .vdl-cta-box strong {
+        display: block;
+        color: var(--foreground);
+        font-size: 0.94rem;
+        margin-bottom: 0.35rem;
+      }
+      .vdl-cta-box p {
+        margin: 0 0 0.7rem;
+        font-size: 0.84rem;
+        line-height: 1.55;
+        color: var(--muted-foreground);
+      }
+      .vdl-cta-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.45rem 0.9rem;
+        border-radius: 0.5rem;
+        background: var(--accent);
+        color: var(--accent-foreground);
+        font-size: 0.83rem;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    `}</style>
+    <strong>기술 및 개발 · 컴퓨터 비전 심층 트랙</strong>
+    <p>ConvNeXt·Swin·YOLO11·RT-DETR·SAM2부터 Diffusion·DiT·VLM·TensorRT 최적화까지 보편적인 영상 AI 아키텍처와 개발 기법을 별도 섹션에서 자세히 다루고 있습니다.</p>
+    <a class="vdl-cta-btn" href={getAssetPath("categories/tech-dev/computer-vision/")}>기술 및 개발(컴퓨터 비전) 바로가기 &rarr;</a>
+  </div>
+</HtmlBlock>
 
 > **기준 및 출처 안내**: 본 글은 대학원·전문가 대상 의료영상 딥러닝 강의 자료 및 공개 AI 벤치마크(ImageNet, Meta SAM/SAM2, CycleGAN 등)를 바탕으로 재구성·일반화했습니다.

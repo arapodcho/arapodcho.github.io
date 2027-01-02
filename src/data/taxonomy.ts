@@ -113,6 +113,12 @@ export const TAXONOMY: readonly CategoryDef[] = [
           "멀티 에이전트 vs 워크플로우, Context Engineering, MCP·SKILL·A2A·AG-UI, 노코드 도구",
       },
       {
+        id: "computer-vision",
+        label: "컴퓨터 비전 & 영상 AI",
+        description:
+          "CNN·ConvNeXt·ViT·Swin 백본, YOLO·RT-DETR 탐지, U-Net·SAM2 분할, GAN·Diffusion·DiT·VLM 및 추론 최적화",
+      },
+      {
         id: "software-dev",
         label: "소프트웨어 개발 & 엔지니어링",
         description:

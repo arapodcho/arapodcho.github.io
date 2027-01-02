@@ -16,10 +16,10 @@ For the 18-post HITL lecture-material migration queue, consult [content-roadmap.
 ## Step 1: Select Domain (`category`), Subcategory, Series & Mode
 
 1. **Confirm Domain (`category`) & Subcategory (`subcategory`) before writing**:
-   Pick from the canonical 4-domain × 14-subcategory hierarchy in `src/data/taxonomy.ts`:
+   Pick from the canonical 4-domain × 15-subcategory hierarchy in `src/data/taxonomy.ts`:
    - `healthcare` (의료 산업 · 병원 IT & 규제): `industry-biz`, `hospital-it-data`, `devices-regulation`
    - `medical-ai` (의료 AI & 병원 AX): `vision-deep-learning`, `clinical-ai-cases`, `medical-llm-basics`, `hospital-ax`
-   - `tech-dev` (기술 및 개발): `llm-foundations`, `rag-knowledge`, `agent-protocols`, `software-dev`
+   - `tech-dev` (기술 및 개발): `llm-foundations`, `rag-knowledge`, `agent-protocols`, `computer-vision`, `software-dev`
    - `practice-notes` (실무 가이드 · 커리어 & 레퍼런스): `dev-career`, `glossary-refs`, `insights`
 
 2. **Decide whether to split into a series**:

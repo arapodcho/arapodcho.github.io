@@ -54,13 +54,13 @@ hideToc: false                                # optional (boolean)
 
 ## 2.5. Canonical 2-Level Category & Hierarchy Workflow (`src/data/taxonomy.ts`)
 
-Every post belongs to one of **4 domains (`category`)** and a **subcategory (`subcategory`)** defined in `src/data/taxonomy.ts` (14 subcategories total):
+Every post belongs to one of **4 domains (`category`)** and a **subcategory (`subcategory`)** defined in `src/data/taxonomy.ts` (15 subcategories total):
 
 | `category` | 분야명 (Display Title) | `subcategory` IDs |
 | :--- | :--- | :--- |
 | `healthcare` | 의료 산업 · 병원 IT & 규제 (`HEALTHCARE & IT`) | `industry-biz`, `hospital-it-data`, `devices-regulation` |
 | `medical-ai` | 의료 AI & 병원 AX (`MEDICAL AI & AX`) | `vision-deep-learning`, `clinical-ai-cases`, `medical-llm-basics`, `hospital-ax` |
-| `tech-dev` | 기술 및 개발 (`TECH & DEVELOPMENT`) | `llm-foundations`, `rag-knowledge`, `agent-protocols`, `software-dev` |
+| `tech-dev` | 기술 및 개발 (`TECH & DEVELOPMENT`) | `llm-foundations`, `rag-knowledge`, `agent-protocols`, `computer-vision`, `software-dev` |
 | `practice-notes` | 실무 가이드 · 커리어 & 레퍼런스 (`PRACTICE & NOTES`) | `dev-career`, `glossary-refs`, `insights` |
 
 - **Mandatory authoring step (Before & After writing)**:

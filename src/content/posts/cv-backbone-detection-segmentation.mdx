@@ -1,0 +1,342 @@
+---
+title: "컴퓨터 비전 딥러닝 아키텍처 완전 정복: CNN·ConvNeXt·ViT·Swin에서 YOLO·RT-DETR·U-Net·SAM2까지"
+pubDatetime: 2027-01-02T10:00:00+09:00
+description: "현대 컴퓨터 비전 딥러닝의 핵심 백본(ResNet·ConvNeXt·ViT·Swin) 구조 비교, 전이학습 3전략과 ImageNet 벤치마크, 객체 탐지(Faster R-CNN·YOLO11·RT-DETR), 영상 분할(U-Net·DeepLabV3+·SAM2)과 핵심 손실·평가지표를 도식과 함께 심층 해설합니다."
+tags:
+  - computer-vision
+  - deep-learning
+  - cnn
+  - vit
+  - yolo
+  - segmentation
+  - series
+category: "tech-dev"
+subcategory: "computer-vision"
+summary:
+  - "비전 백본은 CNN(ResNet) → 현대화 CNN(ConvNeXt: 7x7 Depthwise·Patchify Stem·GELU/LN) → 전역 어텐션(ViT, O(N²)) → 계층적 윈도우 어텐션(Swin Transformer, O(N))으로 수렴·진화했습니다."
+  - "대규모 사전학습 모델의 전이학습은 데이터 규모에 따라 Full Fine-tuning, Partial Unfreeze, Linear Probing(Head-only) 3전략으로 나뉘며, CoCa·CLIP 등 VLM 백본이 ImageNet 상위권을 주도합니다."
+  - "객체 탐지는 2-Stage(Faster R-CNN)에서 1-Stage 실시간 모델(YOLO11: C3k2·C2PSA·DFL)과 NMS 없는 End-to-End Transformer(RT-DETR: AIFI+CCFM) 양대 축으로 발전했습니다."
+  - "영상 분할은 U-Net(Skip Connection)과 DeepLabV3+(ASPP)를 넘어, Streaming Memory와 Object Pointer로 이미지·비디오를 통합 처리하는 파운데이션 모델 SAM2로 확장되었습니다."
+audience: "컴퓨터 비전 엔지니어, 딥러닝 개발자, AI 아키텍트"
+readingTime: "11분"
+series: "computer-vision-guide"
+seriesTitle: "컴퓨터 비전 딥러닝 아키텍처 & 실전 가이드"
+seriesOrder: 1
+contentType: "html-hybrid"
+featured: true
+draft: false
+---
+
+import HtmlBlock from "@/components/HtmlBlock.astro";
+import { getAssetPath } from "@/utils/withBase";
+
+export const img = name =>
+  getAssetPath(`images/posts/cv-backbone-detection-segmentation/${name}`);
+
+컴퓨터 비전(Computer Vision) 딥러닝은 2012년 AlexNet 이후 10여 년 만에 **순수 합성곱(CNN)에서 Vision Transformer(ViT), 하이브리드 탐지기(RT-DETR·YOLO11), 그리고 프롬프트 기반 분할 파운데이션 모델(SAM2)**로 빠르게 진화했습니다.
+
+이번 1편에서는 도메인에 구애받지 않는 **보편적 컴퓨터 비전 딥러닝의 핵심 아키텍처(백본 · 전이학습 · 객체 탐지 · 영상 분할)**와 실무에서 반드시 알아야 할 구조적 트레이드오프, 손실함수·평가지표를 체계적으로 정리합니다.
+
+---
+
+## 1. 비전 백본(Backbone)의 진화: CNN → ConvNeXt → ViT → Swin
+
+비전 모델의 성능과 추론 속도는 입력 이미지에서 다중 스케일 특징(Feature Map)을 추출하는 **백본(Backbone)**이 결정합니다. 현대 비전 백본은 크게 **CNN 계열(국소 귀납 편향)**과 **Transformer 계열(전역 자기주의)**이 서로의 장점을 흡수하며 발전했습니다.
+
+<HtmlBlock caption="그림 1. CNN의 국소 수용 영역(Receptive Field) vs Vision Transformer의 전역 패치 어텐션 비교">
+  <div class="cv1-arch-tabs" id="cv1-backbone-widget">
+    <div class="cv1-tab-bar" role="tablist" aria-label="비전 백본 비교 선택">
+      <button type="button" class="cv1-tab is-active" data-bb="resnet">ResNet (전통 CNN)</button>
+      <button type="button" class="cv1-tab" data-bb="convnext">ConvNeXt (현대화 CNN)</button>
+      <button type="button" class="cv1-tab" data-bb="vit">ViT (순수 Transformer)</button>
+      <button type="button" class="cv1-tab" data-bb="swin">Swin Transformer (계층형)</button>
+    </div>
+
+    <div class="cv1-panel is-active" data-bb-panel="resnet">
+      <div class="cv1-meta-grid">
+        <div class="cv1-box"><strong>핵심 구조</strong>3x3 Conv + Residual Skip Connection + BatchNorm + ReLU</div>
+        <div class="cv1-box"><strong>복잡도 · 특성</strong>해상도에 선형 O(N), 이동 불변성(Translation Equivariance) 내장</div>
+        <div class="cv1-box"><strong>실무 포지션</strong>소량 데이터·엣지 디바이스의 안정적인 베이스라인</div>
+      </div>
+    </div>
+
+    <div class="cv1-panel" data-bb-panel="convnext">
+      <div class="cv1-meta-grid">
+        <div class="cv1-box"><strong>ViT에서 차용한 설계</strong>4x4 Patchify Stem, Stage 비율 3:3:9:3, Inverted Bottleneck, GELU + LayerNorm</div>
+        <div class="cv1-box"><strong>합성곱 고도화</strong>3x3 → 7x7 Depthwise Convolution으로 넓은 수용 영역 확보</div>
+        <div class="cv1-box"><strong>실무 포지션</strong>순수 CNN만으로 Swin/ViT급 정확도와 빠른 추론 속도를 동시 달성</div>
+      </div>
+    </div>
+
+    <div class="cv1-panel" data-bb-panel="vit">
+      <div class="cv1-meta-grid">
+        <div class="cv1-box"><strong>핵심 구조</strong>이미지를 16x16 패치 시퀀스로 분할 → Linear Projection + Position Embedding → MSA</div>
+        <div class="cv1-box"><strong>복잡도 · 한계</strong>패치 수 N에 대해 O(N²) 연산 → 고해상도 밀집 예측(탐지·분할)에 부담</div>
+        <div class="cv1-box"><strong>실무 포지션</strong>대규모 데이터 사전학습(CLIP·SigLIP·DINOv2·VLM)의 표준 비전 인코더</div>
+      </div>
+    </div>
+
+    <div class="cv1-panel" data-bb-panel="swin">
+      <div class="cv1-meta-grid">
+        <div class="cv1-box"><strong>핵심 구조</strong>비중첩 윈도우 내부 로컬 어텐션(W-MSA) + 교차 이동 윈도우(SW-MSA)</div>
+        <div class="cv1-box"><strong>복잡도 · 강점</strong>해상도에 선형 O(N) 복잡도 + 계층적 피라미드 특징맵(FPN 호환)</div>
+        <div class="cv1-box"><strong>실무 포지션</strong>객체 탐지·세그멘테이션 등 고해상도 Dense Prediction의 범용 백본</div>
+      </div>
+    </div>
+  </div>
+  <figure class="cv1-fig">
+    <img src={img("cnn-vs-vit.png")} alt="CNN과 Vision Transformer의 특징 추출 방식 비교 도식" loading="lazy" />
+    <figcaption>CNN은 인접 픽셀의 선·질감에서 출발해 계층적으로 시야를 넓히고, ViT는 첫 레이어부터 전체 패치 간 전역 관계를 계산합니다.</figcaption>
+  </figure>
+</HtmlBlock>
+
+---
+
+## 2. 이미지 분류, 전이학습 3전략 & ImageNet 벤치마크
+
+실무에서 비전 모델을 처음부터(From Scratch) 학습하는 경우는 드뭅니다. ImageNet-21K·JFT·LAION 등 대규모 데이터로 보편적 시각 특징(경계·질감·형태)을 익힌 **사전학습(Pre-trained) 백본**을 가져와 타깃 도메인에 맞게 **전이학습(Transfer Learning)**하는 것이 표준입니다.
+
+<HtmlBlock caption="그림 2. 전이학습 개념(좌)과 데이터 규모에 따른 3가지 Fine-tuning 전략(우)">
+  <div class="cv1-img-2">
+    <figure class="cv1-fig">
+      <img src={img("transfer-learning-idea.png")} alt="대규모 소스 데이터로 사전학습된 지식을 소규모 타깃 데이터 모델로 전이하는 개념도" loading="lazy" />
+      <figcaption>사전학습 백본의 보편적 특징 추출 능력을 소량 타깃 태스크로 전이</figcaption>
+    </figure>
+    <figure class="cv1-fig">
+      <img src={img("transfer-learning-strategies.png")} alt="전체 재학습, 일부 레이어 동결 후 학습, 백본 전체 동결 후 헤드만 학습하는 3가지 전이학습 전략" loading="lazy" />
+      <figcaption>Strategy 1(전체 학습) · Strategy 2(상위 일부 해제) · Strategy 3(백본 동결 + Head)</figcaption>
+    </figure>
+  </div>
+</HtmlBlock>
+
+### 주요 분류 벤치마크 비교 (ImageNet 기준)
+
+| 모델 | 학습 방식 | Backbone | 파라미터 | 특징 및 시사점 |
+| :--- | :--- | :--- | :--- | :--- |
+| **ResNet-50** | Supervised | CNN | 25.6M | ~76.2% · 경량·고속 표준 베이스라인 |
+| **ConvNeXt-V2-H** | Self-Supervised + FT | CNN | 660M | ~88.9% · 순수 CNN의 현대화 대표작 |
+| **EVA-02 Large** | MIM + Supervised | Transformer | 305M | ~90.1% · Masked Image Modeling 기반 고효율 ViT |
+| **CoCa (Zero-shot / FT)** | Contrastive + Captioning | Transformer (VLM) | 2,100M | Zero-shot 86.3% / FT 91.0% · 텍스트 결합으로 압도적 일반화 |
+
+> **분류 유형과 손실함수 선택:**
+> - **Binary Classification**: 출력 1노드 + Sigmoid + `BCEWithLogitsLoss`
+> - **Multi-class Classification** (상호 배타적, 합=1): Softmax + `CrossEntropyLoss`
+> - **Multi-label Classification** (동시 다발적 속성): 클래스별 독립 Sigmoid + `BCE` (클래스 불균형이 심하면 **Focal Loss** 적용)
+
+---
+
+## 3. 객체 탐지(Object Detection): Faster R-CNN vs YOLO11 vs RT-DETR
+
+객체 탐지는 **"무엇이(Classification) 어디에(Bounding Box Regression) 있는가"**를 동시에 예측합니다. 아키텍처는 크게 **2-Stage**, **1-Stage(YOLO 계열)**, **End-to-End Transformer(DETR 계열)** 3세대로 구분됩니다.
+
+<HtmlBlock caption="그림 3. 객체 탐지 3대 패러다임 구조 비교 및 YOLO v1~v11 진화 연표">
+  <div class="cv1-svg-wrap">
+    <svg viewBox="0 0 860 225" role="img" aria-label="2-Stage Faster R-CNN, 1-Stage YOLO11, NMS-Free RT-DETR 파이프라인 비교" class="cv1-svg">
+      <defs>
+        <marker id="cv1-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      {/* Row 1: 2-Stage */}
+      <text x="14" y="24" fill="var(--muted-foreground)" font-size="11.5" font-weight="700">1) 2-Stage (Faster R-CNN)</text>
+      <rect x="14" y="34" width="130" height="40" rx="7" fill="var(--surface)" stroke="var(--border)" />
+      <text x="79" y="58" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">Backbone + FPN</text>
+      <line x1="144" y1="54" x2="180" y2="54" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="186" y="34" width="160" height="40" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="266" y="58" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">RPN (후보 영역 제안)</text>
+      <line x1="346" y1="54" x2="382" y2="54" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="388" y="34" width="150" height="40" rx="7" fill="var(--surface)" stroke="var(--border)" />
+      <text x="463" y="58" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">RoI Align + Head</text>
+      <line x1="538" y1="54" x2="574" y2="54" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="580" y="34" width="120" height="40" rx="7" fill="var(--surface-subtle)" stroke="var(--border)" />
+      <text x="640" y="58" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">NMS 후처리</text>
+      <text x="720" y="58" fill="var(--muted-foreground)" font-size="11">높은 정확도 / 느림</text>
+
+      {/* Row 2: 1-Stage YOLO11 */}
+      <text x="14" y="100" fill="var(--accent)" font-size="11.5" font-weight="700">2) 1-Stage (YOLO11 — C3k2 + C2PSA)</text>
+      <rect x="14" y="110" width="170" height="40" rx="7" fill="var(--surface)" stroke="var(--accent)" />
+      <text x="99" y="134" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">C3k2 Backbone + SPPF</text>
+      <line x1="184" y1="130" x2="220" y2="130" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="226" y="110" width="170" height="40" rx="7" fill="var(--surface-subtle)" stroke="var(--accent)" />
+      <text x="311" y="134" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">PANet Neck + C2PSA</text>
+      <line x1="396" y1="130" x2="432" y2="130" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="438" y="110" width="160" height="40" rx="7" fill="var(--surface)" stroke="var(--accent)" />
+      <text x="518" y="134" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">Decoupled Head (DFL)</text>
+      <line x1="598" y1="130" x2="634" y2="130" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="640" y="110" width="90" height="40" rx="7" fill="var(--accent)" />
+      <text x="685" y="134" text-anchor="middle" fill="var(--accent-foreground)" font-size="11.5" font-weight="700">초고속 추론</text>
+      <text x="742" y="134" fill="var(--muted-foreground)" font-size="11">엣지 최적</text>
+
+      {/* Row 3: RT-DETR */}
+      <text x="14" y="174" fill="var(--accent)" font-size="11.5" font-weight="700">3) End-to-End Transformer (RT-DETR — NMS-Free)</text>
+      <rect x="14" y="182" width="150" height="38" rx="7" fill="var(--surface)" stroke="var(--border)" />
+      <text x="89" y="205" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">Backbone (S3~S5)</text>
+      <line x1="164" y1="201" x2="200" y2="201" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="206" y="182" width="190" height="38" rx="7" fill="var(--surface-subtle)" stroke="var(--accent)" />
+      <text x="301" y="205" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">Hybrid Encoder (AIFI+CCFM)</text>
+      <line x1="396" y1="201" x2="432" y2="201" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="438" y="182" width="180" height="38" rx="7" fill="var(--surface)" stroke="var(--border)" />
+      <text x="528" y="205" text-anchor="middle" fill="var(--foreground)" font-size="11.5" font-weight="600">IoU-Aware Query + Decoder</text>
+      <line x1="618" y1="201" x2="654" y2="201" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#cv1-arr)" />
+      <rect x="660" y="182" width="186" height="38" rx="7" fill="var(--accent)" />
+      <text x="753" y="205" text-anchor="middle" fill="var(--accent-foreground)" font-size="11.5" font-weight="700">NMS 없이 직접 박스 출력</text>
+    </svg>
+  </div>
+  <figure class="cv1-fig">
+    <img src={img("yolo-evolution-table.png")} alt="2015년 YOLO v1부터 2024년 YOLOv11까지의 주요 혁신과 논문 정리표" loading="lazy" />
+    <figcaption>YOLO 진화사(2015–2024): Anchor 기반에서 Anchor-Free, DFL(Distribution Focal Loss), C3k2·C2PSA·다중 태스크(탐지·분할·포즈·OBB)로 확장</figcaption>
+  </figure>
+</HtmlBlock>
+
+### 탐지 모델 핵심 엔지니어링 포인트
+- **IoU(Intersection over Union) & Box Loss**: 단순 L1/L2 좌표 오차 대신 박스 겹침·중심 거리·종횡비까지 반영하는 **GIoU / DIoU / CIoU Loss**를 사용합니다.
+- **NMS(Non-Maximum Suppression) 병목**: 기존 1-Stage 모델은 중복 박스를 제거하는 NMS 임계값 튜닝과 지연 시간이 병목이었으나, **YOLOv10(Dual Assignment)**과 **RT-DETR(Hungarian Matching)**은 NMS 없는 End-to-End 추론을 구현했습니다.
+- **mAP@0.5 vs mAP@0.5:0.95**: COCO 표준 평가지표인 `mAP@0.5:0.95`는 IoU 임계값을 0.50부터 0.95까지 0.05 단위로 평균내므로, 박스 위치 정밀도까지 엄격하게 검증합니다.
+
+---
+
+## 4. 영상 분할(Segmentation): U-Net · DeepLabV3+ · Mask2Former · SAM2
+
+영상 분할은 이미지의 모든 픽셀에 클래스를 부여하는 **Dense Prediction** 문제입니다.
+- **Semantic Segmentation**: 같은 클래스의 모든 픽셀에 동일한 ID 부여 (예: 도로, 하늘, 간 영역)
+- **Instance Segmentation**: 같은 클래스라도 개별 객체를 구분 (예: 사람 1, 사람 2)
+- **Panoptic Segmentation**: 배경(Stuff)은 Semantic, 전경 객체(Thing)는 Instance로 통합 분할
+
+| 아키텍처 | 핵심 메커니즘 | 강점 및 주요 활용처 |
+| :--- | :--- | :--- |
+| **U-Net / nnU-Net** | 대칭 Encoder-Decoder + **Skip Connection** | 다운샘플링으로 잃은 경계선 정보를 고해상도 특징으로 복원 · 소량 데이터·정밀 경계(의료·위성·결함 검사)의 부동의 표준 |
+| **DeepLabV3+** | **Atrous(Dilated) Conv + ASPP** (다중 스케일 피라미드) | 파라미터 증가 없이 수용 영역 확장 · 자율주행·도시 장면 분할 |
+| **Mask2Former** | **Masked Cross-Attention** 쿼리 기반 통합 디코더 | Semantic·Instance·Panoptic을 단일 아키텍처로 통합 처리 |
+| **Meta SAM / SAM2** | **Promptable Segmentation + Streaming Memory Bank** | 점·박스·마스크 프롬프트만으로 Zero-shot 분할 · SAM2는 Object Pointer로 비디오 프레임 간 객체를 실시간 추적(기존 SAM 대비 최대 6배 빠른 이미지 추론) |
+
+> **분할 손실함수 조합 공식:** 픽셀 불균형이 큰 분할 문제에서는 `Cross-Entropy Loss` 단독보다 **`CE + Dice Loss`**(또는 **`Focal + Dice Loss`**)를 결합해 전역 클래스 분포와 작은 객체의 경계 겹침(Dice Coefficient = `2·TP / (2·TP + FP + FN)`)을 동시에 최적화하는 것이 정석입니다.
+
+---
+
+## 정리 및 다음 편 안내
+
+1편에서는 **CNN·ConvNeXt·ViT·Swin 백본**부터 **전이학습 3전략, YOLO11·RT-DETR 객체 탐지, U-Net·SAM2 영상 분할**까지 현대 컴퓨터 비전의 핵심 인식 아키텍처를 살펴보았습니다.
+
+이어지는 **2편**에서는 **생성형 비전(GAN → Diffusion → DiT), Vision-Language Model(CLIP·SigLIP·LLaVA), 그리고 실서비스 배포를 위한 모델 경량화·TensorRT·ONNX 추론 최적화 전략**을 상세히 다룹니다.
+
+<style>{`
+  .cv1-arch-tabs {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem;
+    margin-bottom: 0.85rem;
+  }
+  .cv1-tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.8rem;
+  }
+  .cv1-tab {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--foreground);
+    border-radius: 8px;
+    padding: 0.42rem 0.82rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cv1-tab.is-active {
+    background: var(--accent);
+    color: var(--accent-foreground);
+    border-color: var(--accent);
+  }
+  .cv1-panel {
+    display: none;
+  }
+  .cv1-panel.is-active {
+    display: block;
+  }
+  .cv1-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.65rem;
+  }
+  .cv1-box {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.72rem 0.85rem;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--foreground);
+  }
+  .cv1-box strong {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--accent);
+    margin-bottom: 0.2rem;
+  }
+  .cv1-img-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.85rem;
+  }
+  .cv1-fig {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem;
+    text-align: center;
+  }
+  .cv1-fig img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 6px;
+    background: #ffffff;
+  }
+  .cv1-fig figcaption {
+    margin-top: 0.55rem;
+    font-size: 0.79rem;
+    line-height: 1.45;
+    color: var(--muted-foreground);
+  }
+  .cv1-svg-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem;
+    margin-bottom: 0.85rem;
+  }
+  .cv1-svg {
+    display: block;
+    width: 100%;
+    min-width: 680px;
+    height: auto;
+  }
+`}</style>
+
+<script is:inline data-astro-rerun set:html={`
+  (function () {
+    const root = document.getElementById("cv1-backbone-widget");
+    if (!root || root.dataset.bound === "true") return;
+    root.dataset.bound = "true";
+    const tabs = root.querySelectorAll(".cv1-tab");
+    const panels = root.querySelectorAll(".cv1-panel");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        const key = tab.getAttribute("data-bb");
+        tabs.forEach(function (t) {
+          t.classList.toggle("is-active", t === tab);
+        });
+        panels.forEach(function (p) {
+          p.classList.toggle("is-active", p.getAttribute("data-bb-panel") === key);
+        });
+      });
+    });
+  })();
+`} />
